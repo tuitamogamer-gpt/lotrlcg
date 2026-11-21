@@ -232,6 +232,53 @@ try {
       ),
     );
     await checkpoint("shadow-setup", width);
+    // Saved campaigns: a new campaign keeps this one on the shelf, and
+    // resuming it shelves the newer one.
+    const firstSeed = s.originalSeed;
+    const shelf = () =>
+      page.evaluate(() =>
+        JSON.parse(
+          localStorage.getItem("there-and-back-again.campaign-shelf.v1") ??
+            "[]",
+        ),
+      );
+    const adventures = () =>
+      page
+        .getByRole("button", { name: "Adventures", exact: true })
+        .first()
+        .click();
+    await adventures();
+    await page.locator(".new-adventure").click();
+    const journey = page.getByRole("dialog");
+    await journey.getByText(/moves to Saved campaigns/).waitFor();
+    await journey.getByRole("button", { name: /Begin anew/ }).click();
+    const fresh = await opening();
+    assert.notEqual(fresh.originalSeed, firstSeed, "a new campaign");
+    let shelved = await shelf();
+    assert.deepEqual(
+      shelved.map((x) => x.game.originalSeed),
+      [firstSeed],
+    );
+    await adventures();
+    const saved = page.getByRole("region", { name: "Saved campaigns" });
+    await saved.locator(`[data-shelved-campaign='${shelved[0].id}']`).waitFor();
+    await saved.scrollIntoViewIfNeeded();
+    await checkpoint("saved-campaigns", width);
+    await saved.getByRole("button", { name: "Resume", exact: true }).click();
+    await reviewedState(page);
+    s = await campaign();
+    assert.equal(s.originalSeed, firstSeed, "the first campaign resumed");
+    shelved = await shelf();
+    assert.deepEqual(
+      shelved.map((x) => x.game.originalSeed),
+      [fresh.originalSeed],
+    );
+    page.once("dialog", (d) => d.accept());
+    await saved.getByRole("button", { name: /Delete the saved/ }).click();
+    await page
+      .getByRole("region", { name: "Saved campaigns" })
+      .waitFor({ state: "detached" });
+    assert.deepEqual(await shelf(), []);
     // Victory: A Shadow of the Past's resolution.
     s = await victory(s);
     assert.equal(s.campaign.resolution, "a-shadow-of-the-past");
@@ -295,6 +342,11 @@ try {
     const reveal = structuredClone(s);
     Object.assign(reveal, { phase: "quest", choice: null, queue: [] });
     if (reveal.flow) reveal.flow.pending = null;
+    // The burden's own copy stays out of reach: a later reveal of it would
+    // resolve its effect.
+    reveal.encounterDeck = reveal.encounterDeck.filter(
+      (c) => c !== SAGA.ringDraws,
+    );
     reveal.encounterDeck.unshift(SAGA.ringDraws, CROW);
     reveal.queue.push(fx("reveal", { player: 0 }));
     flush(reveal);

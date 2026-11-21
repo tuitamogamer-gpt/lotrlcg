@@ -337,14 +337,25 @@ choice. The Nightmare Decks' cards and rules are listed in
 `tests/nightmare-saga-campaign.test.ts` covers the recipes, the setups, the
 campaign's chapters and its saves.
 
+## Saved campaigns
+
+Starting a new campaign of any kind keeps the unfinished one in **Saved
+campaigns**, under the campaign lobby's start button
+(`src/ui/campaign-shelf.ts`). A campaign is unfinished while a chapter is in
+progress or a chapter remains. Each saved campaign shows its title, chapters,
+next chapter and heroes. **Resume** makes it the current campaign again, and
+the current one takes its place on the shelf. **Delete** removes it after a
+confirmation. Up to eight campaigns are kept; a full shelf drops its oldest.
+Each saved game is validated when it is read, and a recovery backup carries
+the saved campaigns and restores them beside this device's.
+
 ## Not supported yet
 
 The Mountain of Fire's Epic Multiplayer Mode (The Black Gate Opens and Mount
 Doom played at once by two teams) is playable as a standalone adventure
 ([MOUNTAIN-FIRE-EPIC.md](MOUNTAIN-FIRE-EPIC.md)); as the campaign's grand
 finale (the campaign cards' setups, the Ring-bearer's controller choosing which
-scenario receives each boon and burden) it is not offered. One campaign is
-saved at a time: starting a new campaign replaces the saved one.
+scenario receives each boon and burden) it is not offered.
 
 ## Verification
 

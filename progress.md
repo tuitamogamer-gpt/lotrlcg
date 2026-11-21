@@ -2545,3 +2545,15 @@ Two campaign cards now cover their whole text.
 - **Beyond All Hope** keeps every saga scenario treachery that attaches to a hero off its hero, not only the campaign's own: Have you seen Baggins?, Black Breath, Weight of the Ring, Song of Sleep, Fallen into Evil, Dreadful Song, Shelob's Poison, Black Dart, Heavy and Tired and The Twilight World (Nightmare). With no other legal hero the treachery is discarded without effect; Weight of the Ring and The Twilight World say so in the log. The saga campaign's objective burdens (Grievous Wound, Overcome by Grief, A Heavy Burden) are not treacheries and still attach. src/game/treachery-attachments.ts holds the shared check.
 
 Validation on Node 22: the engine suite passes all 7,778 tests. The new ones are a Saruman's Voice test (an Action, a Response, Glóin's response, and an attachment's Action that does not count, with a mutation check), a Weight of the Ring test and a Black Breath check. npm run build, npm run check and npm run audit:rules pass.
+
+## Saved campaigns
+
+Starting a new campaign of any kind no longer replaces the saved one: the unfinished campaign goes to **Saved campaigns**, under the campaign lobby's start button.
+
+- src/ui/campaign-shelf.ts keeps up to eight campaigns, newest first; a full shelf drops its oldest. Each entry is validated when it is read, and a refused browser write is reported while the shelf stays in memory. A campaign is unfinished while a chapter is in progress or a chapter remains.
+- Each saved campaign shows its title, chapters, next chapter or chapter in progress, and heroes. **Resume** makes it the current campaign again, restoring its fellowship and difficulty choices, and the current unfinished campaign takes its place on the shelf. **Delete** removes it after a confirmation. The new-journey dialog says where the current campaign goes.
+- Recovery backups carry the saved campaigns, and restoring one merges them with this device's (a local entry wins by id).
+
+The Lord of the Rings campaign browser suite's A Shadow of the Past checkpoint is now deterministic: the burden's own copy of The Ring Draws Them leaves the encounter deck before Ho! Tom Bombadil! cancels the revealed one. A random seed could otherwise reveal the second copy.
+
+Validation on Node 22: the engine suite passes all 7,782 tests. The new ones are three shelf tests (only campaign saves, newest-first limit, storage round trip with damaged entries and refused writes, resume and merge) and a recovery test for the saved campaigns. The saga campaign browser suite passes 177 checkpoints at 1280, 390 and 320 pixels. It now starts a second campaign through the lobby, finds the first in Saved campaigns, resumes it with the second shelved, and deletes the second. npm run build and npm run check pass.

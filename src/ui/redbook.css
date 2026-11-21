@@ -706,6 +706,60 @@ body {
 .redbook .new-adventure {
   color: #d8c7a5;
 }
+/* Saved campaigns, under the campaign lobby's start button. */
+.redbook .campaign-shelf {
+  margin-top: 16px;
+  max-width: 480px;
+}
+.redbook .campaign-shelf h3 {
+  margin: 0 0 8px;
+  color: #fff3d8;
+  font-size: var(--text-small);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.redbook .campaign-shelf ul {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.redbook .campaign-shelf li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  gap: 10px;
+  align-items: center;
+  padding: 10px 12px;
+  border: 1px solid #e2dbc63b;
+  border-radius: 4px;
+  background: #1b130c8c;
+}
+.redbook .campaign-shelf li > div {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.redbook .campaign-shelf li strong {
+  color: #fff3d8;
+}
+.redbook .campaign-shelf li span {
+  color: #e2dbc6;
+  font-size: var(--text-small);
+  overflow-wrap: anywhere;
+}
+.redbook .campaign-shelf .text-link {
+  color: #e2dbc6;
+}
+@media (max-width: 560px) {
+  .redbook .campaign-shelf li {
+    grid-template-columns: auto auto;
+    justify-content: start;
+  }
+  .redbook .campaign-shelf li > div {
+    grid-column: 1 / -1;
+  }
+}
 .redbook .secondary {
   color: #6d462a;
   border: 1px solid #a080505c;

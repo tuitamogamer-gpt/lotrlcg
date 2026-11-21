@@ -275,6 +275,15 @@ import {
 } from "./game/decks";
 import type { CustomDeck } from "./game/decks";
 import { collectRecoveryBundle, parseRecoveryImport } from "./ui/save-recovery";
+import {
+  isCampaignSave,
+  mergeCampaignShelves,
+  readCampaignShelf,
+  resumeShelvedCampaign,
+  shelveCampaign,
+  writeCampaignShelf,
+} from "./ui/campaign-shelf";
+import type { ShelvedCampaign } from "./ui/campaign-shelf";
 import type { RecoveryImport, RecoveryCandidate } from "./ui/save-recovery";
 import { readRecords, recordGame, writeRecords } from "./ui/records";
 import { JourneyRecord } from "./ui/journey-record";
@@ -604,6 +613,10 @@ const nextChapterOf = (c: CampaignState): ScenarioId | undefined =>
         : c.kind === "ered"
           ? nextEredChapter(c)
           : nextMirkwoodChapter(c);
+/** A campaign still to be played: a chapter in progress or one to come. */
+const campaignUnfinished = (g: GameState) =>
+  !!g.campaign &&
+  (g.status === "playing" || nextChapterOf(g.campaign) !== undefined);
 /** The hero title a campaign's next chapter forbids. */
 const forbiddenTitleOf = (c: CampaignState, next?: ScenarioId) =>
   !next
@@ -1582,6 +1595,17 @@ export default function App() {
   );
   const [toast, setToast] = useState("");
   const [restart, setRestart] = useState(false);
+  /** Saved campaigns kept aside while another one is played. */
+  const [campaignShelf, setCampaignShelfState] = useState<ShelvedCampaign[]>(
+    () => readCampaignShelf(),
+  );
+  const storeCampaignShelf = (next: ShelvedCampaign[]) => {
+    setCampaignShelfState(next);
+    if (!writeCampaignShelf(next))
+      notify(
+        "Saved campaigns could not be stored on this device. Export a recovery backup to keep them.",
+      );
+  };
   const [menu, setMenu] = useState(false);
   const restoreMenuFocus = useRef(true);
   const audio = useSignificantAudio(page === "table", game?.originalSeed);
@@ -1985,6 +2009,13 @@ export default function App() {
             : {}),
         },
       );
+      // A new campaign keeps the unfinished one in Saved campaigns.
+      if (
+        playMode === "campaign" &&
+        isCampaignSave(game) &&
+        campaignUnfinished(game)
+      )
+        storeCampaignShelf(shelveCampaign(campaignShelf, game));
       setSetupMode(style);
       setGame(s);
       setPage("table");
@@ -2285,6 +2316,9 @@ export default function App() {
       }
     }
     const shelfSaved = setDecks(recovered);
+    // The backup's saved campaigns join this device's (a local one wins).
+    if (imported.shelf.length)
+      storeCampaignShelf(mergeCampaignShelves(campaignShelf, imported.shelf));
     setRecoveryImport(null);
     audio.stop();
     setSignificantMoment(null);
@@ -2312,6 +2346,36 @@ export default function App() {
                 ? "Both adventures restored."
                 : "Adventure restored.",
     );
+  };
+  /** Resume a saved campaign; the current unfinished campaign takes its place. */
+  const resumeShelved = (id: string) => {
+    const current =
+      isCampaignSave(game) && campaignUnfinished(game) ? game : null;
+    const resumed = resumeShelvedCampaign(campaignShelf, id, current);
+    if (!resumed) return;
+    const s = startGuided(resumed.game);
+    const recovered = recoverSavedDecks(s, decks);
+    setDecks(recovered);
+    storeCampaignShelf(resumed.shelf);
+    audio.stop();
+    setSignificantMoment(null);
+    setPlayMode("campaign");
+    setCampaignKind(campaignKindOf(s.campaign));
+    setSetupMode(s.table ? "hotseat" : "classic");
+    if (s.table) setSeats(savedSeats(s, recovered));
+    setSelectedDeck(savedDeckId(s, recovered));
+    setSelectedScenario(s.scenarioId);
+    setEasyMode(s.easyMode ? "on" : "off");
+    setNightmareMode(s.nightmareMode || s.campaign?.nightmare ? "on" : "off");
+    setGame(s);
+    setHistory([]);
+    notify(
+      `${CAMPAIGN_TITLES[campaignKindOf(s.campaign)]} resumed.${current ? " The other campaign is kept in Saved campaigns." : ""}`,
+    );
+  };
+  const deleteShelved = (id: string) => {
+    if (!confirm("Delete this saved campaign? It cannot be recovered.")) return;
+    storeCampaignShelf(campaignShelf.filter((entry) => entry.id !== id));
   };
   const importSave = async (file: File) => {
     try {
@@ -3267,6 +3331,52 @@ export default function App() {
                     {playMode === "campaign" ? "campaign" : "adventure"}{" "}
                     <ArrowCounterClockwise size={13} />
                   </button>
+                )}
+                {playMode === "campaign" && campaignShelf.length > 0 && (
+                  <section
+                    className="campaign-shelf"
+                    aria-label="Saved campaigns"
+                  >
+                    <h3>Saved campaigns</h3>
+                    <ul>
+                      {campaignShelf.map((entry) => {
+                        const c = entry.game.campaign!;
+                        const title = CAMPAIGN_TITLES[campaignKindOf(c)];
+                        const next = nextChapterOf(c);
+                        return (
+                          <li key={entry.id} data-shelved-campaign={entry.id}>
+                            <div>
+                              <strong>{title}</strong>
+                              <span>
+                                {campaignProgress(c)} ·{" "}
+                                {entry.game.status === "playing"
+                                  ? `${scenario(entry.game.scenarioId).name} in progress`
+                                  : next
+                                    ? `Next: ${scenario(next).name}`
+                                    : "Complete"}
+                              </span>
+                              <span>
+                                {c.heroes.map((h) => card(h).name).join(" · ")}
+                              </span>
+                            </div>
+                            <button
+                              className="secondary"
+                              onClick={() => resumeShelved(entry.id)}
+                            >
+                              Resume
+                            </button>
+                            <button
+                              className="text-link"
+                              onClick={() => deleteShelved(entry.id)}
+                              aria-label={`Delete the saved ${title} campaign`}
+                            >
+                              Delete
+                            </button>
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  </section>
                 )}
               </div>
               <div
@@ -5213,8 +5323,11 @@ export default function App() {
       {restart && (
         <Modal title="A new journey?" onClose={() => setRestart(false)} wide>
           <p>
-            Your current saved adventure will be replaced. You can export it
-            first to keep a copy.
+            {playMode === "campaign" &&
+            isCampaignSave(game) &&
+            campaignUnfinished(game)
+              ? "Your current campaign moves to Saved campaigns, where you can resume it later."
+              : "Your current saved adventure will be replaced. You can export it first to keep a copy."}
           </p>
           {setupMode === "classic" ? (
             <DeckPicker

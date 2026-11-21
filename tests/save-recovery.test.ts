@@ -9,6 +9,7 @@ import {
   collectRecoveryBundle,
   parseRecoveryImport,
 } from "../src/ui/save-recovery";
+import { CAMPAIGN_SHELF_KEY, shelveCampaign } from "../src/ui/campaign-shelf";
 
 const leadership = STARTERS.find((d) => d.id === "leadership")!;
 const adventure = () =>
@@ -125,11 +126,39 @@ test("unavailable browser storage is reported in exported backup metadata withou
     ADVENTURE_SAVE_KEY,
     CAMPAIGN_SAVE_KEY,
     DECKS_KEY,
+    CAMPAIGN_SHELF_KEY,
   ]);
   const parsed = parseRecoveryImport(bundle);
   assert.deepEqual(parsed.candidates, []);
-  assert.equal(parsed.issues.length, 3);
+  assert.deepEqual(parsed.shelf, []);
+  assert.equal(parsed.issues.length, 4);
   assert.ok(
     parsed.issues.every((issue) => issue.message.includes("could not read")),
   );
+});
+
+test("a recovery backup carries the saved campaigns; invalid shelf entries are left out", () => {
+  const shelved = campaign();
+  const shelf = shelveCampaign([], shelved, 2000, "campaign-a");
+  const stored = new Map([
+    [CAMPAIGN_SAVE_KEY, JSON.stringify(campaign())],
+    [
+      CAMPAIGN_SHELF_KEY,
+      JSON.stringify([
+        ...shelf,
+        { id: "broken", savedAt: 1, game: { not: "a save" } },
+      ]),
+    ],
+  ]);
+  const bundle = collectRecoveryBundle((key) => stored.get(key) ?? null, 1500);
+  assert.equal(
+    bundle.entries[CAMPAIGN_SHELF_KEY],
+    stored.get(CAMPAIGN_SHELF_KEY),
+  );
+  const parsed = parseRecoveryImport(JSON.parse(JSON.stringify(bundle)));
+  assert.deepEqual(
+    parsed.shelf.map((x) => [x.id, x.savedAt, x.game.originalSeed]),
+    [["campaign-a", 2000, shelved.originalSeed]],
+  );
+  assert.equal(parsed.candidates.length, 1);
 });

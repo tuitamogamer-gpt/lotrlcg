@@ -1,11 +1,13 @@
 import { DECKS_KEY } from "../game/decks";
 import { restoreSave } from "../game/save";
 import type { GameState, PlayMode } from "../game/types";
+import { CAMPAIGN_SHELF_KEY, parseCampaignShelf } from "./campaign-shelf";
+import type { ShelvedCampaign } from "./campaign-shelf";
 
 export const ADVENTURE_SAVE_KEY = "there-and-back-again.save.v1";
 export const CAMPAIGN_SAVE_KEY = "there-and-back-again.campaign.v1";
 const SAVE_KEYS = [ADVENTURE_SAVE_KEY, CAMPAIGN_SAVE_KEY] as const;
-const RECOVERY_KEYS = [...SAVE_KEYS, DECKS_KEY];
+const RECOVERY_KEYS = [...SAVE_KEYS, DECKS_KEY, CAMPAIGN_SHELF_KEY];
 type SaveKey = (typeof SAVE_KEYS)[number];
 
 /** Raw strings retain damaged JSON and fields a newer app may understand. */
@@ -33,6 +35,8 @@ export interface RecoveryImport {
   candidates: RecoveryCandidate[];
   issues: RecoveryIssue[];
   rawEntries: Record<string, string>;
+  /** The backup's saved campaigns (each one validated). */
+  shelf: ShelvedCampaign[];
 }
 
 export function collectRecoveryBundle(
@@ -72,6 +76,7 @@ export function parseRecoveryImport(value: unknown): RecoveryImport {
       candidates: [{ key, mode: single.playMode, game: single }],
       issues: [],
       rawEntries: { [key]: JSON.stringify(value) },
+      shelf: [],
     };
   }
   if (!object(value)) throw new Error("This is not a valid adventure save.");
@@ -125,5 +130,6 @@ export function parseRecoveryImport(value: unknown): RecoveryImport {
     }
     candidates.push({ key, mode, game });
   }
-  return { kind: "recovery", candidates, issues, rawEntries };
+  const shelf = parseCampaignShelf(rawEntries[CAMPAIGN_SHELF_KEY] ?? null);
+  return { kind: "recovery", candidates, issues, rawEntries, shelf };
 }
