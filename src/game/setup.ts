@@ -172,6 +172,10 @@ import { setupEmynMuil } from "./emyn-muil";
 import { setupRhosgobel } from "./rhosgobel";
 import { setupReturnMirkwood } from "./return-mirkwood";
 import { setupDeadMarshes } from "./dead-marshes";
+import {
+  FELLOWSHIP_EVENT_SCENARIOS,
+  fellowshipEventOf,
+} from "./fellowship-event-support";
 
 /** A deck list's card count (a contract begins in play, outside the deck). */
 const deckListSize = (deck: Record<string, number>) =>
@@ -251,6 +255,11 @@ export function createGame(
     /** The Dream-chaser campaign: the Hard/Expert Mode card's side for this chapter. */
     dreamchaserMode?: "hard" | "expert";
     /**
+     * The Fellowship event scenarios' advanced build: 35 encounter cards
+     * chosen one by one instead of 7 encounter sets.
+     */
+    advancedBuild?: boolean;
+    /**
      * A new campaign after The Caves of Nibin-Dûm rescued the Ranger: the
      * seats that shuffle 1 copy of Ranger Sense into their deck and add it to
      * the Campaign Pool.
@@ -296,6 +305,12 @@ export function createGame(
     chosenHeroes,
   );
   requireRule(!shadowEastProblem, shadowEastProblem ?? "");
+  requireRule(
+    !options.advancedBuild ||
+      (FELLOWSHIP_EVENT_SCENARIOS.includes(scenarioId) &&
+        playMode !== "campaign"),
+    "The advanced build is for The Wizard's Quest, The Woodland Realm, The Mines of Moria and Escape from Khazad-dûm.",
+  );
   requireRule(
     scenarioId !== "fords-of-isen" ||
       !chosenHeroes.some((c) => card(c).name === "Gríma"),
@@ -547,6 +562,8 @@ export function createGame(
     : !!options.nightmare;
   const s: GameState = {
     ...(options.epicTeam !== undefined ? { epicTeam: options.epicTeam } : {}),
+    // The Fellowship event scenarios' advanced build, set up with the scenario.
+    ...(options.advancedBuild ? { fellowshipAdvanced: true as const } : {}),
     // The Dream-chaser campaign: the Hard/Expert Mode card for this chapter.
     ...(options.dreamchaserMode
       ? { dreamchaser: { mode: options.dreamchaserMode } }
@@ -870,6 +887,8 @@ function createEpicGame(
 /** Saved continuation: Ring selection resolves before hands and scenario setup. */
 export function finishGameSetup(s: GameState) {
   delete s.setupPending;
+  const advanced = s.fellowshipAdvanced;
+  delete s.fellowshipAdvanced;
   const { scenarioId, playMode, campaign } = s;
   if (s.easyMode) {
     eachSeat(s, () => {
@@ -1010,6 +1029,16 @@ export function finishGameSetup(s: GameState) {
     Mordor.setupLongArmMordor(s);
   } else if (batch4Scenario(s).setup) {
     batch4Scenario(s).setup!(s);
+    // The Fellowship event scenarios' advanced build.
+    const fellowship = fellowshipEventOf(s);
+    if (fellowship && advanced) {
+      fellowship.advanced = [];
+      log(
+        s,
+        "The advanced build: instead of 7 encounter sets, the players choose exactly 35 encounter cards, at least 10 enemies, 10 locations and 10 treacheries, no more than 3 copies of each non-unique card and 1 of each unique card, with no more than 21 total cost.",
+        "chapter",
+      );
+    }
   } else if (scenarioId === "beneath-the-sands") {
     Sands.setupBeneathSands(s);
   } else if (scenarioId === "race-across-harad") {

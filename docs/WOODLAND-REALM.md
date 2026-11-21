@@ -61,9 +61,11 @@ them with its own quest cards, sets, costs and stage effects.
 - Hall of Beorn gives the scenario no difficulty rating; the atlas rates it 5.
 - **Easy mode** keeps the whole recipe (the event predates easy-mode icons) and
   gives each hero its additional starting resource.
-- **Not supported**: the advanced build (35 hand-picked cards with The
-  Wizard's Quest's sets) and the competitive mode, in which two teams each
-  play their own game and resolve the 'opposing team' effects for each other.
+- **The advanced build** (35 encounter cards chosen one by one, see below)
+  is supported with this scenario's cards. **Not supported**: The Wizard's
+  Quest's encounter cards in it (the rulebook lets the two boxes mix) and the
+  competitive mode, in which two teams each play their own game and resolve
+  the 'opposing team' effects for each other.
 
 ## The cooperative rules
 
@@ -74,6 +76,29 @@ Spider Den, The Forest of Great Fear, Chieftain Ufthak, The Spiders' Ring, The
 Goblins' Caves and Massing at Night, the enemy The Forest of Great Fear marks,
 Abandoned Camp's card, Black Forest Bats' questing character, Caught in a
 Web's hero, Driven by Shadow's enemy and the cards Eyes of the Forest discards.
+
+## The advanced build
+
+With the lobby's **Advanced build** switch (solo or hot-seat), the players
+build the quest deck as in the quick build and the encounter deck from
+individual encounter cards instead of 7 sets (the rulebook's Advanced-build
+Rules): exactly 35 encounter cards, not counting the double-sided Spider Den /
+Mendor card, with at least 10 enemies, 10 locations and 10 treacheries, no
+more than 3 copies of each non-unique card and 1 of each unique card, and no
+more than 21 total cost (the number in the lower right corner). The first
+player chooses the cards one by one: each dialog offers only the cards that
+keep a legal deck possible, shows the cards, cost and types chosen so far, can
+take back the last card chosen and can choose the remaining cards at random.
+The scenario panel counts the deck's cards, cost and types, and Try again
+keeps the advanced build.
+
+Interpretations:
+
+- **The box.** A card can be chosen no more times than the box holds it (1 to
+  3 copies of each card, within the rules' limits).
+- **Mixing.** The rulebook also allows The Wizard's Quest's encounter cards
+  (never its quest cards); the engine offers only this scenario's, whose
+  scripts run in this scenario's game.
 
 ## Setup and stages
 
@@ -162,6 +187,14 @@ quick build and its random choices, setup in one to four players, Spider Den,
 Mendor, every stage, search and win condition, every enemy, location,
 treachery and shadow effect, and saves. The source test pins the snapshot,
 every card's quantity, set and cost, the scan corrections and all 58 faces.
+
+The advanced build's suite (`tests/fellowship-advanced-build.test.ts`, 4
+tests, shared by the four Fellowship event scenarios) covers its rules (the 35
+cards, the types, the copies and unique cards, the cost and the cards each
+dialog leaves out), each scenario's dialogs in solo and two-player games (a
+card taken back, the rest at random), the deck and the box, saves and
+malformed builds, Try again, the refused scenarios and a seeded game from each
+scenario's advanced build.
 
 The complete-game matrix (`npm run test:woodland-realm-simulation`, in four CI
 partitions: each difficulty's complete games and late-game starts) plays 44

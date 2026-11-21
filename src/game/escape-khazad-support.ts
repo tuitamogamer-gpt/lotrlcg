@@ -136,6 +136,7 @@ export const EK_EVENT_CARDS: FellowshipEventCards = {
   setLabel: ekSetLabel,
   stageOf: ekStageOf,
   cost: ekCost,
+  card: (code) => byCode.get(code),
 };
 const STAGE_QUEST: Record<string, number> = {
   [EK.depths]: 10,

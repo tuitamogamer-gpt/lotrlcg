@@ -563,6 +563,11 @@ export interface GuidedFlow {
 export interface GameState {
   /** A saved early Ring decision resumes before opening hands/scenario initialization. */
   setupPending?: boolean;
+  /**
+   * The Fellowship event scenarios' advanced build, until the scenario is set
+   * up (src/game/fellowship-advanced.ts).
+   */
+  fellowshipAdvanced?: true;
   /** Innermost printed player ability; retained across choices and nested responses. */
   playerAbilitySources?: { source: string; code: string }[];
   sailing?: import("./sailing").SailingState;

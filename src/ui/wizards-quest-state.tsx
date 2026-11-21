@@ -2,6 +2,7 @@ import type { GameState } from "../game/types";
 import { card } from "../game/cards";
 import { WQ, wizardsQuestPublicState } from "../game/wizards-quest-support";
 import type { InspectedCard } from "./quest-inspection";
+import { FellowshipBuild, buildText } from "./fellowship-build";
 import "./shadow-east.css";
 import "./fortress-nurn.css";
 type Props = {
@@ -51,19 +52,14 @@ export function WizardsQuestState({ s, inspect }: Props) {
       <div className="shadow-east-summary">
         <strong data-side={q.side}>
           {q.side} ·{" "}
-          {q.building
-            ? "The quick build: the players choose a stage 2 and a stage 3 quest card and 7 encounter sets."
-            : (STAGE_RULES[q.currentQuest] ?? "")}
+          {q.building ? buildText(q) : (STAGE_RULES[q.currentQuest] ?? "")}
         </strong>
         <span data-stage2={q.stage2 ?? ""} data-stage3={q.stage3 ?? ""}>
           Quest deck: {link(WQ.request)}
           {q.stage2 ? <> · {link(q.stage2)}</> : null}
           {q.stage3 ? <> · {link(q.stage3)}</> : null}
         </span>
-        <span data-sets={q.sets.join(",")}>
-          Encounter sets: {q.sets.length ? q.sets.join(", ") : "not chosen yet"}
-          .
-        </span>
+        <FellowshipBuild q={q} />
         <span data-rhosgobel={q.rhosgobel} data-rider={q.rider}>
           {q.rider !== "out" ? (
             <>

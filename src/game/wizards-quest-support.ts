@@ -135,6 +135,7 @@ export const WQ_EVENT_CARDS: FellowshipEventCards = {
   setLabel: wqSetLabel,
   stageOf: wqStageOf,
   cost: wqCost,
+  card: (code) => byCode.get(code),
 };
 const STAGE_QUEST: Record<string, number> = {
   [WQ.request]: 10,

@@ -202,6 +202,49 @@ try {
       /^Radagast's Request · The opposing team adds/,
     );
     await checkpoint("radagasts-request-setup", width);
+    // The advanced build: the lobby's switch, then 35 encounter cards chosen
+    // one by one (here one, then the rest at random).
+    await fresh(page, "the-wizards-quest", 2, false);
+    await page.locator(".advanced-build-toggle input").setChecked(true);
+    await page.locator("#start-btn").click();
+    for (let i = 0; i < 60; i++) {
+      await reviewedState(page);
+      s = await saved(page);
+      if (/Advanced build/.test(s.choice?.title ?? "")) break;
+      if (s.choice)
+        await choose(
+          page,
+          [WQ.carried, WQ.dungeons].find((id) =>
+            s.choice.options.some((o) => o.id === id),
+          ) ?? s.choice.options[0].id,
+        );
+      else
+        await page
+          .getByRole("button", { name: "Keep hand", exact: true })
+          .click();
+    }
+    assert.match(
+      s.choice.title,
+      /^The Wizard's Quest · Advanced build: choose encounter card 1 of 35/,
+    );
+    assert.deepEqual(s.wizardsQuest.advanced, []);
+    await page.locator(`${panel} [data-advanced='0']`).waitFor();
+    await checkpoint("advanced-build", width);
+    const picked = s.choice.options.find((o) => o.code).id;
+    s = await choose(page, picked);
+    assert.deepEqual(s.wizardsQuest.advanced, [picked]);
+    assert.ok(s.choice.options.some((o) => o.id === "undo"));
+    s = await choose(page, "random");
+    assert.equal(s.wizardsQuest.advanced.length, 35);
+    assert.equal(s.wizardsQuest.building, null);
+    assert.match(
+      s.choice.title,
+      /^Radagast's Request · The opposing team adds/,
+    );
+    await page.locator(`${panel} [data-advanced='35']`).waitFor();
+    await checkpoint("advanced-build-done", width);
+    await fresh(page, "the-wizards-quest", 2, false);
+    await page.locator(".advanced-build-toggle input").setChecked(false);
     // Every quest card, front and back.
     for (const q of WQ_QUESTS) {
       const t = base(1);

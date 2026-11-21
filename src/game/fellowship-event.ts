@@ -7,6 +7,15 @@ import type {
   FellowshipEventCards,
   FellowshipEventState,
 } from "./fellowship-event-support";
+import { advancedPool } from "./fellowship-event-support";
+import {
+  ADVANCED_COST,
+  ADVANCED_EACH,
+  ADVANCED_SIZE,
+  advancedLimit,
+  advancedOptions,
+  advancedTally,
+} from "./fellowship-advanced";
 import {
   players,
   searchable,
@@ -27,7 +36,8 @@ import {
  * stages 2 and 3 reveals a card from the top 5 within a cost (unless the
  * scenario's A side does otherwise); defeating the stage 3 card wins. The
  * first player resolves each 'opposing team' effect, as the cooperative rules
- * ask.
+ * ask. With the advanced build, the players choose 35 encounter cards one by
+ * one instead of 7 sets (src/game/fellowship-advanced.ts).
  */
 export interface FellowshipEventConfig extends FellowshipEventCards {
   /** The prefix of the scenario's effect kinds. */
@@ -55,6 +65,10 @@ const KINDS = [
   "ChooseSet",
   "PickSet",
   "RandomSets",
+  "AdvancedPick",
+  "AdvancedTake",
+  "AdvancedUndo",
+  "AdvancedRandom",
   "Build",
   "RequestSetup",
   "ZeroSetup",
@@ -85,7 +99,7 @@ export function fellowshipEventOpening(
     s,
     fx(k("ChooseStage"), { value: 2, player: first }),
     fx(k("ChooseStage"), { value: 3, player: first }),
-    fx(k("ChooseSet"), { player: first }),
+    fx(k(q.advanced ? "AdvancedPick" : "ChooseSet"), { player: first }),
     fx(k("RequestSetup"), { player: first }),
     fx("nextRound"),
   );
@@ -219,8 +233,101 @@ export function fellowshipEventEffect(
       q.sets.push(...shuffle(s, left).slice(0, 7 - q.sets.length));
       return true;
     }
+    // The advanced build: 35 encounter cards chosen one by one.
+    case "AdvancedPick": {
+      const chosen = q.advanced;
+      if (!q.building || !chosen) return true;
+      if (chosen.length >= ADVANCED_SIZE) {
+        prepend(s, fx(k("Build"), { player: first }));
+        return true;
+      }
+      const pool = advancedPool(cfg);
+      const t = advancedTally(chosen, cfg);
+      const count = (c: string) => chosen.filter((x) => x === c).length;
+      const most = (c: string) =>
+        Math.min(advancedLimit(cfg, c), pool.filter((x) => x === c).length);
+      const last = chosen.at(-1);
+      // Taking back the last card and the random rest, then the cards.
+      choose(
+        s,
+        `${cfg.title} · Advanced build: choose encounter card ${chosen.length + 1} of ${ADVANCED_SIZE}${seatLabel(s, first)}`,
+        [
+          ...(last
+            ? [
+                {
+                  id: "undo",
+                  label: `Take back ${card(last).name} (the last card chosen)`,
+                  effects: [
+                    fx(k("AdvancedUndo"), { player: first }),
+                    fx(k("AdvancedPick"), { player: first }),
+                  ],
+                },
+              ]
+            : []),
+          {
+            id: "random",
+            label: `Choose the remaining ${ADVANCED_SIZE - chosen.length} cards at random`,
+            effects: [
+              fx(k("AdvancedRandom"), { player: first }),
+              fx(k("AdvancedPick"), { player: first }),
+            ],
+          },
+          ...advancedOptions(chosen, pool, cfg).map((c) => ({
+            id: c,
+            code: c,
+            label: `Add ${card(c).name} (${card(c).type_code}, cost ${cfg.cost(c)}; ${count(c)} of ${most(c)} chosen)`,
+            effects: [
+              fx(k("AdvancedTake"), { code: c, player: first }),
+              fx(k("AdvancedPick"), { player: first }),
+            ],
+          })),
+        ],
+        `Chosen: ${t.size} cards with a total cost of ${t.cost} (no more than ${ADVANCED_COST}); ${t.enemy} enemies, ${t.location} locations and ${t.treachery} treacheries (at least ${ADVANCED_EACH} of each). No more than 3 copies of each non-unique card and 1 of each unique card.`,
+      );
+      return true;
+    }
+    case "AdvancedTake": {
+      const chosen = q.advanced;
+      if (
+        !q.building ||
+        !chosen ||
+        !e.code ||
+        !advancedOptions(chosen, advancedPool(cfg), cfg).includes(e.code)
+      )
+        return true;
+      chosen.push(e.code);
+      return true;
+    }
+    case "AdvancedUndo":
+      if (q.building && q.advanced?.length) q.advanced.pop();
+      return true;
+    case "AdvancedRandom": {
+      const chosen = q.advanced;
+      if (!q.building || !chosen) return true;
+      const pool = advancedPool(cfg);
+      for (
+        let options = advancedOptions(chosen, pool, cfg);
+        options.length;
+        options = advancedOptions(chosen, pool, cfg)
+      )
+        chosen.push(shuffle(s, options)[0]);
+      return true;
+    }
     case "Build": {
       if (!q.building) return true;
+      if (q.advanced) {
+        const deck = [...q.advanced];
+        for (const c of deck) takeFrom(q.box, c);
+        s.encounterDeck = shuffle(s, deck);
+        q.building = null;
+        const t = advancedTally(deck, cfg);
+        log(
+          s,
+          `${cfg.title}: the advanced build's encounter deck holds ${t.size} cards with a total cost of ${t.cost}: ${t.enemy} enemies, ${t.location} locations and ${t.treachery} treacheries.`,
+          "chapter",
+        );
+        return true;
+      }
       q.sets.sort((a, b) => a - b);
       const deck = q.sets.flatMap(
         (n) => cfg.sets.find((x) => x.number === n)?.cards ?? [],

@@ -133,6 +133,7 @@ export const WR_EVENT_CARDS: FellowshipEventCards = {
   setLabel: wrSetLabel,
   stageOf: wrStageOf,
   cost: wrCost,
+  card: (code) => byCode.get(code),
 };
 const STAGE_QUEST: Record<string, number> = {
   [WR.request]: 10,

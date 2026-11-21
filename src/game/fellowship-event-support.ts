@@ -1,4 +1,11 @@
 import type { GameState } from "./types";
+import {
+  ADVANCED_COST,
+  ADVANCED_SIZE,
+  advancedProblem,
+  advancedTally,
+  type AdvancedCards,
+} from "./fellowship-advanced";
 
 /**
  * The printed structure and pure projections shared by the 2018 Fellowship
@@ -20,6 +27,12 @@ export interface FellowshipEventState {
   advancing: boolean;
   /** The card whose 'when revealed' effects cannot be canceled (the A sides' searches). */
   noCancel: string | null;
+  /**
+   * The advanced build (absent for the quick build): the encounter cards the
+   * players chose one by one, in order; they leave the box when the deck is
+   * built (35 cards).
+   */
+  advanced?: string[];
 }
 /** A scenario's quest cards, encounter sets and costs. */
 export interface FellowshipEventCards {
@@ -34,7 +47,24 @@ export interface FellowshipEventCards {
   setLabel: (n: number) => string;
   stageOf: (code: string) => number;
   cost: (code: string) => number;
+  /** The scenario's own printed card data (the advanced build's types and unique cards). */
+  card: AdvancedCards["card"];
 }
+/** The Fellowship event scenarios, whose encounter deck can have the advanced build. */
+export const FELLOWSHIP_EVENT_SCENARIOS: readonly string[] = [
+  "the-wizards-quest",
+  "the-woodland-realm",
+  "the-mines-of-moria",
+  "escape-from-khazad-dum",
+];
+/** The Fellowship event state of the four scenarios that share it. */
+export const fellowshipEventOf = (
+  s: GameState,
+): FellowshipEventState | undefined =>
+  s.wizardsQuest ?? s.woodlandRealm ?? s.minesMoria ?? s.escapeKhazad;
+/** The scenario's encounter cards (every copy), the advanced build's pool. */
+export const advancedPool = (cfg: FellowshipEventCards) =>
+  cfg.sets.flatMap((x) => x.cards);
 /** The state before the quick build: every recipe card but stage 1 is in the box. */
 export function fellowshipEventState(
   cards: string[],
@@ -67,6 +97,15 @@ export function fellowshipEventPublicState(
     stage2: chosen.find((c) => cfg.stage2.includes(c)) ?? null,
     stage3: chosen.find((c) => cfg.stage3.includes(c)) ?? null,
     sets: [...q.sets],
+    // The advanced build: the cards chosen so far and the rules' counts.
+    advanced: q.advanced
+      ? {
+          ...advancedTally(q.advanced, cfg),
+          cards: [...q.advanced],
+          target: ADVANCED_SIZE,
+          maxCost: ADVANCED_COST,
+        }
+      : null,
   };
 }
 /** The physical quest and boxed cards of the shared state. */
@@ -98,6 +137,17 @@ export function validFellowshipEvent(
         (q.building.stage2 === null || known(q.building.stage2)) &&
         (q.building.stage3 === null || known(q.building.stage3)))) &&
     typeof q.advancing === "boolean" &&
-    (q.noCancel === null || known(q.noCancel))
+    (q.noCancel === null || known(q.noCancel)) &&
+    // The advanced build: chosen from the scenario's encounter cards under
+    // the rules, and complete once the deck is built (with no sets).
+    (q.advanced === undefined ||
+      (codes(q.advanced) &&
+        !q.sets.length &&
+        !advancedProblem(
+          q.advanced,
+          advancedPool(cfg),
+          cfg,
+          q.building === null,
+        )))
   );
 }

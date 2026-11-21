@@ -72,6 +72,7 @@ import {
   epicKindOf,
   epicTeamCount,
 } from "./game/epic";
+import { FELLOWSHIP_EVENT_SCENARIOS } from "./game/fellowship-event-support";
 import { ADG_QUESTS } from "./game/attack-dol-guldur-support";
 import { CAVES_QUESTS } from "./game/caves-nibin-dum-support";
 import { WQ_QUESTS } from "./game/wizards-quest-support";
@@ -1500,6 +1501,12 @@ export default function App() {
     "off",
     "on",
   ] as const);
+  // The Fellowship event scenarios' advanced build: 35 chosen encounter cards.
+  const [advancedBuild, setAdvancedBuild] = usePreference(
+    "advanced-build",
+    "off",
+    ["off", "on"] as const,
+  );
   // The Hunt for the Dreadnaught's epic multiplayer mode: two to four groups.
   const [epicGroups, setEpicGroups] = usePreference("epic-groups", "2", [
     "2",
@@ -1897,6 +1904,12 @@ export default function App() {
             ? { dreamchaserMode: dcMode }
             : {}),
           ...(style === "hotseat" ? { seats: seats.map(seatConfig) } : {}),
+          // The Fellowship event scenarios' advanced build.
+          ...(playMode !== "campaign" &&
+          advancedBuild === "on" &&
+          FELLOWSHIP_EVENT_SCENARIOS.includes(selectedScenario)
+            ? { advancedBuild: true }
+            : {}),
           ...(style === "hotseat" &&
           playMode !== "campaign" &&
           epicMode === "on" &&
@@ -3077,6 +3090,29 @@ export default function App() {
                         checked={epicMode === "on"}
                         onChange={(e) =>
                           setEpicMode(e.target.checked ? "on" : "off")
+                        }
+                      />
+                    </label>
+                  )}
+                {!(resumable && game?.status === "playing") &&
+                  playMode !== "campaign" &&
+                  FELLOWSHIP_EVENT_SCENARIOS.includes(selectedScenario) && (
+                    <label className="preference-check advanced-build-toggle">
+                      <div>
+                        <strong>Advanced build</strong>
+                        <small>
+                          Instead of 7 encounter sets, choose exactly 35
+                          encounter cards one by one: at least 10 enemies, 10
+                          locations and 10 treacheries, no more than 3 copies of
+                          a card (1 of a unique card) and no more than 21 total
+                          cost.
+                        </small>
+                      </div>
+                      <input
+                        type="checkbox"
+                        checked={advancedBuild === "on"}
+                        onChange={(e) =>
+                          setAdvancedBuild(e.target.checked ? "on" : "off")
                         }
                       />
                     </label>

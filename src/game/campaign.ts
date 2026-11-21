@@ -9,6 +9,7 @@ import { log, random, requireRule } from "./core";
 
 import { createGame } from "./setup";
 import { epicTeams } from "./epic";
+import { fellowshipEventOf } from "./fellowship-event-support";
 import { score } from "./actions";
 import { fellowshipAragornCode } from "./lotr-saga-codes";
 import {
@@ -510,5 +511,9 @@ export function retryAdventure(s: GameState, seed = Date.now()): GameState {
       : {}),
     // The Dream-chaser campaign: a replayed chapter keeps its Hard/Expert Mode card.
     ...(s.dreamchaser?.mode ? { dreamchaserMode: s.dreamchaser.mode } : {}),
+    // A Fellowship event scenario keeps its advanced build.
+    ...(s.fellowshipAdvanced || fellowshipEventOf(s)?.advanced
+      ? { advancedBuild: true }
+      : {}),
   });
 }

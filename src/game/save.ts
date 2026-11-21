@@ -412,6 +412,12 @@ export function validateSave(
         (s.epic !== undefined && !validatingEpicTeam && !validEpic(s)))
     )
       return false;
+    // The advanced build waits only for the scenario's setup.
+    if (
+      s.fellowshipAdvanced !== undefined &&
+      (s.fellowshipAdvanced !== true || s.setupPending !== true)
+    )
+      return false;
     if (
       inheritedSeatCount === undefined &&
       s.setupPending !== undefined &&

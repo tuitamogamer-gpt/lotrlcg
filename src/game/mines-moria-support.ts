@@ -133,6 +133,7 @@ export const MM_EVENT_CARDS: FellowshipEventCards = {
   setLabel: mmSetLabel,
   stageOf: mmStageOf,
   cost: mmCost,
+  card: (code) => byCode.get(code),
 };
 const STAGE_QUEST: Record<string, number> = {
   [MM.request]: 5,
