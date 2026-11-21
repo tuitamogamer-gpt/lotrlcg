@@ -2536,3 +2536,12 @@ Silent Mist's Upgraded side (The Hunt for the Dreadnaught) now takes events from
 - The four Fellowship event scenarios' documents no longer list the companion box's encounter cards as unsupported in the advanced build; the mixed build has supported them since its own entry.
 
 Validation on Node 22: the engine suite passes all 7,776 tests, including a new Silent Mist test (tests/hunt-dreadnaught.test.ts). It covers the collection's copy, deck-limit and saga-sphere rules, the contract limits, a choice from both the discard pile and the collection with going back, and the log. The Dreadnaught, deck and contract suites (171 tests) pass, as does the Dreadnaught's standard full-game simulation partition. The Dreadnaught's browser suite passes 60 checkpoints at 1280, 390 and 320 pixels, now with the collection's sphere choice and its events. npm run build, npm run check and npm run audit:rules pass.
+
+## The saga campaign: Saruman's Voice and Beyond All Hope
+
+Two campaign cards now cover their whole text.
+
+- **Saruman's Voice** also answers its hero's own abilities, as well as its quests, attacks and defences. Every printed Action or Response the engine initiates passes through one boundary, which now discards for the hero's controller. That covers the hero's printed or Thorongil-gained text, and Glóin's automatic response to damage. An attachment's ability on that hero does not count.
+- **Beyond All Hope** keeps every saga scenario treachery that attaches to a hero off its hero, not only the campaign's own: Have you seen Baggins?, Black Breath, Weight of the Ring, Song of Sleep, Fallen into Evil, Dreadful Song, Shelob's Poison, Black Dart, Heavy and Tired and The Twilight World (Nightmare). With no other legal hero the treachery is discarded without effect; Weight of the Ring and The Twilight World say so in the log. The saga campaign's objective burdens (Grievous Wound, Overcome by Grief, A Heavy Burden) are not treacheries and still attach. src/game/treachery-attachments.ts holds the shared check.
+
+Validation on Node 22: the engine suite passes all 7,778 tests. The new ones are a Saruman's Voice test (an Action, a Response, Glóin's response, and an attachment's Action that does not count, with a mutation check), a Weight of the Ring test and a Black Breath check. npm run build, npm run check and npm run audit:rules pass.

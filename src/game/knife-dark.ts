@@ -1,3 +1,4 @@
+import { cannotHaveTreachery } from "./treachery-attachments";
 import type { Effect, GameState, Option, Unit } from "./types";
 import type { Batch4ScenarioHooks } from "./batch4-scenario-contract";
 import { card, name } from "./cards";
@@ -266,7 +267,7 @@ function treachery(s: GameState, code: string, source: string, p: number) {
     }
     case KD.breath: {
       const heroes = seatView(s, p).heroes.filter(
-        (h) => !attached(h, KD.breath),
+        (h) => !attached(h, KD.breath) && !cannotHaveTreachery(h),
       );
       if (!heroes.length) {
         log(s, "Black Breath: no hero can take it.");

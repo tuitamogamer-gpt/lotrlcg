@@ -2,6 +2,8 @@
 // Inglorion, The Ring Draws Them, Old Bogey-stories and Ho! Tom Bombadil! (the
 // Permanent stat boons are attachment rules in expansion-passives.ts;
 // Gandalf's Delay is resolved at setup).
+import { hasText } from "./text-alias";
+import { cannotHaveTreachery } from "./treachery-attachments";
 import type { Effect, GameState, Option, Unit } from "./types";
 import { card, name } from "./cards";
 import {
@@ -1048,6 +1050,21 @@ export function sagaCampaignAttackDefensePenalty(s: GameState, enemy: Unit) {
   delete s.sagaCards.intimidated;
   return 2;
 }
+/**
+ * Saruman's Voice: "... or triggers its ability": an Action or a Response of
+ * the attached hero's own text (printed, or gained from Thorongil) that the
+ * engine initiates as a printed ability.
+ */
+export function sagaCampaignAbilityTriggered(
+  s: GameState,
+  source: string,
+  code: string,
+) {
+  if (!isSagaCampaign(s.campaign)) return;
+  const hero = get(s, source);
+  if (!hero || !isHero(hero) || !hasText(hero, code)) return;
+  prepend(s, ...voiceDiscards(s, [hero]));
+}
 /** Saruman's Voice, when its hero commits to the quest. */
 export function sagaCampaignCommitted(s: GameState, committed: Unit[]) {
   if (isSagaCampaign(s.campaign)) prepend(s, ...voiceDiscards(s, committed));
@@ -1097,7 +1114,7 @@ export function sagaCampaignRevealPlayers(s: GameState, players: number[]) {
   return i < 0 ? players : players.filter((_, j) => j !== i);
 }
 /** Beyond All Hope: its hero cannot have treachery card attachments. */
-export const sagaCampaignNoTreachery = (u: Unit) => !!liveBoon(u, SAGA.hope);
+export const sagaCampaignNoTreachery = cannotHaveTreachery;
 /** Glamdring (a campaign boon): after the attached character destroys an Orc enemy. */
 export function sagaCampaignAttackKilled(
   s: GameState,

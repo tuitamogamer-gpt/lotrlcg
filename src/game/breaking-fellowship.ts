@@ -1,3 +1,4 @@
+import { cannotHaveTreachery } from "./treachery-attachments";
 import { isSagaCampaign } from "./saga-campaign";
 import type { Effect, GameState, Option, Unit } from "./types";
 import type { Batch4ScenarioHooks } from "./batch4-scenario-contract";
@@ -486,7 +487,10 @@ function treachery(s: GameState, code: string, source: string) {
     }
     case BF.fallen: {
       const heroes = globalCharacters(s).filter(
-        (u) => isHero(u) && card(u.code).sphere_code !== "fellowship",
+        (u) =>
+          isHero(u) &&
+          card(u.code).sphere_code !== "fellowship" &&
+          !cannotHaveTreachery(u),
       );
       if (!heroes.length) {
         log(s, "Fallen into Evil: there is no non-Fellowship hero in play.");

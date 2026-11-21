@@ -397,6 +397,22 @@ test("The Enemy is Upon Us!: each engaged enemy makes an immediate attack, else 
   assert.equal(u.progress, 0);
 });
 
+test("Beyond All Hope keeps Weight of the Ring off the Ring-bearer: it is discarded without effect", () => {
+  let s = base();
+  const frodo = ringBearer(s)!;
+  frodo.attachments.push({ id: "hope", code: "143019", exhausted: false });
+  reveal(s, FF.weight, [FF.oldRoad, FF.oldRoad]);
+  s = settle(s);
+  assert.ok(!get(s, frodo.id)!.attachments.some((a) => a.code === FF.weight));
+  assert.ok(
+    (s as unknown as { log: { text: string }[] }).log.some((l) =>
+      /Weight of the Ring: .* cannot have treachery card attachments \(Beyond All Hope\)/.test(
+        l.text,
+      ),
+    ),
+  );
+});
+
 test("Weight of the Ring attaches to the Ring-bearer; at the beginning of each quest phase the first player exhausts The One Ring or reveals an additional card this phase", () => {
   let s = base();
   const frodo = ringBearer(s)!;

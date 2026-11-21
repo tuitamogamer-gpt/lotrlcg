@@ -1,3 +1,4 @@
+import { cannotHaveTreachery } from "./treachery-attachments";
 import type { Effect, GameState, Option, Unit } from "./types";
 import type { Batch4ScenarioHooks } from "./batch4-scenario-contract";
 import { card, name } from "./cards";
@@ -397,7 +398,9 @@ function treachery(s: GameState, held: Unit) {
     }
     case PF.dart: {
       const free = seatView(s, p).heroes.filter(
-        (h) => !h.attachments.some((a) => a.code === PF.dart),
+        (h) =>
+          !h.attachments.some((a) => a.code === PF.dart) &&
+          !cannotHaveTreachery(h),
       );
       // A questing hero must be chosen if able, so the whole effect resolves.
       const questing = free.filter(

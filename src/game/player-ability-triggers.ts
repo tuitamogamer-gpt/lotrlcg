@@ -1,6 +1,7 @@
 import type { Effect, GameState, Option } from "./types";
 import { choose, fx, prepend } from "./core";
 import { activeSeat } from "./table";
+import { sagaCampaignAbilityTriggered } from "./saga-campaign-cards";
 
 /** Printed Action/Response initiation, independent of later target and cost choices. */
 export interface PlayerAbilityTrigger {
@@ -44,6 +45,9 @@ export function resolvePlayerAbility(
   });
   s.queue = [];
   try {
+    // Saruman's Voice: its hero's controller discards when the hero's own
+    // ability triggers.
+    sagaCampaignAbilityTriggered(s, ability.source, ability.code);
     resolve();
   } catch (error) {
     s.playerAbilitySources!.length = sourceDepth;

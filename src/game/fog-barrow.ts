@@ -1,3 +1,4 @@
+import { cannotHaveTreachery } from "./treachery-attachments";
 import type { Effect, GameState, Option, Unit } from "./types";
 import type { Batch4ScenarioHooks } from "./batch4-scenario-contract";
 import type { FliesSpidersArea } from "./flies-spiders-types";
@@ -612,7 +613,8 @@ function treachery(s: GameState, code: string, source: string) {
       const heroes = s.heroes.filter(
         (h) =>
           (h.committed || s.committedIds.includes(h.id)) &&
-          !h.attachments.some((a) => a.code === FB.song),
+          !h.attachments.some((a) => a.code === FB.song) &&
+          !cannotHaveTreachery(h),
       );
       if (!heroes.length) {
         log(

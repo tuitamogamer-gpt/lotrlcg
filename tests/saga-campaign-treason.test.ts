@@ -463,3 +463,89 @@ test("The Treason of Saruman's restrictions: no card titled Frodo Baggins, and a
   bad.campaign!.deckBurdens = { [SAGA.counsels]: [0] };
   assert.ok(!valid(bad), "Poisoned Counsels must be earned");
 });
+
+test("Saruman's Voice also answers its hero's own abilities: an Action, a Response and Glóin's automatic response make its controller discard 1 card; an attachment's Action on that hero does not", () => {
+  const start = () => {
+    const s = calm(
+      createGame(33, d.cards, d.heroes, d.id, {
+        scenarioId: "a-shadow-of-the-past",
+        playMode: "campaign",
+      }),
+    );
+    while (s.hand.length < 4) s.hand.push(make(s, Object.keys(d.cards)[0]));
+    return s;
+  };
+  const voiced = (s: GameState, u: Unit) =>
+    u.attachments.push({
+      id: `voice-${u.id}`,
+      code: SAGA.voice,
+      exhausted: false,
+    });
+  /** Resolve the pending choices, noting Saruman's Voice's discard. */
+  const resolveAll = (s: GameState, prefer: string[] = []) => {
+    let discards = 0;
+    for (let i = 0; i < 12 && s.choice; i++) {
+      if (/^Saruman's Voice · Discard/.test(s.choice.title)) discards++;
+      s = choose(
+        s,
+        (
+          s.choice.options.find((o) => prefer.includes(o.id)) ??
+          s.choice.options[0]
+        ).id,
+      );
+    }
+    return { s, discards };
+  };
+  // An Action: Lore Denethor looks at the encounter deck's top card.
+  let s = start();
+  let h = s.heroes[0];
+  h.code = "01010";
+  voiced(s, h);
+  let hand = s.hand.length;
+  let r = resolveAll(applyAction(reload(s), { type: "ABILITY", id: h.id }));
+  assert.equal(r.discards, 1);
+  assert.equal(r.s.hand.length, hand - 1);
+  // A Response: Leadership Aragorn readies after committing (the commit
+  // itself also makes its controller discard).
+  s = start();
+  h = s.heroes[0];
+  voiced(s, h);
+  h.committed = true;
+  h.exhausted = true;
+  h.resources = 2;
+  hand = s.hand.length;
+  s.queue.push(fx("aragorn", { target: h.id, player: 0 }));
+  flush(s);
+  r = resolveAll(s, ["ready"]);
+  assert.equal(r.discards, 1, "the Response");
+  assert.equal(r.s.heroes[0].exhausted, false);
+  assert.equal(r.s.hand.length, hand - 1);
+  // Glóin's automatic response to damage.
+  s = start();
+  const gloin = s.heroes[2];
+  assert.equal(gloin.code, "01003");
+  voiced(s, gloin);
+  const resources = gloin.resources;
+  s.queue.push(fx("damage", { target: gloin.id, value: 1 }));
+  flush(s);
+  r = resolveAll(s);
+  assert.equal(r.discards, 1);
+  assert.equal(r.s.heroes[2].resources, resources + 1);
+  // An attachment's Action on that hero: Steward of Gondor's resources.
+  s = start();
+  h = s.heroes[1];
+  voiced(s, h);
+  h.attachments.push({ id: "steward", code: "01026", exhausted: false });
+  hand = s.hand.length;
+  r = resolveAll(
+    applyAction(reload(s), {
+      type: "ABILITY",
+      id: h.id,
+      attachmentId: "steward",
+    }),
+  );
+  assert.equal(r.discards, 0);
+  assert.equal(r.s.hand.length, hand);
+  // Outside a campaign, Saruman's Voice is never in play; the hook stays quiet.
+  assert.equal(sagaCampaignNoTreachery(s.heroes[0]), false);
+});

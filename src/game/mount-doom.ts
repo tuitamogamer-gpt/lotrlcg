@@ -1,3 +1,4 @@
+import { cannotHaveTreachery } from "./treachery-attachments";
 import type { Effect, GameState, Option, Unit } from "./types";
 import type { Batch4ScenarioHooks } from "./batch4-scenario-contract";
 import { card, name } from "./cards";
@@ -958,7 +959,9 @@ export function mountDoomEffect(s: GameState, e: Effect): boolean {
     }
     // Heavy and Tired: attach to the hero with the most attachments and exhaust it.
     case "mdHeavy": {
-      const heroes = globalCharacters(s).filter((h) => isHero(h) && !heavy(h));
+      const heroes = globalCharacters(s).filter(
+        (h) => isHero(h) && !heavy(h) && !cannotHaveTreachery(h),
+      );
       if (!heroes.length) {
         log(s, "Heavy and Tired: no hero can take it.");
         return true;

@@ -1,3 +1,4 @@
+import { cannotHaveTreachery } from "./treachery-attachments";
 import type { Effect, GameState, Option } from "./types";
 import type { Batch4ScenarioHooks } from "./batch4-scenario-contract";
 import { card, name } from "./cards";
@@ -206,7 +207,8 @@ function treachery(s: GameState, code: string, source: string, p: number) {
       const heroes = globalCharacters(s).filter(
         (h) =>
           card(h.code).type_code === "hero" &&
-          !h.attachments.some((a) => a.code === SP.baggins),
+          !h.attachments.some((a) => a.code === SP.baggins) &&
+          !cannotHaveTreachery(h),
       );
       if (!heroes.length) return;
       choose(

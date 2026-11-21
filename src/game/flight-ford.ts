@@ -1,3 +1,4 @@
+import { cannotHaveTreachery } from "./treachery-attachments";
 import type { Effect, GameState, Option, Unit } from "./types";
 import type { Batch4ScenarioHooks } from "./batch4-scenario-contract";
 import { card, name } from "./cards";
@@ -403,7 +404,12 @@ function treachery(s: GameState, code: string, source: string, p: number) {
       return;
     case FF.weight: {
       const bearer = ringBearer(s);
-      if (bearer)
+      if (bearer && cannotHaveTreachery(bearer))
+        log(
+          s,
+          `Weight of the Ring: ${name(bearer)} cannot have treachery card attachments (Beyond All Hope); it is discarded.`,
+        );
+      else if (bearer)
         prepend(s, fx("ffAttach", { target: bearer.id, source, player: p }));
       return;
     }

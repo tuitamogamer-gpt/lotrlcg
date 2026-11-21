@@ -7,6 +7,7 @@
  * serve the Nightmare cards; its Fell Riders are staged and its Ford of
  * Bruinen set aside in place of the scenario's. Effects use the "nff" prefix.
  */
+import { cannotHaveTreachery } from "./treachery-attachments";
 import type { Effect, GameState, Unit } from "./types";
 import type { Batch4ScenarioHooks } from "./batch4-scenario-contract";
 import { card, name } from "./cards";
@@ -180,6 +181,14 @@ function ftEncounter(
   if (!bearer || bearer.attachments.some((a) => a.code === N.twilight)) {
     s.encounterDiscard.push(code);
     log(s, "The Twilight World: the Ring-bearer cannot take another copy.");
+    return true;
+  }
+  if (cannotHaveTreachery(bearer)) {
+    s.encounterDiscard.push(code);
+    log(
+      s,
+      `The Twilight World: ${name(bearer)} cannot have treachery card attachments (Beyond All Hope); it is discarded.`,
+    );
     return true;
   }
   bearer.attachments.push({ id: `a${s.nextId++}`, code, exhausted: false });

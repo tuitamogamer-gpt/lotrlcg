@@ -1,3 +1,4 @@
+import { cannotHaveTreachery } from "./treachery-attachments";
 import { sagaCampaignOneRingExhausted } from "./saga-campaign-cards";
 import type { Effect, GameState, Option, Unit } from "./types";
 import type { Batch4ScenarioHooks } from "./batch4-scenario-contract";
@@ -932,7 +933,9 @@ export function shelobLairEffect(s: GameState, e: Effect): boolean {
     }
     case "slPoison": {
       const heroes = s.heroes.filter(
-        (h) => !h.attachments.some((a) => a.code === SL.poison),
+        (h) =>
+          !h.attachments.some((a) => a.code === SL.poison) &&
+          !cannotHaveTreachery(h),
       );
       if (!heroes.length) {
         log(

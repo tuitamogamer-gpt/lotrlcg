@@ -623,6 +623,17 @@ test("Black Breath attaches to a hero its revealing player controls and reduces 
   assert.ok(!s.encounterDiscard.includes(KD.breath));
   reveal(s, KD.breath, [KD.hills]);
   assert.ok(!s.choice!.options.some((o) => o.id === aragorn.id), "limit 1");
+  // Beyond All Hope (a saga campaign boon): its hero cannot have treachery
+  // card attachments.
+  s = base();
+  const hopeful = s.heroes[1];
+  hopeful.attachments.push({ id: "hope", code: "143019", exhausted: false });
+  reveal(s, KD.breath, [KD.hills]);
+  assert.ok(
+    !s.choice!.options.some((o) => o.id === hopeful.id),
+    "Beyond All Hope",
+  );
+  assert.ok(s.choice!.options.some((o) => o.id === s.heroes[0].id));
 });
 
 test("Pale Blade: Surge; attaches to a Nazgûl enemy in play, which gets +1 attack and cannot take non-combat damage; limit 1 per enemy", () => {

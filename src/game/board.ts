@@ -144,6 +144,7 @@ import {
   voyagePlayerEliminated,
 } from "./perilous-voyage";
 import {
+  sagaCampaignAbilityTriggered,
   sagaCampaignCannotCancel,
   sagaCampaignCharacterDestroyed,
   sagaCampaignCharacterExhausted,
@@ -1690,7 +1691,9 @@ export function damage(
         }),
       );
     else {
+      // An automatic response outside the printed-ability framework.
       stewardFearHeroAbilityTriggered(s, u);
+      sagaCampaignAbilityTriggered(s, u.id, u.code);
       u.resources += value;
       gondorResourcesGained(s, u, value, true);
     }

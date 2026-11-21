@@ -1,3 +1,4 @@
+import { cannotHaveTreachery } from "./treachery-attachments";
 import type { Effect, GameState, Option, Unit } from "./types";
 import type { Batch4ScenarioHooks } from "./batch4-scenario-contract";
 import { card, name } from "./cards";
@@ -360,7 +361,7 @@ function treachery(s: GameState, code: string, source: string) {
       return;
     case OF.song: {
       const heroes = seatView(s, p).heroes.filter(
-        (h) => h.committed && !sung(h),
+        (h) => h.committed && !sung(h) && !cannotHaveTreachery(h),
       );
       if (!heroes.length) {
         log(
