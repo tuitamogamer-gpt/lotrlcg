@@ -6,9 +6,10 @@ mode** (Q99.10), playable in classic solo and with one to four local players.
 Easy mode adds the framework's resource (the scenario predates official easy
 mode and marks no cards).
 
-The epic multiplayer mode needs three copies of the scenario and three teams at
-three stage 3 cards at once; it is not playable on a one-to-four player table
-and stays unsupported. Its setup card stays set aside, out of play.
+Its **epic multiplayer mode** is chosen in the hot-seat lobby: three teams of
+one to four players, each with its own copy of the scenario, attack Dol Guldur
+at three different stage 3 cards at once (see
+[Epic multiplayer mode](#epic-multiplayer-mode)).
 
 The armies of Dol Guldur cross the Anduin to assault Lórien. The players hold
 the Golden Wood while the power of Lórien gathers, cross the river with the
@@ -130,10 +131,90 @@ Interpretations:
 - **The searches** of the encounter deck and discard pile shuffle the
   encounter deck; the searches of a player deck shuffle that deck.
 
+## Epic multiplayer mode
+
+On a hot-seat table, the lobby's **Epic multiplayer mode** switch (shown for
+Attack on Dol Guldur) starts three teams, each with the table's decks: one to
+four players a team, three to twelve players in all. Each team plays its own
+copy of the scenario (its own staging area, quest deck, encounter deck,
+set-aside cards, Power of Lórien, Host of Lórien, Lieutenants and victory
+display) on the epic framework of
+[The Siege of Annúminas](ANNUMINAS.md#epic-multiplayer-mode): the teams take
+turns within each round, and the end of the round resolves team by team, the
+first team first. The table heading names the active team, and the panel
+lists every team's stage, players, progress and Lieutenant, where Dol Guldur
+is, the siege value at each stage and the stage 3 not in play.
+
+Setup (the Epic Multiplayer Mode card): each team sets up 1A with its own
+Power of Lórien and a Dol Guldur Marauder for each of its players. The **third
+team** keeps Dol Guldur, with a city strength of 5 plus 5 for each player at
+each stage (20 to 65); the first and second teams remove their copies from the
+game. Both setup cards stay set aside: the engine applies the Epic Multiplayer
+Mode card's rules.
+
+Across the teams:
+
+- **One siege tracker.** Every change to the city strength (3B's penalty and
+  benefit, Dol Guldur's Forced effect) is the same for every team; at 0 each
+  Lieutenant at each stage loses indestructible. A new stage's Lieutenant
+  attacks each player at 10 city strength or less.
+- **Stage 1 and 2.** Each team's 1B places its own resource at the end of each
+  round, so the three teams cross the Anduin at the same end of the round.
+  1B's Response raises the threat of each player at that stage and chooses a
+  stage, whose players each draw 1 card and add 1 resource to a hero. 2B's
+  stage 3 must differ from the stages the earlier teams chose.
+- **The end of the round at stage 3.** The first team checks the win, then
+  each team resolves its own stage's Forced effect in team order (5 progress,
+  or the penalty; 5 more for the benefit). The third team resolves last:
+  then Dol Guldur's Forced effect lowers the city strength by the siege values
+  of every location explored and enemy destroyed at each stage this round,
+  the win is checked again, and the Epic Multiplayer Mode card's Forced effect
+  resolves the penalty of the stage 3 not in play at any stage (with no
+  progress on it). Then each team discards its progress and advances to a new
+  stage 3 of its choice, a different stage for each team: the third team
+  first, then the first and second teams when they next play, before their
+  next round; a stage that another team has already advanced to this round is
+  not offered.
+- **Each player at each stage.** The penalties of 3D, 3F and 3H reach every
+  player at every stage: the active team's at once, another team's when that
+  team next plays (3F's enemy comes from each team's own encounter deck).
+- **Benefits at any stage.** 3F's benefit destroys a non-unique enemy at any
+  stage at once, and its siege value counts for this round; 3D's and 3H's
+  choose a player at any stage, who searches at once at the active team's
+  stage, or when his own team next plays.
+- **Lieutenants.** A stage's Lieutenant is not added if it is in any team's
+  victory display.
+- **Host of Lórien and Power of Lórien.** At the end of the round, a player
+  who controls one of them may give control of it to another player at any
+  stage (each team holds its own copies; a player may control more than one
+  Power of Lórien, each cancelling one revealed encounter card). A card given
+  to another team keeps its tokens and attachments.
+- **The end of the game.** Dol Guldur is captured, and every team wins, at
+  the end of the round in which the city strength is 0 and no Lieutenant is
+  in play at any stage. If the last player of a team is eliminated, the siege
+  fails and every team loses.
+
+Interpretations:
+
+- **The third team holds Dol Guldur**, so its Forced effect follows every
+  stage 3's Forced effect, as the card requires.
+- **The teams' advances** follow the end of the round's order: the third team
+  advances first (its Epic Multiplayer Mode card starts the advance), then the
+  first and second teams. Each team's choice keeps the stages differing: it
+  never offers the team's own stage or a stage another team has already
+  advanced to this round.
+- **"Each player"** on a card means each player at that stage, unless it says
+  "at each stage": 1B's Response raises only the threat of its own stage's
+  players.
+- **Effects on another team** wait for that team's next turn, before anything
+  else it does, in the order they were made; only 3F's destroyed enemy and a
+  card of Lórien changing hands act at once.
+
 ## Verification
 
 ```sh
 npm run test:engine
+node --import tsx --test tests/attack-dol-guldur-epic.test.ts
 npm run test:attack-dol-guldur-simulation
 npm run build
 npm run test:browser-attack-dol-guldur
@@ -147,6 +228,23 @@ each stage 3's Forced effect, siege values, the random stage, the win, every
 Lieutenant, enemy, location, treachery and shadow, Power of Lórien's cancel,
 Host of Lórien's removal, saves and the scenario panel. The source test pins
 the snapshot, the quantities, the siege values and all 40 faces.
+
+The epic suite (`tests/attack-dol-guldur-epic.test.ts`, 14 tests) checks the
+Epic Multiplayer Mode card against the scan; setup for 3, 6 and 12 players
+(the city strength, Dol Guldur at the third team, each team's own Power of
+Lórien and Marauders) and the refused team sizes; the three teams crossing the
+Anduin at the same end of the round to three different stage 3 cards; the end
+of the round at stage 3 (each team's Forced effect, Dol Guldur's with the
+siege values at each stage, the stage not in play, the third team's advance
+and the others' at their next turn); the penalties for each player at each
+stage; the benefits at any stage (3F's destroyed enemy counts its siege
+value); the one siege tracker, indestructible at 0 and the immediate attack at
+10 but not 11; a Lieutenant in another team's victory display; the win and the
+loss; 1B's Response; Host of Lórien and Power of Lórien given to players at
+other stages, two copies of Power of Lórien at one stage and their discard
+with an eliminated controller; saves and the panel; seeded epic games with
+valid saves at every step and Try again; and two rounds of advances from
+stage 3, each leaving the three teams at three different new stages.
 
 The complete-game matrix (`npm run test:attack-dol-guldur-simulation`, in two
 CI partitions: complete games and late-game starts) plays 34 games (3,725
@@ -168,7 +266,11 @@ players) with exact physical inventories and shows all six quest cards, 1B's
 end of the round, the crossing, the choice of a stage 3, The Siege of Dol
 Guldur with Bane of Amon Lanc, a stage's Forced effect and benefit, Power of
 Lórien's cancel, archery, The Shadow Road with a facedown event and the
-capture of Dol Guldur at 1280/390/320px; it checks all 40 faces.
+capture of Dol Guldur at 1280/390/320px; it checks all 40 faces. In epic
+multiplayer mode it starts three teams of two from the lobby's switch (city
+strength 35, Dol Guldur at the third team) and shows the third team's advance
+at the end of the round at stage 3, the first team's after it, and Host of
+Lórien given to a player at another stage.
 
 The additive account-choice SQL migration is included; it has not been
 applied to a hosted database.

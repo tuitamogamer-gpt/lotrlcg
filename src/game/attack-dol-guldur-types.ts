@@ -17,6 +17,13 @@ export interface AttackDolGuldurState {
   questResources: number;
   /** The player who controls Power of Lórien in his play area (after 2A). */
   lorien: { player: number } | null;
+  /**
+   * Epic multiplayer mode: the controllers of more copies of Power of Lórien
+   * at this stage, given by players at other stages.
+   */
+  lorienGiven?: number[];
+  /** Epic multiplayer mode: the round in which this team last advanced to a stage 3. */
+  entered?: number;
   /** The siege value of the locations explored and enemies destroyed this round. */
   siege: { round: number; value: number };
   /** Fastness of Mirkwood: the round with at most 5 progress on the current quest. */

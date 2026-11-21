@@ -4,16 +4,17 @@ import { fx, prepend } from "./core";
 /**
  * Epic multiplayer mode: several teams, each with its own game (staging area,
  * encounter deck, quest deck and players): three teams at three stages of The
- * Siege of Annúminas, or two teams at The Black Gate Opens and Mount Doom. The
- * active team's game is the state itself; the other teams' games wait in
+ * Siege of Annúminas, two teams at The Black Gate Opens and Mount Doom, or
+ * three teams at three stage 3 cards of Attack on Dol Guldur. The active
+ * team's game is the state itself; the other teams' games wait in
  * `epic.teams`. Within a round the teams take turns: every team resolves the
  * beginning of the round, then every team plays the round, then the end of
  * the round resolves team by team in team order (2B before 2D, 2D before 2F;
- * The Black Gate Opens before Mount Doom). Each turn ends at a barrier: the
- * team waits there until the last team arrives, and then the teams pass it in
- * order.
+ * The Black Gate Opens before Mount Doom; the first, second and third teams
+ * at Dol Guldur). Each turn ends at a barrier: the team waits there until the
+ * last team arrives, and then the teams pass it in order.
  */
-export type EpicKind = "annuminas" | "mountain-of-fire";
+export type EpicKind = "annuminas" | "mountain-of-fire" | "dol-guldur";
 /** Each kind's teams: their scenarios, in team order. */
 export const EPIC_SCENARIOS: Record<EpicKind, readonly ScenarioId[]> = {
   annuminas: [
@@ -22,6 +23,11 @@ export const EPIC_SCENARIOS: Record<EpicKind, readonly ScenarioId[]> = {
     "the-siege-of-annuminas",
   ],
   "mountain-of-fire": ["the-black-gate-opens", "mount-doom"],
+  "dol-guldur": [
+    "attack-on-dol-guldur",
+    "attack-on-dol-guldur",
+    "attack-on-dol-guldur",
+  ],
 };
 /** The epic multiplayer mode a scenario can be played in. */
 export const epicKindOf = (scenarioId: string): EpicKind | undefined =>
@@ -38,7 +44,10 @@ export interface EpicState {
   held: number[];
   /** The teams released past the barrier that have not yet passed it. */
   pass: number[];
-  /** The Siege of Annúminas: the city strength of Annúminas (at stage A); 0 otherwise. */
+  /**
+   * The city strength of Annúminas (at stage A) or of Dol Guldur (in the
+   * third team's staging area); 0 at The Mountain of Fire.
+   */
   cityStrength: number;
   /** Lieutenant of Angmar: the last round he moved (he moves once a round). */
   lieutenantRound?: number;
@@ -51,10 +60,18 @@ export const EPIC_TEAMS = 3;
 export const epicTeamCount = (kind: EpicKind) => EPIC_SCENARIOS[kind].length;
 /** Each team's stage letter (the A, C and E quest decks). */
 export const EPIC_LETTERS = ["A", "C", "E"] as const;
+/** Attack on Dol Guldur's teams, in team order. */
+export const ADG_TEAM_NAMES = [
+  "the first team",
+  "the second team",
+  "the third team",
+];
 /** The game ends for the last player of a team: every team loses. */
 export function epicEliminationReason(s: GameState) {
   if (epicKindOf(s.scenarioId) === "mountain-of-fire")
     return `The last player at ${s.epicTeam === 0 ? "The Black Gate Opens" : "Mount Doom"} is eliminated: both teams lose the game.`;
+  if (epicKindOf(s.scenarioId) === "dol-guldur")
+    return `The last player of ${ADG_TEAM_NAMES[s.epicTeam ?? 0]} is eliminated: the siege fails and the entire group loses the game.`;
   return `The last player at stage ${s.stage}${"BDF"[s.epicTeam ?? 0]} is eliminated: the enemy has broken through the city's defenses and all teams lose the game.`;
 }
 /** The barriers between the teams' turns. */

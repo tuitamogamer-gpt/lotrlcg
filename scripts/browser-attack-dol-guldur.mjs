@@ -3,9 +3,11 @@ import fs from "node:fs/promises";
 import { createHash } from "node:crypto";
 import { chromium } from "playwright";
 import { card } from "../src/game/cards.ts";
-import { fx } from "../src/game/core.ts";
+import { fx, make } from "../src/game/core.ts";
 import { flush } from "../src/game/effects.ts";
 import { addVictoryCard } from "../src/game/board.ts";
+import { applyAction } from "../src/game/engine.ts";
+import { epicTeams } from "../src/game/epic.ts";
 import {
   ADG,
   ADG_QUEST_CODES,
@@ -15,6 +17,7 @@ import {
   atQuest,
   base,
   engaged,
+  epicStage3,
   stage,
 } from "../tests/attack-dol-guldur-fixtures.ts";
 import { reviewedState } from "./browser-review-helpers.mjs";
@@ -253,6 +256,100 @@ try {
     assert.equal(won.status, "won");
     await load(page, won);
     await checkpoint("dol-guldur-captured", width);
+    // Epic multiplayer mode.
+    if (width === 1280) {
+      // The lobby's switch on a hot-seat table: three teams of two players.
+      await fresh(page, "attack-on-dol-guldur", 2, false);
+      await page
+        .locator(".epic-toggle")
+        .getByText(/attack Dol Guldur \(city strength 35\)/)
+        .waitFor();
+      await page.locator(".epic-toggle input").setChecked(true);
+      await page.locator("#start-btn").click();
+      const e = await opening(page);
+      assert.equal(e.epic.kind, "dol-guldur");
+      assert.equal(e.epic.cityStrength, 35);
+      assert.deepEqual(
+        [e, ...e.epic.teams.slice(1)].map((t) => [
+          t.scenarioId,
+          t.table.seats.length,
+          t.attackDolGuldur.cityStrength,
+          t.staging.filter((u) => u.code === ADG.city).length,
+        ]),
+        [
+          ["attack-on-dol-guldur", 2, 35, 0],
+          ["attack-on-dol-guldur", 2, 35, 0],
+          ["attack-on-dol-guldur", 2, 35, 1],
+        ],
+      );
+      await page
+        .getByText("Epic multiplayer mode · the first team", { exact: true })
+        .waitFor();
+      await page.locator(`${panel} [data-city-strength='35']`).waitFor();
+      await page
+        .locator(`${panel} li[data-epic-team='0'][aria-current='true']`)
+        .waitFor();
+      await page.locator(`${panel} li[data-epic-team='2']`).waitFor();
+      assert.equal((await resume(page)).epic.kind, "dol-guldur");
+      await checkpoint("epic-first-team", width);
+    }
+    // The end of the round at stage 3: each team's stage, then the third
+    // team (with Dol Guldur) advances first, and the others when they next
+    // play.
+    let rotation = epicStage3([1, 2, 1]);
+    for (const t of epicTeams(rotation)) t.progress = 5;
+    epicTeams(rotation)[1].attackDolGuldur.siege = { round: 4, value: 3 };
+    for (const t of epicTeams(rotation)) t.queue.push(fx("endRound"));
+    flush(rotation);
+    for (
+      let n = 0;
+      n < 20 && !/Advance to a new stage 3/.test(rotation.choice?.title ?? "");
+      n++
+    )
+      rotation = applyAction(rotation, {
+        type: "CHOOSE",
+        id: rotation.choice.options[0].id,
+      });
+    assert.equal(rotation.epicTeam, 2);
+    await load(page, rotation);
+    await page
+      .getByText("Epic multiplayer mode · the third team (with Dol Guldur)", {
+        exact: true,
+      })
+      .waitFor();
+    await page
+      .locator(`${panel} li[data-epic-team='2'][aria-current='true']`)
+      .waitFor();
+    await page
+      .locator(`${panel} li[data-epic-team='0'][data-epic-advancing='true']`)
+      .waitFor();
+    await page.locator(`${panel} [data-city-strength='22']`).waitFor();
+    await checkpoint("epic-third-team-advances", width);
+    s = await choose(page, ADG.siege);
+    assert.equal(s.epicTeam, 0);
+    assert.ok(!s.choice.options.some((o) => o.id === ADG.siege));
+    await page
+      .locator(`${panel} li[data-epic-team='0'][aria-current='true']`)
+      .waitFor();
+    await checkpoint("epic-first-team-advances", width);
+    // Epic Multiplayer Mode's Response: Host of Lórien to a player at
+    // another stage.
+    const gift = epicStage3([1, 2, 1]);
+    unaside(gift, ADG.host);
+    const host = make(gift, ADG.host);
+    host.owner = 0;
+    gift.allies.push(host);
+    gift.queue.push(fx("adgLorienOffer", { player: 0 }));
+    flush(gift);
+    assert.match(gift.choice.title, /Give control of Host of Lórien/);
+    await load(page, gift);
+    await page.locator(`${panel} [data-host-of-lorien='play']`).waitFor();
+    await checkpoint("epic-host-of-lorien", width);
+    s = await choose(page, "give-1-1");
+    assert.ok(
+      s.epic.teams[1].table.seats[1].allies.some((u) => u.code === ADG.host),
+    );
+    await page.locator(`${panel} [data-host-of-lorien='given']`).waitFor();
     await view.c.close();
   }
   const p = await browser.newPage();

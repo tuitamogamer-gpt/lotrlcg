@@ -88,7 +88,13 @@ import {
   nightmareSupported,
 } from "./nightmare";
 import { nightmareSetup } from "./nightmare-core";
-import { EPIC_SCENARIOS, epicKindOf, epicTeamCount } from "./epic";
+import {
+  ADG_TEAM_NAMES,
+  EPIC_SCENARIOS,
+  epicKindOf,
+  epicTeamCount,
+} from "./epic";
+import { ADG } from "./attack-dol-guldur-support";
 import type {
   GameState,
   ScenarioId,
@@ -785,7 +791,7 @@ function createEpicGame(
       teams.length === epicTeamCount(kind) &&
       teams.every((seats) => seats.length >= 1 && seats.length <= 4) &&
       (kind !== "mountain-of-fire" || teams[1].length <= teams[0].length),
-    "Epic multiplayer mode needs three teams of one to four players at The Siege of Annúminas, or two teams of one to four players at The Black Gate Opens and Mount Doom (no more at Mount Doom than at The Black Gate Opens).",
+    "Epic multiplayer mode needs three teams of one to four players at The Siege of Annúminas or at Attack on Dol Guldur, or two teams of one to four players at The Black Gate Opens and Mount Doom (no more at Mount Doom than at The Black Gate Opens).",
   );
   const players = (seats: SeatConfig[]) =>
     `${seats.length} ${seats.length === 1 ? "player" : "players"}`;
@@ -798,6 +804,32 @@ function createEpicGame(
       seats,
     }),
   );
+  // Attack on Dol Guldur: the third team keeps Dol Guldur (its Forced effect
+  // follows every stage 3's at the end of the round); the city strength is 5
+  // plus 5 for each player at each stage, and the other teams remove their
+  // copy of Dol Guldur from the game.
+  const total = teams.reduce((n, seats) => n + seats.length, 0);
+  const city = 5 + 5 * total;
+  if (kind === "dol-guldur")
+    games.forEach((game, team) => {
+      const q = game.attackDolGuldur!;
+      q.cityStrength = city;
+      if (team === 2) {
+        log(
+          game,
+          `Epic multiplayer mode: ${ADG_TEAM_NAMES[team]} puts Dol Guldur into play in its staging area with a city strength of ${city} (5, plus 5 for each of the ${total} players at each stage).`,
+          "chapter",
+        );
+        return;
+      }
+      game.staging = game.staging.filter((u) => u.code !== ADG.city);
+      q.removed.push(ADG.city);
+      log(
+        game,
+        `Epic multiplayer mode: ${ADG_TEAM_NAMES[team]} removes its copy of Dol Guldur from the game; Dol Guldur (city strength ${city}) is in the third team's staging area.`,
+        "chapter",
+      );
+    });
   const s = games[0];
   s.epic = {
     kind: kind!,
@@ -805,13 +837,15 @@ function createEpicGame(
     teams: [null, ...games.slice(1)],
     held: [],
     pass: [],
-    cityStrength: kind === "annuminas" ? 50 : 0,
+    cityStrength: kind === "annuminas" ? 50 : kind === "dol-guldur" ? city : 0,
   };
   log(
     s,
     kind === "annuminas"
       ? `Epic multiplayer mode: three teams (${teams.map((seats, i) => `stage 1${"ACE"[i]}: ${players(seats)}`).join(", ")}) play The Siege of Annúminas at three stages. Within each round the teams take turns: every team resolves the beginning of the round, then plays the round, then resolves the end of the round in stage order.`
-      : `Epic multiplayer mode: two teams (The Black Gate Opens: ${players(teams[0])}; Mount Doom: ${players(teams[1])}) play The Black Gate Opens and Mount Doom at once. Within each round the teams take turns: The Black Gate Opens' team plays the round, then Mount Doom's, and the end of the round resolves in the same order.`,
+      : kind === "dol-guldur"
+        ? `Epic multiplayer mode: three teams (${teams.map((seats, i) => `${ADG_TEAM_NAMES[i]}: ${players(seats)}`).join(", ")}) attack Dol Guldur, each with its own staging area, quest deck and encounter deck. Within each round the teams take turns, and the end of the round resolves in team order.`
+        : `Epic multiplayer mode: two teams (The Black Gate Opens: ${players(teams[0])}; Mount Doom: ${players(teams[1])}) play The Black Gate Opens and Mount Doom at once. Within each round the teams take turns: The Black Gate Opens' team plays the round, then Mount Doom's, and the end of the round resolves in the same order.`,
     "chapter",
   );
   return s;

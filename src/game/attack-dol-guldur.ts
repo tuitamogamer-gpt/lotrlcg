@@ -41,6 +41,7 @@ import {
 } from "./table";
 import { mainQuestUnit } from "./quest-state";
 import { dealEnemyShadows } from "./considered-engagement";
+import { ADG_TEAM_NAMES, EPIC_BARRIERS, epicTeams } from "./epic";
 import {
   ADG,
   ADG_DOL_GULDUR_LOCATIONS,
@@ -52,6 +53,7 @@ import {
   adgRecipe,
   adgStageInfo,
 } from "./attack-dol-guldur-support";
+import type { AttackDolGuldurState } from "./attack-dol-guldur-types";
 export * from "./attack-dol-guldur-support";
 
 /**
@@ -100,13 +102,66 @@ const enemiesInPlay = (s: GameState) => [
 const lieutenantsInPlay = (s: GameState) =>
   enemiesInPlay(s).filter((u) => ADG_LIEUTENANTS.includes(u.code));
 const staged = (s: GameState, c: string) => s.staging.some((u) => live(u, c));
+/** In epic multiplayer mode, a card is in a victory display if it is in any team's. */
 const inVictory = (s: GameState, c: string) =>
-  (s.victoryCards ?? []).includes(c);
+  teamsOf(s).some((t) => (t.victoryCards ?? []).includes(c));
 const charactersOf = (s: GameState, p: number) => [
   ...seatView(s, p).heroes,
   ...seatView(s, p).allies,
 ];
 const players = (s: GameState) => playerOrder(s).length;
+
+// Epic multiplayer mode: three teams, each with its own staging area, quest
+// deck and encounter deck (src/game/epic.ts); the third team holds Dol Guldur.
+const adgEpic = (s: GameState) => s.epicTeam !== undefined;
+/** Every team's game, the active team's being the state itself. */
+const teamsOf = (s: GameState) => (adgEpic(s) ? epicTeams(s) : [s]);
+const teamName = (t: GameState) => ADG_TEAM_NAMES[t.epicTeam ?? 0];
+/** The mode card in play: Standard Game Mode, or Epic Multiplayer Mode. */
+const modeCard = (s: GameState) => (adgEpic(s) ? ADG.epic : ADG.mode);
+/**
+ * A paragraph of the Epic Multiplayer Mode card's back: 1 its Forced effect
+ * at stage 3, 2 its Response for Host of Lórien and Power of Lórien.
+ */
+const epicRule = (i: number) =>
+  (card(ADG.epic).back_text ?? "").split("\n")[i] ?? "";
+/**
+ * Effects for a team's players: at once for the active team; otherwise when
+ * that team next plays, after the effects queued for it earlier (just before
+ * the barrier where it waits).
+ */
+function queueFor(s: GameState, team: GameState, effects: Effect[]) {
+  if (!effects.length) return;
+  if (team === s) {
+    prepend(s, ...effects);
+    return;
+  }
+  const barrier = team.queue.findIndex((e) => EPIC_BARRIERS.includes(e.kind));
+  if (barrier < 0) team.queue = [...effects, ...team.queue];
+  else team.queue.splice(barrier, 0, ...effects);
+}
+/** The controllers of each copy of Power of Lórien at this stage. */
+const lorienCopies = (q: AttackDolGuldurState) => [
+  ...(q.lorien ? [q.lorien.player] : []),
+  ...(q.lorienGiven ?? []),
+];
+/** A copy of Power of Lórien that a player controls leaves his play area. */
+function takeLorien(q: AttackDolGuldurState, player: number) {
+  const given = q.lorienGiven ?? [];
+  const i = given.lastIndexOf(player);
+  if (i >= 0) given.splice(i, 1);
+  else if (q.lorien?.player === player) {
+    const next = given.shift();
+    q.lorien = next === undefined ? null : { player: next };
+  } else return false;
+  if (!given.length) delete q.lorienGiven;
+  return true;
+}
+/** A player takes control of a copy of Power of Lórien. */
+function giveLorien(q: AttackDolGuldurState, player: number) {
+  if (!q.lorien) q.lorien = { player };
+  else q.lorienGiven = [...(q.lorienGiven ?? []), player];
+}
 /** The current stage 3's Lieutenant, whose engagement cost falls with progress. */
 const stageLieutenant = (s: GameState) =>
   atStage3(s)
@@ -143,11 +198,17 @@ function removeProgress(s: GameState, n: number, source: string) {
   );
   return true;
 }
-/** Dol Guldur's city strength (the siege tracker) changes; it never falls below 0. */
+/**
+ * Dol Guldur's city strength (the siege tracker) changes; it never falls below
+ * 0. Epic multiplayer mode: one siege tracker for every team.
+ */
 function changeCity(s: GameState, delta: number, source: string) {
   const q = s.attackDolGuldur!;
   const before = q.cityStrength;
-  q.cityStrength = Math.max(0, before + delta);
+  const after = Math.max(0, before + delta);
+  for (const t of teamsOf(s))
+    if (t.attackDolGuldur) t.attackDolGuldur.cityStrength = after;
+  if (s.epic) s.epic.cityStrength = after;
   if (q.cityStrength === before) return;
   log(
     s,
@@ -256,9 +317,12 @@ export function setupAttackDolGuldur(s: GameState) {
     fastnessShadow: [],
     shadowRoad: [],
   };
+  const marauderText = `Power of Lórien and ${n === 1 ? "a Dol Guldur Marauder" : `${n} copies of Dol Guldur Marauder`} are added to the staging area`;
   log(
     s,
-    `Standard game mode: Dol Guldur is added to the staging area with a city strength of ${5 + 5 * n}. Host of Lórien and the 4 Lieutenant enemies are set aside; Power of Lórien and ${n === 1 ? "a Dol Guldur Marauder" : `${n} copies of Dol Guldur Marauder`} are added to the staging area.`,
+    adgEpic(s)
+      ? `Epic multiplayer mode · ${teamName(s)}: Host of Lórien and the 4 Lieutenant enemies are set aside; ${marauderText}.`
+      : `Standard game mode: Dol Guldur is added to the staging area with a city strength of ${5 + 5 * n}. Host of Lórien and the 4 Lieutenant enemies are set aside; ${marauderText}.`,
     "chapter",
   );
 }
@@ -446,6 +510,28 @@ function adgEffect(s: GameState, e: Effect): boolean {
     }
     case "adgGoldenResponse":
       if (!at(s, ADG.golden)) return true;
+      // Epic multiplayer mode: the players at this stage pay, and each player
+      // at the chosen stage draws and gains a resource.
+      if (adgEpic(s)) {
+        choose(
+          s,
+          `Assault on the Golden Wood · Raise each player's threat by 1 to choose a stage: each player at that stage draws 1 card and adds 1 resource to a hero?${seatLabel(s, first)}`,
+          [
+            ...teamsOf(s)
+              .filter((t) => t.status === "playing")
+              .map((t) => ({
+                id: `team-${t.epicTeam}`,
+                label: `Raise each player's threat by 1: ${teamName(t)}${t === s ? " (this stage)" : ""} · each player there draws 1 card and adds 1 resource to a hero's resource pool`,
+                effects: [
+                  fx("adgGoldenAid", { value: t.epicTeam, player: first }),
+                ],
+              })),
+            { id: "skip", label: "Do not use the Response", effects: [] },
+          ],
+          card(ADG.golden).back_text,
+        );
+        return true;
+      }
       choose(
         s,
         `Assault on the Golden Wood · Raise each player's threat by 1: each player draws 1 card and adds 1 resource to a hero?${seatLabel(s, first)}`,
@@ -461,18 +547,29 @@ function adgEffect(s: GameState, e: Effect): boolean {
         card(ADG.golden).back_text,
       );
       return true;
-    case "adgGoldenAid":
+    case "adgGoldenAid": {
       for (const x of playerOrder(s))
         forOwner(s, x, () => raiseThreat(s, 1, "encounter"));
       log(s, "Assault on the Golden Wood: each player raises his threat by 1.");
-      prepend(
+      const team =
+        e.value === undefined ? s : (teamsOf(s)[e.value] ?? undefined);
+      if (!team) return true;
+      if (team !== s)
+        log(
+          s,
+          `Assault on the Golden Wood: ${teamName(team)} is chosen; each player there draws 1 card and adds 1 resource to a hero when that team next plays.`,
+          "good",
+        );
+      queueFor(
         s,
-        ...playerOrder(s).flatMap((x) => [
+        team,
+        playerOrder(team).flatMap((x) => [
           fx("draw", { value: 1, player: x }),
           fx("adgResource", { player: x }),
         ]),
       );
       return true;
+    }
     case "adgResource": {
       const heroes = seatView(s, p).heroes;
       const options = heroes.map((h) => ({
@@ -632,17 +729,35 @@ function adgEffect(s: GameState, e: Effect): boolean {
       return true;
     }
     case "adgChooseStage3": {
-      const options = ADG_STAGE3_CODES.filter((c) => c !== q.currentQuest);
+      // Epic multiplayer mode: each team must choose a different stage; a
+      // team that has already advanced this round holds its new stage.
+      const taken = teamsOf(s)
+        .filter((t) => t !== s && t.attackDolGuldur?.entered === s.round)
+        .map((t) => t.attackDolGuldur!.currentQuest);
+      const open = ADG_STAGE3_CODES.filter((c) => c !== q.currentQuest);
+      const free = open.filter((c) => !taken.includes(c));
+      const options = free.length ? free : open;
+      const holder = (c: string) =>
+        teamsOf(s).find(
+          (t) => t !== s && t.attackDolGuldur?.currentQuest === c,
+        );
       choose(
         s,
-        `${atStage3(s) ? "Standard Game Mode · Advance to a new stage 3" : "Crossing the Anduin · Advance to a stage 3 of your choice"}${seatLabel(s, first)}`,
-        options.map((c) => ({
-          id: c,
-          code: c,
-          label: `${STAGE3_LABEL(c)}${inVictory(s, ADG_STAGE3[c].lieutenant) ? " · in the victory display" : ""}`,
-          effects: [fx("adgEnterStage3", { code: c, player: first })],
-        })),
-        atStage3(s) ? card(ADG.mode).back_text : card(ADG.anduin).back_text,
+        `${atStage3(s) ? `${card(modeCard(s)).name} · Advance to a new stage 3` : "Crossing the Anduin · Advance to a stage 3 of your choice"}${seatLabel(s, first)}`,
+        options.map((c) => {
+          const there = holder(c);
+          return {
+            id: c,
+            code: c,
+            label: `${STAGE3_LABEL(c)}${inVictory(s, ADG_STAGE3[c].lieutenant) ? " · in the victory display" : ""}${there ? ` · ${teamName(there)}'s stage this round` : ""}`,
+            effects: [fx("adgEnterStage3", { code: c, player: first })],
+          };
+        }),
+        !atStage3(s)
+          ? card(ADG.anduin).back_text
+          : adgEpic(s)
+            ? epicRule(1)
+            : card(ADG.mode).back_text,
       );
       return true;
     }
@@ -656,7 +771,12 @@ function adgEffect(s: GameState, e: Effect): boolean {
       s.stage = 3;
       s.progress = 0;
       q.questProgress = null;
-      log(s, `${info.front} ${card(c).name} begins.`, "chapter");
+      if (adgEpic(s)) q.entered = s.round;
+      log(
+        s,
+        `${info.front} ${card(c).name} begins${adgEpic(s) ? ` for ${teamName(s)}` : ""}.`,
+        "chapter",
+      );
       for (const lt of lieutenantsInPlay(s)) {
         leavePlay(s, lt);
         q.setAside.push(lt.code);
@@ -673,7 +793,8 @@ function adgEffect(s: GameState, e: Effect): boolean {
       if (!fromAside(s, next)) return true;
       const u = toStaging(s, next);
       log(s, `${card(next).name} is added to the staging area.`, "danger");
-      if (q.cityStrength <= 5)
+      // 10 or lower in epic multiplayer mode.
+      if (q.cityStrength <= (adgEpic(s) ? 10 : 5))
         prepend(
           s,
           ...playerOrder(s).map((player) =>
@@ -684,10 +805,16 @@ function adgEffect(s: GameState, e: Effect): boolean {
     }
     // End of the round at stage 3.
     case "adgWinCheck":
-      if (q.cityStrength === 0 && !lieutenantsInPlay(s).length)
+      // Epic multiplayer mode: no Lieutenant enemy in play at each stage.
+      if (
+        q.cityStrength === 0 &&
+        teamsOf(s).every((t) => !lieutenantsInPlay(t).length)
+      )
         win(
           s,
-          "Dol Guldur's city strength is 0 and no Lieutenant enemy is in play at the end of the round: Dol Guldur is captured and the players win the game.",
+          adgEpic(s)
+            ? "Dol Guldur's city strength is 0 and no Lieutenant enemy is in play at any stage at the end of the round: Dol Guldur is captured and the players win the game."
+            : "Dol Guldur's city strength is 0 and no Lieutenant enemy is in play at the end of the round: Dol Guldur is captured and the players win the game.",
         );
       return true;
     case "adgStageForced": {
@@ -746,31 +873,25 @@ function adgEffect(s: GameState, e: Effect): boolean {
     }
     case "adgPenalty": {
       const c = e.code ?? "";
-      switch (c) {
-        case ADG.siege:
-          changeCity(s, 3, card(c).name);
-          return true;
-        case ADG.tower:
-          prepend(
-            s,
-            ...playerOrder(s).map((player) => fx("adgKeepOne", { player })),
-          );
-          return true;
-        case ADG.trees:
-          prepend(
-            s,
-            ...playerOrder(s).map((player) => fx("adgAmbush", { player })),
-          );
-          return true;
-        case ADG.dungeons:
-          prepend(
-            s,
-            ...playerOrder(s).map((player) =>
-              fx("adgDiscardAlly", { text: card(c).name, player }),
-            ),
-          );
-          return true;
+      if (c === ADG.siege) {
+        changeCity(s, 3, card(c).name);
+        return true;
       }
+      // Each player at each stage (another team's players at its next turn).
+      const each = (t: GameState) =>
+        playerOrder(t).map((player) =>
+          c === ADG.tower
+            ? fx("adgKeepOne", { player })
+            : c === ADG.trees
+              ? fx("adgAmbush", { player })
+              : fx("adgDiscardAlly", { text: card(c).name, player }),
+        );
+      if (![ADG.tower, ADG.trees, ADG.dungeons].includes(c)) return true;
+      for (const t of teamsOf(s).filter(
+        (x) => x !== s && x.status === "playing",
+      ))
+        queueFor(s, t, each(t));
+      prepend(s, ...each(s));
       return true;
     }
     case "adgBonus": {
@@ -780,7 +901,14 @@ function adgEffect(s: GameState, e: Effect): boolean {
         return true;
       }
       if (c === ADG.trees) {
-        const targets = enemiesInPlay(s).filter((u) => !card(u.code).is_unique);
+        // A non-unique enemy at any stage (epic multiplayer mode).
+        const targets = teamsOf(s).flatMap((t) =>
+          t.status === "playing"
+            ? enemiesInPlay(t)
+                .filter((u) => !card(u.code).is_unique)
+                .map((u) => ({ t, u }))
+            : [],
+        );
         if (!targets.length) {
           log(s, `${card(c).name}: there is no non-unique enemy in play.`);
           return true;
@@ -788,11 +916,19 @@ function adgEffect(s: GameState, e: Effect): boolean {
         choose(
           s,
           `${card(c).name} · Choose a non-unique enemy to destroy${seatLabel(s, first)}`,
-          targets.map((u) => ({
-            id: u.id,
+          targets.map(({ t, u }) => ({
+            id: t === s ? u.id : `${t.epicTeam}:${u.id}`,
             code: u.code,
-            label: `Destroy ${name(u)}`,
-            effects: [fx("adgSlay", { target: u.id, player: first })],
+            label: `Destroy ${name(u)}${t === s ? "" : ` (${teamName(t)})`}`,
+            effects: [
+              t === s
+                ? fx("adgSlay", { target: u.id, player: first })
+                : fx("adgSlay", {
+                    target: u.id,
+                    value: t.epicTeam,
+                    player: first,
+                  }),
+            ],
           })),
           card(c).back_text,
         );
@@ -800,28 +936,73 @@ function adgEffect(s: GameState, e: Effect): boolean {
       }
       // 3D and 3H: the first player chooses a player at any stage.
       const kind = c === ADG.tower ? "adgTutor" : "adgRecruit";
-      const order = playerOrder(s);
-      if (order.length === 1) {
-        prepend(s, fx(kind, { player: order[0] }));
+      const chosen = teamsOf(s).flatMap((t) =>
+        t.status === "playing" ? playerOrder(t).map((x) => ({ t, x })) : [],
+      );
+      if (chosen.length === 1) {
+        prepend(s, fx(kind, { player: chosen[0].x }));
         return true;
       }
       choose(
         s,
-        `${card(c).name} · Choose a player${seatLabel(s, first)}`,
-        order.map((x) => ({
-          id: String(x),
-          label: seatName(s, x),
-          effects: [fx(kind, { player: x })],
+        `${card(c).name} · Choose a player${adgEpic(s) ? " at any stage" : ""}${seatLabel(s, first)}`,
+        chosen.map(({ t, x }) => ({
+          id: t === s ? String(x) : `${t.epicTeam}:${x}`,
+          label:
+            t === s
+              ? `${seatName(s, x)}${adgEpic(s) ? ` (${teamName(t)}, this stage)` : ""}`
+              : `${seatName(t, x)} (${teamName(t)})`,
+          effects: [
+            t === s
+              ? fx(kind, { player: x })
+              : fx("adgChosenPlayer", {
+                  value: t.epicTeam,
+                  count: x,
+                  flag: kind === "adgRecruit",
+                  player: first,
+                }),
+          ],
         })),
         card(c).back_text,
       );
       return true;
     }
+    // 3D and 3H in epic multiplayer mode: a player at another stage
+    // resolves the search when that team next plays.
+    case "adgChosenPlayer": {
+      const team = teamsOf(s)[e.value ?? -1];
+      const x = e.count;
+      if (!team || team.status !== "playing" || x === undefined) return true;
+      if (!playerOrder(team).includes(x)) return true;
+      queueFor(s, team, [
+        fx(e.flag ? "adgRecruit" : "adgTutor", { player: x }),
+      ]);
+      log(
+        s,
+        `${card(e.flag ? ADG.dungeons : ADG.tower).name}: ${seatName(team, x)} (${teamName(team)}) is chosen and resolves the search when that team next plays.`,
+        "good",
+      );
+      return true;
+    }
     case "adgSlay": {
-      const u = get(s, e.target);
+      // Epic multiplayer mode: an enemy at another stage is destroyed there
+      // at once (its siege value counts for this round).
+      const team = e.value === undefined ? s : teamsOf(s)[e.value];
+      if (!team) return true;
+      const u = get(team, e.target);
       if (!u || !isEnemy(u)) return true;
-      log(s, `Battle Under the Trees: ${name(u)} is destroyed.`, "good");
-      destroy(s, u, true);
+      log(
+        s,
+        `Battle Under the Trees: ${name(u)}${team === s ? "" : ` (${teamName(team)})`} is destroyed.`,
+        "good",
+      );
+      if (team !== s)
+        log(
+          team,
+          `Battle Under the Trees (${teamName(s)}): ${name(u)} is destroyed.`,
+          "good",
+        );
+      destroy(team, u, true);
       return true;
     }
     case "adgKeepOne": {
@@ -972,12 +1153,25 @@ function adgEffect(s: GameState, e: Effect): boolean {
       });
       return true;
     case "adgCityForced": {
-      const siege = q.siege.round === s.round ? q.siege.value : 0;
-      if (siege) changeCity(s, -siege, `Siege value ${siege} this round`);
+      // Epic multiplayer mode: the total siege value at each stage.
+      const siege = teamsOf(s).reduce(
+        (n, t) =>
+          n +
+          (t.attackDolGuldur?.siege.round === s.round
+            ? t.attackDolGuldur.siege.value
+            : 0),
+        0,
+      );
+      if (siege)
+        changeCity(
+          s,
+          -siege,
+          `Siege value ${siege} this round${adgEpic(s) ? " at each stage" : ""}`,
+        );
       else
         log(
           s,
-          "Dol Guldur: no location was explored and no enemy with a siege value was destroyed this round.",
+          `Dol Guldur: no location was explored and no enemy with a siege value was destroyed${adgEpic(s) ? " at any stage" : ""} this round.`,
         );
       return true;
     }
@@ -993,16 +1187,161 @@ function adgEffect(s: GameState, e: Effect): boolean {
       prepend(s, fx("adgPenalty", { code: c, player: first }));
       return true;
     }
+    // Epic multiplayer mode: the team with Dol Guldur resolves the Forced
+    // effect on the stage 3 not in play at any stage this round.
+    case "adgEpicUnused": {
+      const held = teamsOf(s).map((t) => t.attackDolGuldur?.currentQuest);
+      const unused = ADG_STAGE3_CODES.filter((c) => !held.includes(c));
+      if (!unused.length) return true;
+      const c =
+        unused.length === 1
+          ? unused[0]
+          : unused[Math.floor(random(s) * unused.length)];
+      log(
+        s,
+        `Epic Multiplayer Mode: ${ADG_STAGE3[c].back} ${card(c).name} was not in play at any stage this round; with no progress on it, its Forced effect: ${PENALTY[c].toLowerCase()}.`,
+        "danger",
+      );
+      prepend(s, fx("adgPenalty", { code: c, player: first }));
+      return true;
+    }
+    // Then each team discards its progress and advances to a new stage 3 of
+    // its choice, a different stage for each team: this team now, the other
+    // teams when they next play (before the next round).
+    case "adgEpicRotate":
+      for (const t of teamsOf(s))
+        if (
+          t !== s &&
+          t.status === "playing" &&
+          ADG_STAGE3[t.attackDolGuldur?.currentQuest ?? ""]
+        )
+          queueFor(s, t, [fx("adgRotate", { player: firstPlayer(t) })]);
+      prepend(s, fx("adgRotate", { player: first }));
+      return true;
     case "adgRotate":
       if (s.progress > 0)
         log(
           s,
-          `Standard Game Mode: ${s.progress} progress ${s.progress === 1 ? "is" : "are"} discarded from ${card(q.currentQuest).name}.`,
+          `${card(modeCard(s)).name}: ${s.progress} progress ${s.progress === 1 ? "is" : "are"} discarded from ${card(q.currentQuest).name}.`,
         );
       s.progress = 0;
       q.advancing = true;
       prepend(s, fx("adgAdvance", { text: "adgChooseStage3", player: first }));
       return true;
+    // Epic Multiplayer Mode's Response: at the end of the round, each player
+    // who controls Host of Lórien or Power of Lórien may give control of it
+    // to another player at any stage.
+    case "adgLorienOffer": {
+      const offers: Effect[] = [];
+      for (const x of playerOrder(s))
+        for (const u of seatView(s, x).allies)
+          if (u.code === ADG.host)
+            offers.push(
+              fx("adgLorienCard", { code: ADG.host, target: u.id, player: x }),
+            );
+      for (const x of lorienCopies(q))
+        if (playerOrder(s).includes(x))
+          offers.push(fx("adgLorienCard", { code: ADG.power, player: x }));
+      prepend(s, ...offers);
+      return true;
+    }
+    case "adgLorienCard": {
+      const c = e.code === ADG.host ? ADG.host : ADG.power;
+      const held =
+        c === ADG.host
+          ? seatView(s, p).allies.some((u) => u.id === e.target)
+          : lorienCopies(q).includes(p);
+      if (!held) return true;
+      const targets = teamsOf(s).flatMap((t) =>
+        t.status === "playing"
+          ? playerOrder(t)
+              .filter((x) => t !== s || x !== p)
+              .map((x) => ({ t, x }))
+          : [],
+      );
+      if (!targets.length) return true;
+      choose(
+        s,
+        `Epic Multiplayer Mode · Give control of ${card(c).name} to another player at any stage?${seatLabel(s, p)}`,
+        [
+          {
+            id: "keep",
+            label: `Keep control of ${card(c).name}`,
+            effects: [],
+          },
+          ...targets.map(({ t, x }) => ({
+            id: `give-${t.epicTeam}-${x}`,
+            label: `Give control of ${card(c).name} to ${t.table ? `${seatName(t, x)} at ` : ""}${teamName(t)}${t === s ? " (this stage)" : ""}`,
+            effects: [
+              fx("adgLorienGive", {
+                code: c,
+                target: e.target,
+                value: t.epicTeam,
+                count: x,
+                player: p,
+              }),
+            ],
+          })),
+        ],
+        epicRule(2),
+      );
+      return true;
+    }
+    case "adgLorienGive": {
+      const team = teamsOf(s)[e.value ?? -1];
+      const to = e.count;
+      const into = team?.attackDolGuldur;
+      if (!team || !into || to === undefined) return true;
+      if (!playerOrder(team).includes(to)) return true;
+      const where = `${team.table ? `${seatName(team, to)} at ` : ""}${teamName(team)}`;
+      const arrives = (title: string) =>
+        log(
+          team,
+          `${title} arrives from ${teamName(s)}: ${team.table ? `${seatName(team, to)} takes` : "you take"} control of it.`,
+          "good",
+        );
+      if (e.code === ADG.host) {
+        const host = seatView(s, p).allies.find((u) => u.id === e.target);
+        if (!host) return true;
+        forOwner(s, p, () => {
+          s.allies = s.allies.filter((u) => u.id !== host.id);
+        });
+        if (team === s) {
+          if (s.table) host.owner = to;
+          forOwner(s, to, () => s.allies.push(host));
+        } else {
+          // A new card in the other team's game: new ids; its tokens and
+          // attachments stay with it.
+          const moved: Unit = {
+            ...structuredClone(host),
+            id: `c${team.nextId++}`,
+            attachments: host.attachments.map((a) => ({
+              ...structuredClone(a),
+              id: `a${team.nextId++}`,
+            })),
+          };
+          if (team.table) moved.owner = to;
+          else delete moved.owner;
+          forOwner(team, to, () => team.allies.push(moved));
+          arrives(card(ADG.host).name);
+        }
+        log(
+          s,
+          `Epic Multiplayer Mode: control of Host of Lórien passes to ${where}.`,
+          "good",
+        );
+        return true;
+      }
+      if (!takeLorien(q, p)) return true;
+      giveLorien(into, to);
+      if (team !== s) arrives(card(ADG.power).name);
+      log(
+        s,
+        `Epic Multiplayer Mode: control of Power of Lórien passes to ${where}.`,
+        "good",
+      );
+      return true;
+    }
     // Treacheries.
     case "adgTreacheryDone": {
       const i = q.resolving.findIndex((u) => u.id === e.source);
@@ -1411,8 +1750,7 @@ function adgEffect(s: GameState, e: Effect): boolean {
     // Power of Lórien's Response: cancel and discard a revealed encounter card.
     case "adgPowerCancel": {
       const c = e.code ?? "";
-      if (!q.lorien) return true;
-      q.lorien = null;
+      if (!takeLorien(q, p)) return true;
       addVictoryCard(s, ADG.power);
       s.encounterDiscard.push(c);
       log(
@@ -1494,19 +1832,42 @@ export const ATTACK_DOL_GULDUR_HOOKS: Batch4ScenarioHooks = {
     const q = s.attackDolGuldur;
     if (!q) return [];
     const first = firstPlayer(s);
+    // Epic Multiplayer Mode's Response: a player who controls Host of Lórien
+    // or Power of Lórien may give it to another player at any stage.
+    const lorien = adgEpic(s) ? [fx("adgLorienOffer", { player: first })] : [];
     if (at(s, ADG.golden))
       return [
         fx("adgGoldenForced", { player: first }),
         fx("adgGoldenResponse", { player: first }),
+        ...lorien,
       ];
-    if (!atStage3(s)) return [];
+    if (!atStage3(s)) return lorien;
+    if (!adgEpic(s))
+      return [
+        fx("adgWinCheck", { player: first }),
+        fx("adgStageForced", { player: first }),
+        fx("adgCityForced", { player: first }),
+        fx("adgWinCheck", { player: first }),
+        fx("adgRandomForced", { player: first }),
+        fx("adgRotate", { player: first }),
+      ];
+    // Epic multiplayer mode: the end of the round resolves team by team, the
+    // first team checking the win first; the third team, with Dol Guldur,
+    // resolves last, after every stage 3's Forced effect: Dol Guldur's Forced
+    // effect, the win, then the Epic Multiplayer Mode card's Forced effect.
+    const dolGuldur = s.staging.some((u) => u.code === ADG.city);
     return [
-      fx("adgWinCheck", { player: first }),
+      ...(s.epicTeam === 0 ? [fx("adgWinCheck", { player: first })] : []),
       fx("adgStageForced", { player: first }),
-      fx("adgCityForced", { player: first }),
-      fx("adgWinCheck", { player: first }),
-      fx("adgRandomForced", { player: first }),
-      fx("adgRotate", { player: first }),
+      ...(dolGuldur
+        ? [
+            fx("adgCityForced", { player: first }),
+            fx("adgWinCheck", { player: first }),
+            fx("adgEpicUnused", { player: first }),
+            fx("adgEpicRotate", { player: first }),
+          ]
+        : []),
+      ...lorien,
     ];
   },
   progress: (s, amount, quest) => {
@@ -1663,18 +2024,19 @@ export const ATTACK_DOL_GULDUR_HOOKS: Batch4ScenarioHooks = {
   // Power of Lórien: cancel and discard an encounter card just revealed.
   revealOptions: (s, code, revealOrigin) => {
     const q = s.attackDolGuldur;
-    if (!q?.lorien || revealOrigin !== "encounter") return [];
-    if (!playerOrder(s).includes(q.lorien.player)) return [];
+    if (!q || revealOrigin !== "encounter") return [];
     if (/cannot be cancel/i.test(card(code).text ?? "")) return [];
-    return [
-      {
-        id: "adg-power",
-        label:
-          "Power of Lórien · Add it to the victory display to cancel and discard this card",
-        code: ADG.power,
-        effects: [fx("adgPowerCancel", { code, player: q.lorien.player })],
-      },
-    ];
+    // Epic multiplayer mode: a player may control more copies, given from
+    // other stages; one option for each controller.
+    const controllers = [...new Set(lorienCopies(q))].filter((p) =>
+      playerOrder(s).includes(p),
+    );
+    return controllers.map((p, i) => ({
+      id: i ? `adg-power-${p}` : "adg-power",
+      label: `Power of Lórien · Add it to the victory display to cancel and discard this card${controllers.length > 1 ? ` (${seatName(s, p)})` : ""}`,
+      code: ADG.power,
+      effects: [fx("adgPowerCancel", { code, player: p })],
+    }));
   },
   travelProblem: (s, u) => {
     if (!sealed(s, u)) return null;
@@ -1842,9 +2204,9 @@ export const ATTACK_DOL_GULDUR_HOOKS: Batch4ScenarioHooks = {
     s.attackDolGuldur.cityStrength <= 5,
   playerEliminated: (s, player) => {
     const q = s.attackDolGuldur;
-    // Power of Lórien leaves play with the player who controls it.
-    if (q?.lorien?.player === player) {
-      q.lorien = null;
+    // Power of Lórien leaves play with the player who controls it (each copy
+    // in epic multiplayer mode).
+    while (q && takeLorien(q, player)) {
       s.encounterDiscard.push(ADG.power);
       log(s, "Power of Lórien is discarded with its controller.");
     }
@@ -1875,6 +2237,10 @@ export const ATTACK_DOL_GULDUR_HOOKS: Batch4ScenarioHooks = {
       "adgCityForced",
       "adgRandomForced",
       "adgRotate",
+      "adgChosenPlayer",
+      "adgEpicUnused",
+      "adgEpicRotate",
+      "adgLorienOffer",
       "adgTreacheryDone",
       "adgServant",
       "adgServantAttack",

@@ -7,8 +7,14 @@ import {
 } from "../src/game/engine";
 import { STARTERS } from "../src/game/cards";
 import { forOwner, playerOrder, selectSeat, syncSeat } from "../src/game/table";
-import { ADG, ADG_STAGE } from "../src/game/attack-dol-guldur-support";
+import {
+  ADG,
+  ADG_STAGE,
+  ADG_STAGE3,
+} from "../src/game/attack-dol-guldur-support";
 import { make } from "../src/game/core";
+import { epicTeams } from "../src/game/epic";
+import { autoplay } from "./nightmare-fixtures";
 import type { GameState, ScenarioId, Unit } from "../src/game/types";
 
 export function reload(s: GameState): GameState {
@@ -233,4 +239,127 @@ export function activate(s: GameState, code: string) {
   const u = make(s, code);
   s.activeLocation = u;
   return u;
+}
+
+// ---------------------------------------------------------------------------
+// Epic multiplayer mode.
+
+/** The teams' seats: the starter decks in turn. */
+export const epicSeats = (sizes: number[]) => {
+  let offset = 0;
+  return sizes.map((n) =>
+    Array.from({ length: n }, () => {
+      const d = STARTERS[offset++ % STARTERS.length];
+      return { deckId: d.id, heroes: [...d.heroes] };
+    }),
+  );
+};
+/** A new epic game: three teams of the given sizes. */
+export function epicGame(sizes = [1, 1, 1], seed = 41) {
+  const d = STARTERS[0];
+  return createGame(seed, d.cards, d.heroes, d.id, {
+    scenarioId: "attack-on-dol-guldur" as ScenarioId,
+    epic: epicSeats(sizes),
+  });
+}
+/** Autoplay until a condition holds. */
+export function epicDrive(
+  s: GameState,
+  until: (s: GameState) => boolean,
+  limit = 4000,
+) {
+  for (let i = 0; s.status === "playing" && !until(s); i++) {
+    assert.ok(i < limit, "the epic game reaches the expected point");
+    s = autoplay(s, 1);
+  }
+  return s;
+}
+/** The first team's settled planning phase of a round. */
+export const epicPlanning = (round: number) => (s: GameState) =>
+  s.round === round &&
+  s.epicTeam === 0 &&
+  s.phase === "planning" &&
+  !s.choice &&
+  !s.flow?.pending;
+/**
+ * Every team in its planning phase of the same round with nothing queued and
+ * no team waiting.
+ */
+export function quietEpic(s: GameState, round = s.round) {
+  for (const t of epicTeams(s))
+    Object.assign(t, {
+      round,
+      phase: "planning",
+      queue: [],
+      choice: null,
+      combat: null,
+      suspendedCombats: [],
+      stageRevealing: false,
+    });
+  s.epic!.held = [];
+  s.epic!.pass = [];
+  return s;
+}
+/**
+ * A quiet epic table at the planning phase of round 4: every team at its
+ * stage 3 (by default the first team at 3A, the second at 3C, the third at
+ * 3E) with that stage's Lieutenant in its staging area, no progress, no siege
+ * value, an encounter deck of Dol Guldur Marauders, an empty victory display
+ * and discard pile, Power of Lórien discarded and Host of Lórien set aside.
+ * Each player has threat 20, heroes with 10 resources and no allies, engaged
+ * enemies or cards in hand.
+ */
+export function epicStage3(
+  sizes = [1, 1, 1],
+  quests: string[] = [ADG.siege, ADG.tower, ADG.trees],
+  seed = 41,
+) {
+  const s = quietEpic(epicDrive(epicGame(sizes, seed), epicPlanning(1)), 4);
+  for (const [i, t] of epicTeams(s).entries()) {
+    Object.assign(t, {
+      stage: 3,
+      progress: 0,
+      activeLocation: null,
+      extraActiveLocations: [],
+      encounterDeck: Array(20).fill(ADG.marauder),
+      encounterDiscard: [ADG.power],
+      victory: 0,
+      victoryCards: [],
+    });
+    const q = t.attackDolGuldur!;
+    const lieutenant = ADG_STAGE3[quests[i]].lieutenant;
+    Object.assign(q, {
+      currentQuest: quests[i],
+      advancing: false,
+      setAside: [
+        ADG.mode,
+        ADG.epic,
+        ADG.host,
+        ADG.bane,
+        ADG.sorcerer,
+        ADG.morlug,
+        ADG.dweller,
+      ].filter((c) => c !== lieutenant),
+      lorien: null,
+      siege: { round: 4, value: 0 },
+      questProgress: null,
+    });
+    t.staging = [...(i === 2 ? [make(t, ADG.city)] : []), make(t, lieutenant)];
+    for (const p of playerOrder(t))
+      forOwner(t, p, () => {
+        t.threat = 20;
+        t.allies = [];
+        t.engaged = [];
+        t.hand = [];
+        t.discard = [];
+        for (const h of t.heroes)
+          Object.assign(h, {
+            resources: 10,
+            damage: 0,
+            exhausted: false,
+            attachments: [],
+          });
+      });
+  }
+  return reload(s);
 }

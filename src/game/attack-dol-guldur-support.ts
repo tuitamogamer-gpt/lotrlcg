@@ -176,18 +176,78 @@ export function attackDolGuldurPublicState(s: GameState) {
         ? ("controlled" as const)
         : victory.includes(ADG.power)
           ? ("victory" as const)
-          : ("discarded" as const),
+          : // Epic multiplayer mode: given to a player at another stage.
+            s.epicTeam !== undefined &&
+              ![...s.encounterDeck, ...s.encounterDiscard].includes(ADG.power)
+            ? ("given" as const)
+            : ("discarded" as const),
     lorienProgress: power?.progress ?? 0,
     lorienPlayer: q.lorien?.player ?? null,
+    /** Every copy's controller (epic multiplayer mode: copies given from other stages). */
+    lorienPlayers: [
+      ...(q.lorien ? [q.lorien.player] : []),
+      ...(q.lorienGiven ?? []),
+    ],
     hostOfLorien: q.setAside.includes(ADG.host)
       ? ("aside" as const)
       : allyUnits(s).some((u) => u.code === ADG.host)
         ? ("play" as const)
-        : ("removed" as const),
+        : // Epic multiplayer mode: given to a player at another stage.
+          s.epicTeam !== undefined && !q.removed.includes(ADG.host)
+          ? ("given" as const)
+          : ("removed" as const),
     lieutenants: Object.fromEntries(
       ADG_LIEUTENANTS.map((c) => [c, lieutenantOf(c)]),
     ) as Record<string, "aside" | "play" | "victory" | "gone">,
     siege: q.siege.round === s.round ? q.siege.value : 0,
+    epic: adgEpicPublicState(s),
+  };
+}
+/** Attack on Dol Guldur's teams, in team order (epic multiplayer mode). */
+export const ADG_TEAM_LABELS = [
+  "The first team",
+  "The second team",
+  "The third team",
+] as const;
+/** Epic multiplayer mode: every team at its stage, for the panel and the browser checks. */
+function adgEpicPublicState(s: GameState) {
+  const e = s.epic;
+  if (!e || e.kind !== "dol-guldur") return undefined;
+  const teams = e.teams.map((t, i) => (i === e.active ? s : t!));
+  const held = teams.map((t) => t.attackDolGuldur?.currentQuest);
+  const unused = ADG_STAGE3_CODES.filter((c) => !held.includes(c));
+  return {
+    team: e.active,
+    /** The stage 3 not in play at any stage (once the teams are at three). */
+    unused: unused.length === 1 ? unused[0] : null,
+    siege: teams.reduce(
+      (n, t) =>
+        n +
+        (t.attackDolGuldur?.siege.round === s.round
+          ? t.attackDolGuldur.siege.value
+          : 0),
+      0,
+    ),
+    teams: teams.map((t, i) => {
+      const q = t.attackDolGuldur!;
+      const lieutenant = [...t.staging, ...engagedUnits(t)].find((u) =>
+        ADG_LIEUTENANTS.includes(u.code),
+      );
+      return {
+        team: i,
+        name: ADG_TEAM_LABELS[i] ?? "",
+        active: i === e.active,
+        side: adgSide(t),
+        quest: q.currentQuest,
+        players: t.table?.seats.filter((seat) => !seat.eliminated).length ?? 1,
+        progress: t.progress,
+        lieutenant: lieutenant?.code ?? null,
+        /** The team still has to advance to a new stage 3 this round. */
+        advancing: q.advancing || t.queue.some((x) => x.kind === "adgRotate"),
+        dolGuldur: t.staging.some((u) => u.code === ADG.city),
+        status: t.status,
+      };
+    }),
   };
 }
 export function validateAttackDolGuldur(
@@ -220,6 +280,18 @@ export function validateAttackDolGuldur(
     Number.isInteger(q.questResources) &&
     q.questResources >= 0 &&
     (q.lorien === null || Number.isInteger(q.lorien.player)) &&
+    // Epic multiplayer mode only: more copies of Power of Lórien given from
+    // other stages, and the round of the last advance to a stage 3.
+    (q.lorienGiven === undefined ||
+      (s.epicTeam !== undefined &&
+        q.lorien !== null &&
+        Array.isArray(q.lorienGiven) &&
+        q.lorienGiven.length > 0 &&
+        q.lorienGiven.every((p) => Number.isInteger(p)))) &&
+    (q.entered === undefined ||
+      (s.epicTeam !== undefined &&
+        Number.isSafeInteger(q.entered) &&
+        q.entered >= 0)) &&
     Number.isInteger(q.siege?.round) &&
     Number.isInteger(q.siege?.value) &&
     round(q.fastness) &&

@@ -84,6 +84,7 @@ import { validateUlfastPlayers } from "./ulfast-player-support";
 import { isSagaCampaign, validateSagaCampaign } from "./saga-campaign";
 import { EPIC_SCENARIOS, epicKindOf, epicTeamCount } from "./epic";
 import { ME } from "./mof-epic-support";
+import { ADG } from "./attack-dol-guldur-support";
 const MOF_EYE_DOOM: string = ME.eyeDoom;
 const MOF_EYE_GATE: string = ME.eyeGate;
 import { isAngmarCampaign, validateAngmarCampaign } from "./angmar-campaign";
@@ -295,6 +296,8 @@ function validEpic(s: GameState): boolean {
   const round = (v: unknown) =>
     v === undefined || (Number.isSafeInteger(v) && (v as number) >= 0);
   const annuminas = e.kind === "annuminas";
+  const mountain = e.kind === "mountain-of-fire";
+  const dolGuldur = e.kind === "dol-guldur";
   if (
     !teams.includes(e.active) ||
     e.active !== s.epicTeam ||
@@ -307,26 +310,37 @@ function validEpic(s: GameState): boolean {
     e.held.some((x) => e.pass.includes(x)) ||
     !Number.isSafeInteger(e.cityStrength) ||
     e.cityStrength < 0 ||
-    (!annuminas && e.cityStrength !== 0) ||
+    (mountain && e.cityStrength !== 0) ||
     !round(e.lieutenantRound) ||
     (!annuminas && e.lieutenantRound !== undefined) ||
     !round(e.eyeRound) ||
-    (annuminas && e.eyeRound !== undefined)
+    (!mountain && e.eyeRound !== undefined)
+  )
+    return false;
+  const games = e.teams.map((t, i) => (i === e.active ? s : t));
+  // Attack on Dol Guldur: Dol Guldur stays in the third team's staging area,
+  // and every team's siege tracker shows the one city strength.
+  if (
+    dolGuldur &&
+    (games.some(
+      (t, i) =>
+        (t?.staging ?? []).filter((u) => u.code === ADG.city).length !==
+        (i === 2 ? 1 : 0),
+    ) ||
+      games.some((t) => t?.attackDolGuldur?.cityStrength !== e.cityStrength))
   )
     return false;
   // The Mountain of Fire: The Eye of Sauron is in one staging area.
   if (
-    !annuminas &&
-    e.teams
-      .map((t, i) => (i === e.active ? s : t))
-      .reduce(
-        (n, t) =>
-          n +
-          (t?.staging ?? []).filter((u) =>
-            [MOF_EYE_DOOM, MOF_EYE_GATE].includes(u.code),
-          ).length,
-        0,
-      ) !== 1
+    mountain &&
+    games.reduce(
+      (n, t) =>
+        n +
+        (t?.staging ?? []).filter((u) =>
+          [MOF_EYE_DOOM, MOF_EYE_GATE].includes(u.code),
+        ).length,
+      0,
+    ) !== 1
   )
     return false;
   validatingEpicTeam = true;

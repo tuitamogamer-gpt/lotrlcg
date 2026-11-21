@@ -66,7 +66,7 @@ import { OATH_QUESTS } from "./game/the-oath-support";
 import { RB_QUESTS } from "./game/ruins-belegost-support";
 import { PP_QUESTS } from "./game/prancing-pony-support";
 import { SA_EPIC_QUESTS, SA_QUESTS } from "./game/annuminas-support";
-import { epicKindOf, epicTeamCount } from "./game/epic";
+import { ADG_TEAM_NAMES, epicKindOf, epicTeamCount } from "./game/epic";
 import { ADG_QUESTS } from "./game/attack-dol-guldur-support";
 import { CAVES_QUESTS } from "./game/caves-nibin-dum-support";
 import { WQ_QUESTS } from "./game/wizards-quest-support";
@@ -1892,7 +1892,8 @@ export default function App() {
           epicKindOf(selectedScenario)
             ? {
                 // Each team plays with the table's decks: three teams at
-                // The Siege of Annúminas, two at The Mountain of Fire.
+                // The Siege of Annúminas and Attack on Dol Guldur, two at The
+                // Mountain of Fire.
                 epic: Array.from(
                   { length: epicTeamCount(epicKindOf(selectedScenario)!) },
                   () => seats.map(seatConfig),
@@ -3047,7 +3048,9 @@ export default function App() {
                         <small>
                           {epicKindOf(selectedScenario) === "annuminas"
                             ? `Three teams, each with these ${seats.length} ${seats.length === 1 ? "deck" : "decks"}, defend Annúminas at stages 1A, 1C and 1E (city strength 50); within each round the teams take turns.`
-                            : `Two teams, each with these ${seats.length} ${seats.length === 1 ? "deck" : "decks"}, play The Black Gate Opens and Mount Doom at once, with The Eye of Sauron moving between them; within each round the teams take turns.`}
+                            : epicKindOf(selectedScenario) === "dol-guldur"
+                              ? `Three teams, each with these ${seats.length} ${seats.length === 1 ? "deck" : "decks"} and its own staging area, attack Dol Guldur (city strength ${5 + 15 * seats.length}) and fight at three different stage 3 cards; within each round the teams take turns.`
+                              : `Two teams, each with these ${seats.length} ${seats.length === 1 ? "deck" : "decks"}, play The Black Gate Opens and Mount Doom at once, with The Eye of Sauron moving between them; within each round the teams take turns.`}
                         </small>
                       </div>
                       <input
@@ -3753,11 +3756,13 @@ export default function App() {
                     ? `${CAMPAIGN_TITLES[campaignKindOf(game.campaign)]} · Campaign${game.nightmareMode ? " · Nightmare mode" : ""}`
                     : game.epic?.kind === "mountain-of-fire"
                       ? `Epic multiplayer mode · ${game.epicTeam === 1 ? "Mount Doom" : "The Black Gate Opens"} team`
-                      : game.epic
-                        ? `Epic multiplayer mode · team ${"ACE"[game.epicTeam ?? 0]} (quest deck 1${"ACE"[game.epicTeam ?? 0]}–3${"ACE"[game.epicTeam ?? 0]})`
-                        : game.nightmareMode
-                          ? "Nightmare mode"
-                          : "Normal game"}
+                      : game.epic?.kind === "dol-guldur"
+                        ? `Epic multiplayer mode · ${ADG_TEAM_NAMES[game.epicTeam ?? 0]}${game.epicTeam === 2 ? " (with Dol Guldur)" : ""}`
+                        : game.epic
+                          ? `Epic multiplayer mode · team ${"ACE"[game.epicTeam ?? 0]} (quest deck 1${"ACE"[game.epicTeam ?? 0]}–3${"ACE"[game.epicTeam ?? 0]})`
+                          : game.nightmareMode
+                            ? "Nightmare mode"
+                            : "Normal game"}
                 </span>
               </div>
               <div className="table-tools">
