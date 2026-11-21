@@ -66,7 +66,12 @@ import { OATH_QUESTS } from "./game/the-oath-support";
 import { RB_QUESTS } from "./game/ruins-belegost-support";
 import { PP_QUESTS } from "./game/prancing-pony-support";
 import { SA_EPIC_QUESTS, SA_QUESTS } from "./game/annuminas-support";
-import { ADG_TEAM_NAMES, epicKindOf, epicTeamCount } from "./game/epic";
+import {
+  ADG_TEAM_NAMES,
+  HD_GROUP_NAMES,
+  epicKindOf,
+  epicTeamCount,
+} from "./game/epic";
 import { ADG_QUESTS } from "./game/attack-dol-guldur-support";
 import { CAVES_QUESTS } from "./game/caves-nibin-dum-support";
 import { WQ_QUESTS } from "./game/wizards-quest-support";
@@ -1495,6 +1500,12 @@ export default function App() {
     "off",
     "on",
   ] as const);
+  // The Hunt for the Dreadnaught's epic multiplayer mode: two to four groups.
+  const [epicGroups, setEpicGroups] = usePreference("epic-groups", "2", [
+    "2",
+    "3",
+    "4",
+  ] as const);
   const [showRecords, setShowRecords] = useState(false);
   const [records, setRecords] = useState(readRecords);
   const resumable =
@@ -1893,9 +1904,15 @@ export default function App() {
             ? {
                 // Each team plays with the table's decks: three teams at
                 // The Siege of Annúminas and Attack on Dol Guldur, two at The
-                // Mountain of Fire.
+                // Mountain of Fire, two to four groups at The Hunt for the
+                // Dreadnaught.
                 epic: Array.from(
-                  { length: epicTeamCount(epicKindOf(selectedScenario)!) },
+                  {
+                    length:
+                      epicKindOf(selectedScenario) === "dreadnaught"
+                        ? Number(epicGroups)
+                        : epicTeamCount(epicKindOf(selectedScenario)!),
+                  },
                   () => seats.map(seatConfig),
                 ),
               }
@@ -3050,7 +3067,9 @@ export default function App() {
                             ? `Three teams, each with these ${seats.length} ${seats.length === 1 ? "deck" : "decks"}, defend Annúminas at stages 1A, 1C and 1E (city strength 50); within each round the teams take turns.`
                             : epicKindOf(selectedScenario) === "dol-guldur"
                               ? `Three teams, each with these ${seats.length} ${seats.length === 1 ? "deck" : "decks"} and its own staging area, attack Dol Guldur (city strength ${5 + 15 * seats.length}) and fight at three different stage 3 cards; within each round the teams take turns.`
-                              : `Two teams, each with these ${seats.length} ${seats.length === 1 ? "deck" : "decks"}, play The Black Gate Opens and Mount Doom at once, with The Eye of Sauron moving between them; within each round the teams take turns.`}
+                              : epicKindOf(selectedScenario) === "dreadnaught"
+                                ? `${epicGroups} groups, each with these ${seats.length} ${seats.length === 1 ? "deck" : "decks"}, its own fleet and mode, hunt one Dreadnaught: the progress on Searching the High Seas (${8 * seats.length * Number(epicGroups)} quest points) and the Dreadnaught's ${15 * seats.length * Number(epicGroups)} hit points are shared; within each round the groups take turns.`
+                                : `Two teams, each with these ${seats.length} ${seats.length === 1 ? "deck" : "decks"}, play The Black Gate Opens and Mount Doom at once, with The Eye of Sauron moving between them; within each round the teams take turns.`}
                         </small>
                       </div>
                       <input
@@ -3060,6 +3079,29 @@ export default function App() {
                           setEpicMode(e.target.checked ? "on" : "off")
                         }
                       />
+                    </label>
+                  )}
+                {!(resumable && game?.status === "playing") &&
+                  playMode !== "campaign" &&
+                  setupMode === "hotseat" &&
+                  epicMode === "on" &&
+                  epicKindOf(selectedScenario) === "dreadnaught" && (
+                    <label className="dreamchaser-mode epic-groups">
+                      <span>Groups hunting the Dreadnaught</span>
+                      <select
+                        aria-label="Epic multiplayer groups"
+                        value={epicGroups}
+                        onChange={(e) =>
+                          setEpicGroups(e.target.value as "2" | "3" | "4")
+                        }
+                      >
+                        {(["2", "3", "4"] as const).map((n) => (
+                          <option key={n} value={n}>
+                            {n} groups of {seats.length}{" "}
+                            {seats.length === 1 ? "player" : "players"}
+                          </option>
+                        ))}
+                      </select>
                     </label>
                   )}
                 <button
@@ -3758,11 +3800,13 @@ export default function App() {
                       ? `Epic multiplayer mode · ${game.epicTeam === 1 ? "Mount Doom" : "The Black Gate Opens"} team`
                       : game.epic?.kind === "dol-guldur"
                         ? `Epic multiplayer mode · ${ADG_TEAM_NAMES[game.epicTeam ?? 0]}${game.epicTeam === 2 ? " (with Dol Guldur)" : ""}`
-                        : game.epic
-                          ? `Epic multiplayer mode · team ${"ACE"[game.epicTeam ?? 0]} (quest deck 1${"ACE"[game.epicTeam ?? 0]}–3${"ACE"[game.epicTeam ?? 0]})`
-                          : game.nightmareMode
-                            ? "Nightmare mode"
-                            : "Normal game"}
+                        : game.epic?.kind === "dreadnaught"
+                          ? `Epic multiplayer mode · ${HD_GROUP_NAMES[game.epicTeam ?? 0]} of ${game.epic.teams.length}`
+                          : game.epic
+                            ? `Epic multiplayer mode · team ${"ACE"[game.epicTeam ?? 0]} (quest deck 1${"ACE"[game.epicTeam ?? 0]}–3${"ACE"[game.epicTeam ?? 0]})`
+                            : game.nightmareMode
+                              ? "Nightmare mode"
+                              : "Normal game"}
                 </span>
               </div>
               <div className="table-tools">

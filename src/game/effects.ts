@@ -3532,8 +3532,13 @@ export function flush(s: GameState) {
       recordObservation(s, before, observation(s)!, effect);
     if (s.epic && s.epic.active !== team) n = 0;
   }
-  // A game ended outside an effect (an action's rule check) ends every team's.
-  epicSettle(s);
+  // A game ended outside an effect (an action's rule check) ends every
+  // team's; a Dreadnaught group that is out hands the turn to the next group,
+  // whose effects go on.
+  if (epicSettle(s) && s.queue.length) {
+    flush(s);
+    return;
+  }
   if (
     s.table &&
     !s.escapeTest &&

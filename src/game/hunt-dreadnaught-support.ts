@@ -127,10 +127,14 @@ export const hdPrintedPillage = (c: string) =>
     /(?:^|\n|\.\s)Pillage (\d+)\./.exec(byCode.get(c)?.text ?? "")?.[1] ?? 0,
   );
 export const hdStageOf = (c: string) => (c === HD.destroy ? 2 : 1);
-/** The global values (one group): 8 quest points and 15 hit points per player. */
+/** The players of this group who started the scenario (per player values). */
 export const hdPlayers = (s: GameState) => (s.table ? s.table.seats.length : 1);
-export const hdQuestPoints = (s: GameState) => 8 * hdPlayers(s);
-export const hdDreadnaughtHealth = (s: GameState) => 15 * hdPlayers(s);
+/** The players the global values count: this group's, or every group's in epic multiplayer mode. */
+export const hdGlobalPlayers = (s: GameState) =>
+  s.huntDreadnaught?.globalPlayers ?? hdPlayers(s);
+/** The global values: 8 quest points and 15 hit points per player. */
+export const hdQuestPoints = (s: GameState) => 8 * hdGlobalPlayers(s);
+export const hdDreadnaughtHealth = (s: GameState) => 15 * hdGlobalPlayers(s);
 /** No more than 5 progress (on each stage) or damage (on the Dreadnaught) per player each round. */
 export const hdRoundCap = (s: GameState) => 5 * hdPlayers(s);
 export function hdStageInfo(s: GameState) {
@@ -207,6 +211,50 @@ export function huntDreadnaughtPublicState(s: GameState) {
     uniquesAside: HD_UNIQUES.filter((c) => q.setAside.includes(c)).length,
     warshipsAside: q.setAside.filter((c) => c === HD.warship).length,
     questActionUsed: q.questActionUsed,
+    epic: hdEpicPublicState(s),
+  };
+}
+/** The Hunt for the Dreadnaught's groups, in group order (epic multiplayer mode). */
+export const HD_GROUP_LABELS = [
+  "The first group",
+  "The second group",
+  "The third group",
+  "The fourth group",
+] as const;
+/** Epic multiplayer mode: every group, the shared progress on 1B and the shared damage. */
+function hdEpicPublicState(s: GameState) {
+  const e = s.epic;
+  if (!e || e.kind !== "dreadnaught") return undefined;
+  const groups = e.teams.map((t, i) => (i === e.active ? s : t!));
+  const copies = groups.flatMap((t) =>
+    [...t.staging, ...engagedUnits(t)].filter(
+      (u) => hdPhysical(u.code) === HD.dreadnaught,
+    ),
+  );
+  return {
+    group: e.active,
+    /** Progress placed on every group's stage 1B, against the global quest points. */
+    progress: groups.reduce((n, t) => n + (t.huntDreadnaught?.placed ?? 0), 0),
+    questPoints: hdQuestPoints(s),
+    /** The damage on the Dreadnaught (each copy shows every group's). */
+    damage: Math.max(0, ...copies.map((u) => u.damage)),
+    health: hdDreadnaughtHealth(s),
+    groups: groups.map((t, i) => {
+      const q = t.huntDreadnaught!;
+      return {
+        group: i,
+        name: HD_GROUP_LABELS[i] ?? "",
+        active: i === e.active,
+        mode: q.mode,
+        stage: hdStageOf(q.currentQuest),
+        players: t.table?.seats.filter((seat) => !seat.eliminated).length ?? 1,
+        placed: q.placed ?? 0,
+        dreadnaught: [...t.staging, ...engagedUnits(t)].some(
+          (u) => hdPhysical(u.code) === HD.dreadnaught,
+        ),
+        status: t.status,
+      };
+    }),
   };
 }
 export function validateHuntDreadnaught(
@@ -287,6 +335,17 @@ export function validateHuntDreadnaught(
     Array.isArray(q.resolving) &&
     q.resolving.every(unit) &&
     Array.isArray(q.capture) &&
-    q.capture.every(unit)
+    q.capture.every(unit) &&
+    // Epic multiplayer mode only: the global player count and this group's
+    // progress on its stage 1B.
+    (q.globalPlayers === undefined ||
+      (s.epicTeam !== undefined &&
+        Number.isSafeInteger(q.globalPlayers) &&
+        q.globalPlayers > hdPlayers(s) &&
+        q.globalPlayers <= 16)) &&
+    (q.placed === undefined ||
+      (s.epicTeam !== undefined &&
+        Number.isSafeInteger(q.placed) &&
+        q.placed >= 0))
   );
 }

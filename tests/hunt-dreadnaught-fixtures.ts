@@ -17,6 +17,8 @@ import {
   hdSection,
 } from "../src/game/hunt-dreadnaught-support";
 import { make } from "../src/game/core";
+import { epicTeams } from "../src/game/epic";
+import { autoplay } from "./nightmare-fixtures";
 import type { GameState, Unit } from "../src/game/types";
 
 export type Mode = "easy" | "standard" | "hard";
@@ -311,4 +313,75 @@ export function heroesOf(s: GameState, p = 0): Unit[] {
     heroes = s.heroes;
   });
   return heroes;
+}
+
+// ---------------------------------------------------------------------------
+// Epic multiplayer mode.
+
+/** A new epic game: two to four groups of the given sizes (the starter decks in turn). */
+export function epicGroups(sizes = [1, 1], seed = 41) {
+  let offset = 0;
+  const d = STARTERS[0];
+  return createGame(seed, d.cards, d.heroes, d.id, {
+    scenarioId: "the-hunt-for-the-dreadnaught",
+    epic: sizes.map((n) =>
+      Array.from({ length: n }, () => {
+        const deck = STARTERS[offset++ % STARTERS.length];
+        return { deckId: deck.id, heroes: [...deck.heroes] };
+      }),
+    ),
+  });
+}
+/**
+ * A quiet epic table at the planning phase of round 2 (each group sets up,
+ * choosing its fleet and Standard Mode, when it first plays): nothing is
+ * queued and no group waits; each group's encounter deck holds 20 Cobas
+ * Haven, its staging area is empty, no progress is placed on stage 1B and
+ * each player has threat 20.
+ */
+export function epicTable(sizes = [1, 1], seed = 41) {
+  let s = epicGroups(sizes, seed);
+  for (
+    let n = 0;
+    s.status === "playing" &&
+    !(
+      s.round === 2 &&
+      s.epicTeam === 0 &&
+      s.phase === "planning" &&
+      !s.choice &&
+      !s.flow?.pending
+    );
+    n++
+  ) {
+    assert.ok(n < 3000, "the epic game reaches its second planning phase");
+    s = autoplay(s, 1);
+  }
+  assert.equal(s.status, "playing");
+  for (const t of epicTeams(s)) {
+    Object.assign(t, {
+      round: 2,
+      phase: "planning",
+      queue: [],
+      choice: null,
+      combat: null,
+      suspendedCombats: [],
+      stageRevealing: false,
+      activeLocation: null,
+      progress: 0,
+      encounterDeck: Array(20).fill(HD.cobas),
+      encounterDiscard: [],
+    });
+    t.staging = [];
+    const q = t.huntDreadnaught!;
+    q.questProgress = null;
+    delete q.placed;
+    for (const p of playerOrder(t))
+      forOwner(t, p, () => {
+        t.threat = 20;
+        t.engaged = [];
+      });
+  }
+  s.epic!.held = [];
+  s.epic!.pass = [];
+  return reload(s);
 }

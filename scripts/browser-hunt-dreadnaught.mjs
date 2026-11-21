@@ -5,6 +5,8 @@ import { chromium } from "playwright";
 import { fx } from "../src/game/core.ts";
 import { flush } from "../src/game/effects.ts";
 import { check, destroy } from "../src/game/board.ts";
+import { applyAction } from "../src/game/engine.ts";
+import { epicTeams, selectTeam } from "../src/game/epic.ts";
 import {
   HD,
   HD_QUESTS,
@@ -18,6 +20,7 @@ import {
   allies,
   base,
   engaged,
+  epicTable,
   shipOf,
   stage,
   stageTwo,
@@ -41,6 +44,25 @@ const art = JSON.parse(
   ),
 );
 const dir = "output/hunt-dreadnaught-browser";
+// Epic multiplayer mode: two groups at Destroy the Dreadnaught, whose shared
+// damage shows on both copies, with Golden Wing's "any group" choice.
+const epicHunt = epicTable([1, 2], 9);
+for (const g of epicTeams(epicHunt)) stageTwo(g, false, 12);
+const epicWing = JSON.parse(JSON.stringify(epicHunt));
+epicWing.queue.push(fx("hdWingFlip", { player: 0 }));
+flush(epicWing);
+assert.match(
+  epicWing.choice.title,
+  /^Golden Wing · Deal 6 damage to an enemy in any group/,
+);
+// A group out of the hunt: the second of three groups is eliminated.
+let epicOut = epicTable([1, 1, 1], 41);
+selectTeam(epicOut, 1);
+epicOut.threat = 50;
+epicOut.table.seats[0].threat = 50;
+epicOut = applyAction(epicOut, { type: "NEXT" });
+assert.equal(epicTeams(epicOut)[1].status, "lost");
+assert.equal(epicOut.status, "playing");
 await fs.mkdir(dir, { recursive: true });
 const errors = [],
   entries = new Set(),
@@ -285,6 +307,64 @@ try {
     assert.equal(huntDreadnaughtPublicState(won).dreadnaught, "gone");
     await load(page, won);
     await checkpoint("players-win", width);
+    // Epic multiplayer mode.
+    if (width === 1280) {
+      // The lobby's switch on a hot-seat table: three groups of two players.
+      await fresh(page, "the-hunt-for-the-dreadnaught", 2, false);
+      await page.locator(".epic-toggle input").setChecked(true);
+      await page
+        .getByLabel("Epic multiplayer groups", { exact: true })
+        .selectOption("3");
+      await page
+        .locator(".epic-toggle")
+        .getByText(/3 groups, each with these 2 decks/)
+        .waitFor();
+      await page.locator("#start-btn").click();
+      await reviewedState(page);
+      let e = await saved(page);
+      assert.equal(e.epic.kind, "dreadnaught");
+      assert.deepEqual(
+        [e, ...e.epic.teams.slice(1)].map((t) => [
+          t.scenarioId,
+          t.table.seats.length,
+          t.huntDreadnaught.globalPlayers,
+        ]),
+        [
+          ["the-hunt-for-the-dreadnaught", 2, 6],
+          ["the-hunt-for-the-dreadnaught", 2, 6],
+          ["the-hunt-for-the-dreadnaught", 2, 6],
+        ],
+      );
+      assert.match(e.choice.title, /^Prepare your fleet · Choose your ship/);
+      await page
+        .getByText("Epic multiplayer mode · the first group of 3", {
+          exact: true,
+        })
+        .waitFor();
+      await checkpoint("epic-first-group", width);
+      assert.equal((await resume(page)).epic.kind, "dreadnaught");
+    }
+    await load(page, JSON.parse(JSON.stringify(epicHunt)));
+    await page.locator(`${panel} [data-epic-damage='12']`).waitFor();
+    await page
+      .locator(`${panel} li[data-epic-group='0'][aria-current='true']`)
+      .waitFor();
+    await page.locator(`${panel} li[data-epic-group='1']`).waitFor();
+    await checkpoint("epic-shared-dreadnaught", width);
+    await load(page, JSON.parse(JSON.stringify(epicWing)));
+    await checkpoint("epic-any-group", width);
+    const target = epicWing.choice.options.find((o) => o.id.startsWith("1:"));
+    s = await choose(page, target.id);
+    assert.deepEqual(
+      s.epic.teams[1].queue.map((x) => x.kind),
+      ["damage"],
+    );
+    await load(page, JSON.parse(JSON.stringify(epicOut)));
+    await page
+      .locator(`${panel} li[data-epic-group='1']`)
+      .getByText(/out of the hunt/)
+      .waitFor();
+    await checkpoint("epic-group-out", width);
     await view.c.close();
   }
   const p = await browser.newPage();

@@ -5,16 +5,19 @@ import { fx, prepend } from "./core";
  * Epic multiplayer mode: several teams, each with its own game (staging area,
  * encounter deck, quest deck and players): three teams at three stages of The
  * Siege of Annúminas, two teams at The Black Gate Opens and Mount Doom, or
- * three teams at three stage 3 cards of Attack on Dol Guldur. The active
+ * three teams at three stage 3 cards of Attack on Dol Guldur, or two to four
+ * groups hunting The Hunt for the Dreadnaught's one Dreadnaught. The active
  * team's game is the state itself; the other teams' games wait in
  * `epic.teams`. Within a round the teams take turns: every team resolves the
  * beginning of the round, then every team plays the round, then the end of
  * the round resolves team by team in team order (2B before 2D, 2D before 2F;
  * The Black Gate Opens before Mount Doom; the first, second and third teams
  * at Dol Guldur). Each turn ends at a barrier: the team waits there until the
- * last team arrives, and then the teams pass it in order.
+ * last team arrives, and then the teams pass it in order. A Dreadnaught group
+ * whose last player is eliminated is out: the other groups play on.
  */
-export type EpicKind = "annuminas" | "mountain-of-fire" | "dol-guldur";
+export type EpicKind =
+  "annuminas" | "mountain-of-fire" | "dol-guldur" | "dreadnaught";
 /** Each kind's teams: their scenarios, in team order. */
 export const EPIC_SCENARIOS: Record<EpicKind, readonly ScenarioId[]> = {
   annuminas: [
@@ -27,6 +30,13 @@ export const EPIC_SCENARIOS: Record<EpicKind, readonly ScenarioId[]> = {
     "attack-on-dol-guldur",
     "attack-on-dol-guldur",
     "attack-on-dol-guldur",
+  ],
+  // Two to four groups (see epicTeamRange).
+  dreadnaught: [
+    "the-hunt-for-the-dreadnaught",
+    "the-hunt-for-the-dreadnaught",
+    "the-hunt-for-the-dreadnaught",
+    "the-hunt-for-the-dreadnaught",
   ],
 };
 /** The epic multiplayer mode a scenario can be played in. */
@@ -56,8 +66,11 @@ export interface EpicState {
 }
 /** The Siege of Annúminas' teams. */
 export const EPIC_TEAMS = 3;
-/** The number of teams of an epic multiplayer mode. */
+/** The number of teams of an epic multiplayer mode (its most). */
 export const epicTeamCount = (kind: EpicKind) => EPIC_SCENARIOS[kind].length;
+/** The fewest and most teams of an epic multiplayer mode. */
+export const epicTeamRange = (kind: EpicKind): [number, number] =>
+  kind === "dreadnaught" ? [2, 4] : [epicTeamCount(kind), epicTeamCount(kind)];
 /** Each team's stage letter (the A, C and E quest decks). */
 export const EPIC_LETTERS = ["A", "C", "E"] as const;
 /** Attack on Dol Guldur's teams, in team order. */
@@ -66,8 +79,20 @@ export const ADG_TEAM_NAMES = [
   "the second team",
   "the third team",
 ];
-/** The game ends for the last player of a team: every team loses. */
+/** The Hunt for the Dreadnaught's groups, in group order. */
+export const HD_GROUP_NAMES = [
+  "the first group",
+  "the second group",
+  "the third group",
+  "the fourth group",
+];
+/**
+ * The game ends for the last player of a team: every team loses (a
+ * Dreadnaught group is out, and the other groups play on).
+ */
 export function epicEliminationReason(s: GameState) {
+  if (epicKindOf(s.scenarioId) === "dreadnaught")
+    return `Every player of ${HD_GROUP_NAMES[s.epicTeam ?? 0]} is eliminated: the group is out of the hunt.`;
   if (epicKindOf(s.scenarioId) === "mountain-of-fire")
     return `The last player at ${s.epicTeam === 0 ? "The Black Gate Opens" : "Mount Doom"} is eliminated: both teams lose the game.`;
   if (epicKindOf(s.scenarioId) === "dol-guldur")
@@ -110,9 +135,43 @@ export function selectTeam(s: GameState, team: number) {
  * The game ends for every team at once: a win or a loss at any stage is every
  * team's (the waiting teams' games end with the active team's).
  */
-export function epicSettle(s: GameState) {
+export function epicSettle(s: GameState): boolean {
   const e = s.epic;
-  if (!e || s.status === "playing") return;
+  if (!e || s.status === "playing") return false;
+  if (e.kind === "dreadnaught") {
+    // A group whose last player is eliminated is out of the hunt: the other
+    // groups play on, the next of them takes its turn (true).
+    const rest = playingTeams(s);
+    if (s.status === "lost" && rest.length) {
+      const out = e.active;
+      s.choice = null;
+      s.queue = [];
+      e.held = e.held.filter((t) => t !== out);
+      e.pass = e.pass.filter((t) => t !== out);
+      const waiting = rest.filter((t) => !e.held.includes(t));
+      if (!waiting.length) {
+        e.held = [];
+        e.pass = [...rest];
+      }
+      selectTeam(s, waiting[0] ?? rest[0]);
+      return true;
+    }
+    // The Dreadnaught is destroyed: every group wins, the groups that are
+    // out too; with every group out, the players lose.
+    if (s.status === "lost")
+      s.reason =
+        "Every group is eliminated: the Dreadnaught escapes, and the players lose the game.";
+    for (const t of e.teams)
+      if (t) {
+        t.status = s.status;
+        t.reason = s.reason;
+        t.choice = null;
+        t.queue = [];
+      }
+    e.held = [];
+    e.pass = [];
+    return false;
+  }
   for (const t of e.teams)
     if (t && t.status === "playing") {
       t.status = s.status;
@@ -122,12 +181,22 @@ export function epicSettle(s: GameState) {
     }
   e.held = [];
   e.pass = [];
+  return false;
+}
+/** The teams still playing (a Dreadnaught group can be out), in team order. */
+export function playingTeams(s: GameState): number[] {
+  const e = s.epic;
+  if (!e) return [];
+  return e.teams
+    .map((t, i) => (i === e.active ? s : t))
+    .flatMap((t, i) => (t?.status === "playing" ? [i] : []));
 }
 /**
  * A team reaches a barrier. Released teams pass it (false); otherwise the
  * team waits with the barrier at the front of its queue, and the next team
- * that has not arrived takes its turn, or, when every team waits, all are
- * released and team A goes first (true: the effect is held).
+ * that has not arrived takes its turn, or, when every team still playing
+ * waits, all are released and the first of them goes first (true: the effect
+ * is held).
  */
 export function epicBarrier(s: GameState, kind: string): boolean {
   const e = s.epic;
@@ -139,14 +208,14 @@ export function epicBarrier(s: GameState, kind: string): boolean {
   }
   prepend(s, fx(kind));
   if (!e.held.includes(team)) e.held.push(team);
-  const count = e.teams.length;
-  if (e.held.length < count) {
-    const next = [...Array(count).keys()].find((t) => !e.held.includes(t))!;
-    selectTeam(s, next);
-  } else {
+  // The teams still playing (a Dreadnaught group can be out).
+  const playing = playingTeams(s);
+  const next = playing.find((t) => !e.held.includes(t));
+  if (next !== undefined) selectTeam(s, next);
+  else {
     e.held = [];
-    e.pass = [...Array(count).keys()];
-    selectTeam(s, 0);
+    e.pass = [...playing];
+    selectTeam(s, playing[0]);
   }
   return true;
 }

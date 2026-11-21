@@ -6,7 +6,8 @@ export interface HuntDreadnaughtMark {
 }
 /**
  * Physical and continuous state for The Hunt for the Dreadnaught (one group;
- * the global values count the players of this group).
+ * the global values count the players of this group, or of every group in
+ * epic multiplayer mode).
  */
 export interface HuntDreadnaughtState {
   /** The chosen Setup card (the engine's easy mode takes Easy Mode). */
@@ -63,4 +64,12 @@ export interface HuntDreadnaughtState {
   resolving: Unit[];
   /** Corsair Skirmishers destroyed as enemies, waiting for the capture response. */
   capture: Unit[];
+  /**
+   * Epic multiplayer mode: the players of every group at the start, which
+   * the global values count (8 quest points on 1B and 15 hit points on the
+   * Dreadnaught for each of them).
+   */
+  globalPlayers?: number;
+  /** Epic multiplayer mode: the progress this group placed on its stage 1B. */
+  placed?: number;
 }

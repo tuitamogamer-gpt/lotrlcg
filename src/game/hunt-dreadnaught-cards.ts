@@ -22,6 +22,7 @@ import { activeSeat, firstPlayer, forOwner, playerOrder } from "./table";
 import { surgeEffects } from "./surge";
 import { dealEnemyShadows } from "./considered-engagement";
 import { isShipEnemy, isShipObjective } from "./ships";
+import { hdEpic, hdGroupName, hdGroups } from "./hunt-dreadnaught-epic";
 import {
   HD,
   hdPhysical,
@@ -823,18 +824,28 @@ export function hdCardEffect(s: GameState, e: Effect): boolean {
         (n, o) => n + zones(s, o).heroes.reduce((m, h) => m + h.resources, 0),
         0,
       );
-      const ships = allShips(s);
+      // A Ship objective in any group (epic multiplayer mode).
+      const ships = hdGroups(s).flatMap((t) =>
+        allShips(t).map((x) => ({ ...x, t })),
+      );
       if (pool < 5 || !ships.length) return true;
       choose(
         s,
-        `Belfalas Shipyard · Response: spend 5 resources as a group to heal 5 damage from a Ship, ready it and flip it to its Upgraded side?${seatLabel(s, first)}`,
+        `Belfalas Shipyard · Response: spend 5 resources as a group to heal 5 damage from a Ship${hdEpic(s) ? " in any group" : ""}, ready it and flip it to its Upgraded side?${seatLabel(s, first)}`,
         [
-          ...ships.map(({ u, p: owner }) => ({
-            id: u.id,
+          ...ships.map(({ u, p: owner, t }) => ({
+            id: t === s ? u.id : `${t.epicTeam}:${u.id}`,
             code: u.code,
-            label: `Repair ${name(u)}${s.table ? ` (${who(s, owner)})` : ""}${u.code.endsWith(":B") || !SHIP_UNIQUES.has(hdPhysical(u.code)) ? "" : " and flip it"}`,
+            label: `Repair ${name(u)}${t.table ? ` (${who(t, owner)}${t === s ? "" : `, ${hdGroupName(t)}`})` : ""}${u.code.endsWith(":B") || !SHIP_UNIQUES.has(hdPhysical(u.code)) ? "" : " and flip it"}`,
             effects: [
-              fx("hdcGroupPay", { value: 5, target: u.id, player: first }),
+              t === s
+                ? fx("hdcGroupPay", { value: 5, target: u.id, player: first })
+                : fx("hdcGroupPay", {
+                    value: 5,
+                    target: u.id,
+                    count: t.epicTeam,
+                    player: first,
+                  }),
             ],
           })),
           { id: "skip", label: "Do not use the Response", effects: [] },
@@ -845,7 +856,18 @@ export function hdCardEffect(s: GameState, e: Effect): boolean {
     case "hdcGroupPay": {
       const left = e.value ?? 0;
       if (left <= 0) {
-        prepend(s, fx("hdFlip", { target: e.target, player: first }));
+        // Epic multiplayer mode: a Ship in another group is repaired there.
+        prepend(
+          s,
+          e.count !== undefined && e.count !== s.epicTeam
+            ? fx("hdGroupEffect", {
+                text: "repair",
+                target: e.target,
+                value: e.count,
+                source: "Belfalas Shipyard",
+              })
+            : fx("hdFlip", { target: e.target, player: first }),
+        );
         return true;
       }
       const payers = playerOrder(s).flatMap((o) =>
@@ -866,6 +888,7 @@ export function hdCardEffect(s: GameState, e: Effect): boolean {
             fx("hdcGroupPay", {
               value: left - 1,
               target: e.target,
+              ...(e.count === undefined ? {} : { count: e.count }),
               player: first,
             }),
           ],

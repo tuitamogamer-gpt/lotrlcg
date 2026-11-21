@@ -2,9 +2,11 @@
 
 The Fellowship event scenario of 2019 (`the-hunt-for-the-dreadnaught`),
 played cooperatively in classic solo and by one group of one to four local
-players. A Corsair fleet led by the Dreadnaught threatens the coasts of
-Gondor: each player commands one of six ships, fights off the Corsairs that
-board the fleet, and then hunts down the Dreadnaught.
+players, or by two to four groups in its
+[Epic Multiplayer Mode](#epic-multiplayer-mode). A Corsair fleet led by the
+Dreadnaught threatens the coasts of Gondor: each player commands one of six
+ships, fights off the Corsairs that board the fleet, and then hunts down the
+Dreadnaught.
 
 ## Sources and corrections
 
@@ -50,12 +52,9 @@ board the fleet, and then hunts down the Dreadnaught.
 - The rules insert (Hall of Beorn's scans) gives the ship, Corsair deck,
   global value and keyword rules below.
 - The atlas rates the scenario 6.
-- **Not supported**: Epic Multiplayer Mode (several groups with an event
-  organizer) — one group plays, so each "any group" is this group and the
-  global values count its players; and Silent Mist's "your collection" (its
-  Upgraded side's Response takes events from the discard pile only). The
-  product's player card, the contract A Perilous Voyage, is supported (see
-  below).
+- **Not supported**: Silent Mist's "your collection" (its Upgraded side's
+  Response takes events from the discard pile only). The product's player
+  card, the contract A Perilous Voyage, is supported (see below).
 
 ## Setup
 
@@ -208,10 +207,63 @@ it, outside the deck; the contract works in every scenario.
   once the card has left it. Reaching the elimination level again on Side B
   eliminates the player.
 
+## Epic Multiplayer Mode
+
+On a hot-seat table, the lobby's **Epic multiplayer mode** switch (shown for
+The Hunt for the Dreadnaught) and its group count start two to four groups,
+each with the table's decks: one to four players a group. The rules insert's
+Epic Multiplayer Mode (its pages 4 to 7) gives every group its own play area
+and its own copy of the scenario; the event organizer's tracking is the
+engine's.
+
+- **Each group plays separately**: its own fleet, Setup card (each group
+  chooses its own mode), encounter and Corsair decks, set-aside cards and
+  Quest Action (group limit once per game). Effects reach another group only
+  when they say "any group". "Per player" counts the players of the group.
+- **Global values** count the players of every group at the start: 8 quest
+  points for each of them on Searching the High Seas and 15 hit points on the
+  Dreadnaught.
+- **Searching the High Seas**: the progress placed on every group's stage 1B
+  counts toward the global quest points (each group still places no more than
+  5 per player each round); once they are reached, each group advances at the
+  end of its own quest phase.
+- **The Dreadnaught**: each group's stage 2A brings its own copy. The damage
+  placed on any copy counts toward the global hit points, so each copy shows
+  the damage placed on every copy, a copy arriving later included; each copy
+  still takes no more than 5 damage per player of its group each round and
+  flips at its group's end of the round below half the global hit points
+  (bringing that group's unique Corsairs). When any copy is destroyed, every
+  group wins.
+- **Any group**: the Setup card's Quest Action (10 damage to a non-unique
+  engaged enemy), Golden Wing's flip (6 damage to an enemy, the other groups'
+  Dreadnaught included: a ship is an encounter card), Eithiliant's flip (6
+  progress on a location), Belfalas Shipyard (heal, ready and flip a Ship)
+  and 2B's Action (a set-aside Gondorian Warship into the chosen group's
+  encounter deck) may choose another group.
+- **A group whose players are all eliminated is out of the hunt**: the other
+  groups play on, and the players lose only when every group is out.
+
+The groups take turns within each round on the epic framework of
+[The Siege of Annúminas](ANNUMINAS.md#epic-multiplayer-mode); the table
+heading names the active group, and the panel lists every group's stage,
+mode, players and progress on 1B, the global progress and the shared damage.
+
+Interpretations:
+
+- **The turns.** The insert lets each group proceed independently; the
+  engine plays the groups in turn within each round, which keeps the shared
+  values exact.
+- **Another group's effects** wait for that group's next turn, before
+  anything else it does (a Gondorian Warship shuffled into its encounter deck
+  goes there at once).
+- **A group that is out** keeps its progress and damage in the global
+  values, and wins with the others.
+
 ## Verification
 
 ```sh
 npm run test:engine
+node --import tsx --test tests/hunt-dreadnaught-epic.test.ts
 npm run test:hunt-dreadnaught-simulation
 npm run build
 npm run test:browser-hunt-dreadnaught
@@ -226,15 +278,26 @@ Action, the flip instead of elimination, the search that adds or plays a card
 the flip, the search and a reduced play at 1280, 390 and 320 pixels (15
 checkpoints) and both original faces.
 
-The focused suites (`tests/hunt-dreadnaught.test.ts`, 13 tests, and
+The focused suites (`tests/hunt-dreadnaught.test.ts`, 14 tests, and
 `tests/hunt-dreadnaught-cards.test.ts`, 13 tests) cover the fleet and the
 starting hands, the three Setup cards in one to four players, both stages, the
 Dreadnaught (Massive, Archery, its damage cap, the flip and the win), 2B's
 Action and Response, the ship rules and elimination, every ship's abilities
-and Upgraded side, the Setup cards' other sides, Boarding, the Corsair deck,
-Pillage and every enemy, location, treachery and shadow effect, and saves. The
-source test pins the snapshot, every card's quantity and section, the other
-sides, the scan corrections and all 58 faces.
+and Upgraded side (Eithiliant's Response shuffles cards back into the deck and
+places 6 progress on a location), the Setup cards' other sides, Boarding, the
+Corsair deck, Pillage and every enemy, location, treachery and shadow effect,
+and saves. The source test pins the snapshot, every card's quantity and
+section, the other sides, the scan corrections and all 58 faces.
+
+The epic suite (`tests/hunt-dreadnaught-epic.test.ts`, 7 tests) covers setup
+for two to four groups (each group's fleet and mode, the global values) and
+the refused group sizes; the progress on every group's 1B and each group's
+advance at the end of its own quest phase; the Dreadnaught's shared damage on
+every copy, a copy arriving later, the per-group damage cap, each copy's flip
+and the win for every group; the Quest Action, Golden Wing, Eithiliant,
+Belfalas Shipyard and 2B's Action in another group; a group out of the hunt
+and the loss when every group is out; saves, the panel, seeded epic games and
+Try again.
 
 The dedicated matrix (`tests/hunt-dreadnaught-simulation.test.ts`, in six CI
 partitions: each mode's complete games and its late-game matrices) passes 57
@@ -258,7 +321,7 @@ round 5; the 12 started at Destroy the Dreadnaught lose, the longest in
 round 5; and the 12 started in the last fight, with the Damaged Dreadnaught
 on 3 hit points, are all won in round 1.
 
-The browser suite (`scripts/browser-hunt-dreadnaught.mjs`) passes 44
+The browser suite (`scripts/browser-hunt-dreadnaught.mjs`) passes 54
 checkpoints at 1280, 390 and 320 pixels: 8 native setups at 1280 (Standard
 Mode with one to four players, Hard Mode with one and three, Easy Mode with
 one and two) started through the actual fleet, Setup card and mulligan
@@ -266,8 +329,12 @@ dialogs, with every card of the recipe accounted for, the saved state
 restored and the panel checked; the fleet and difficulty dialogs; both quest
 cards, front and back; Boarding; the Elite Dreadnaught; Belfalas Shipyard
 flipping Golden Wing; Corsair Skirmisher's capture; the Damaged Dreadnaught
-with the unique Corsairs; and the players' win. It also checks all 58
-original faces by size, SHA-256 and decoding.
+with the unique Corsairs; and the players' win; in the Epic Multiplayer
+Mode, three groups of two started from the lobby's switch and group count
+(the global values counting all 6 players), the Dreadnaught's shared damage
+on both groups' copies, Golden Wing's choice of an enemy in any group, and a
+group out of the hunt. It also checks all 58 original faces by size,
+SHA-256 and decoding.
 
 The additive account-choice SQL migration is included; it has not been
 applied to a hosted database.

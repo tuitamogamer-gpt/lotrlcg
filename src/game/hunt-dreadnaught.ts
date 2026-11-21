@@ -19,6 +19,7 @@ import {
 import {
   enemyAddedToStaging,
   enterEnemyEngaged,
+  progressLocation,
   questDefeated,
   readyCharacter,
   win,
@@ -74,6 +75,15 @@ import {
   who,
   zones,
 } from "./hunt-dreadnaught-lib";
+import {
+  hdEpic,
+  hdGroupName,
+  hdGroups,
+  hdMirrorDread,
+  hdQueueFor,
+  hdSharedDreadDamage,
+  hdStageOneProgress,
+} from "./hunt-dreadnaught-epic";
 import {
   HD_CARD_SHARED,
   hdAttackFinished,
@@ -586,42 +596,102 @@ function hdEffect(s: GameState, e: Effect): boolean {
       );
       return true;
     }
+    // Eithiliant's progress (an encounter card's effect, so immunity to
+    // player card effects does not stop it).
+    case "hdLocationProgress": {
+      const u = get(s, e.target);
+      if (u && card(u.code).type_code === "location")
+        progressLocation(s, u, e.value ?? 0);
+      return true;
+    }
     case "hdDiscardToDeck":
       if (takeFrom(s.discard, e.code!)) s.deck.push(e.code!);
       return true;
     case "hdPlaceProgress": {
-      const locations = [
-        ...s.staging.filter((u) => card(u.code).type_code === "location"),
-        ...(s.activeLocation ? [s.activeLocation] : []),
-      ];
+      // A location in any group (epic multiplayer mode).
+      const locations = hdGroups(s).flatMap((t) =>
+        [
+          ...t.staging.filter((u) => card(u.code).type_code === "location"),
+          ...(t.activeLocation ? [t.activeLocation] : []),
+        ].map((u) => ({ t, u })),
+      );
       if (!locations.length) return true;
       choose(
         s,
-        `${e.text} · Place ${e.value} progress on a location${seatLabel(s, p)}`,
-        locations.map((u) => ({
-          id: u.id,
+        `${e.text} · Place ${e.value} progress on a location${hdEpic(s) ? " in any group" : ""}${seatLabel(s, p)}`,
+        locations.map(({ t, u }) => ({
+          id: t === s ? u.id : `${t.epicTeam}:${u.id}`,
           code: u.code,
-          label: `Place ${e.value} progress on ${name(u)}`,
+          label: `Place ${e.value} progress on ${name(u)}${t === s ? "" : ` (${hdGroupName(t)})`}`,
           effects: [
-            fx("placeLocationProgress", { target: u.id, value: e.value }),
+            t === s
+              ? fx("hdLocationProgress", { target: u.id, value: e.value })
+              : fx("hdGroupEffect", {
+                  text: "progress",
+                  target: u.id,
+                  value: t.epicTeam,
+                  count: e.value,
+                  source: e.text,
+                }),
           ],
         })),
       );
       return true;
     }
     case "hdWingFlip": {
-      const targets = enemiesInPlay(s);
+      // An enemy in any group (epic multiplayer mode).
+      const targets = hdGroups(s).flatMap((t) =>
+        enemiesInPlay(t).map((u) => ({ t, u })),
+      );
       if (!targets.length) return true;
       choose(
         s,
-        `Golden Wing · Deal 6 damage to an enemy${seatLabel(s, p)}`,
-        targets.map((u) => ({
-          id: u.id,
+        `Golden Wing · Deal 6 damage to an enemy${hdEpic(s) ? " in any group" : ""}${seatLabel(s, p)}`,
+        targets.map(({ t, u }) => ({
+          id: t === s ? u.id : `${t.epicTeam}:${u.id}`,
           code: u.code,
-          label: `Deal 6 damage to ${name(u)}`,
-          effects: [fx("damage", { target: u.id, value: 6, player: p })],
+          label: `Deal 6 damage to ${name(u)}${t === s ? "" : ` (${hdGroupName(t)})`}`,
+          effects: [
+            t === s
+              ? fx("damage", { target: u.id, value: 6, player: p })
+              : fx("hdGroupEffect", {
+                  text: "damage",
+                  target: u.id,
+                  value: t.epicTeam,
+                  count: 6,
+                  source: "Golden Wing",
+                }),
+          ],
         })),
       );
+      return true;
+    }
+    // Epic multiplayer mode: an effect on another group's card, which that
+    // group resolves when it next plays.
+    case "hdGroupEffect": {
+      const team = hdGroups(s).find((t) => t.epicTeam === e.value);
+      if (!team || team === s) return true;
+      const target = get(team, e.target);
+      if (!target) return true;
+      hdQueueFor(s, team, [
+        e.text === "progress"
+          ? fx("hdLocationProgress", { target: target.id, value: e.count })
+          : e.text === "repair"
+            ? fx("hdFlip", { target: target.id })
+            : fx("damage", { target: target.id, value: e.count }),
+      ]);
+      const what =
+        e.text === "progress"
+          ? `${e.count} progress on ${name(target)}`
+          : e.text === "repair"
+            ? `${name(target)} is repaired, readied and flipped`
+            : `${e.count} damage to ${name(target)}`;
+      log(
+        s,
+        `${e.source}: ${what} in ${hdGroupName(team)}, when that group next plays.`,
+        "good",
+      );
+      log(team, `${e.source} (${hdGroupName(s)}): ${what}.`, "good");
       return true;
     }
     case "hdPrideFlip": {
@@ -792,29 +862,84 @@ function hdEffect(s: GameState, e: Effect): boolean {
     }
     case "hdDreadnaughtArrives": {
       if (!takeFrom(q.setAside, HD.dreadnaught)) return true;
+      // Epic multiplayer mode: the damage already placed on the other
+      // groups' copies shows on this one.
+      const shared = hdEpic(s) ? hdSharedDreadDamage(s) : 0;
       const u = make(s, HD.dreadnaught);
+      u.damage = shared;
       s.staging.push(u);
       enemyAddedToStaging(s, u);
       log(
         s,
-        `The Dreadnaught is added to the staging area, Elite side faceup (${hdDreadnaughtHealth(s)} hit points).`,
+        `The Dreadnaught is added to the staging area, Elite side faceup (${hdDreadnaughtHealth(s)} hit points${shared ? `; ${shared} damage from the other groups` : ""}).`,
         "danger",
       );
       return true;
     }
     // 2B's Action: a set-aside Gondorian Warship joins the encounter deck.
-    case "hdWarshipAction":
+    case "hdWarshipAction": {
       if (!at(s, HD.destroy) || s.progress < hdRoundCap(s)) return true;
-      if (!takeFrom(q.setAside, HD.warship)) return true;
+      // Epic multiplayer mode: choose any group (with a set-aside Warship).
+      const groups = hdGroups(s).filter((t) =>
+        t.huntDreadnaught?.setAside.includes(HD.warship),
+      );
+      if (!groups.length) return true;
+      if (!hdEpic(s)) {
+        takeFrom(q.setAside, HD.warship);
+        s.progress -= hdRoundCap(s);
+        s.encounterDeck.push(HD.warship);
+        s.encounterDeck = shuffle(s, s.encounterDeck);
+        log(
+          s,
+          `Destroy the Dreadnaught: ${hdRoundCap(s)} progress are removed and a set-aside Gondorian Warship is shuffled into the encounter deck.`,
+          "good",
+        );
+        return true;
+      }
       s.progress -= hdRoundCap(s);
-      s.encounterDeck.push(HD.warship);
-      s.encounterDeck = shuffle(s, s.encounterDeck);
       log(
         s,
-        `Destroy the Dreadnaught: ${hdRoundCap(s)} progress are removed and a set-aside Gondorian Warship is shuffled into the encounter deck.`,
+        `Destroy the Dreadnaught: ${hdRoundCap(s)} progress are removed.`,
         "good",
       );
+      if (groups.length === 1) {
+        prepend(
+          s,
+          fx("hdWarshipShuffle", { value: groups[0].epicTeam, player: p }),
+        );
+        return true;
+      }
+      choose(
+        s,
+        `Destroy the Dreadnaught · Choose a group to shuffle a set-aside Gondorian Warship into its encounter deck${seatLabel(s, p)}`,
+        groups.map((t) => ({
+          id: `group-${t.epicTeam}`,
+          label: `${hdGroupName(t)}${t === s ? " (this group)" : ""}`,
+          effects: [fx("hdWarshipShuffle", { value: t.epicTeam, player: p })],
+        })),
+        card(HD.destroy).back_text,
+      );
       return true;
+    }
+    case "hdWarshipShuffle": {
+      const team = hdGroups(s).find((t) => t.epicTeam === e.value) ?? s;
+      const into = team.huntDreadnaught;
+      if (!into || !takeFrom(into.setAside, HD.warship)) return true;
+      team.encounterDeck.push(HD.warship);
+      team.encounterDeck = shuffle(team, team.encounterDeck);
+      log(
+        s,
+        `Destroy the Dreadnaught: a set-aside Gondorian Warship is shuffled into ${team === s ? "the" : `${hdGroupName(team)}'s`} encounter deck.`,
+        "good",
+      );
+      if (team !== s)
+        log(
+          team,
+          `Destroy the Dreadnaught (${hdGroupName(s)}): a set-aside Gondorian Warship is shuffled into the encounter deck.`,
+          "good",
+        );
+      return true;
+    }
     // 2B's Response: raise your threat by 4 to cancel the Dreadnaught's attack.
     case "hdCancelAttack": {
       raiseFor(s, p, 4);
@@ -846,20 +971,32 @@ function hdEffect(s: GameState, e: Effect): boolean {
     }
     // The Setup card's Quest Action (Easy and Standard Mode).
     case "hdQuestAction": {
-      const targets = globalEngaged(s).filter(
-        (u) => !card(u.code).is_unique && !isDread(u),
+      // A non-unique enemy engaged with a player in any group (epic
+      // multiplayer mode).
+      const targets = hdGroups(s).flatMap((t) =>
+        globalEngaged(t)
+          .filter((u) => !card(u.code).is_unique && !isDread(u))
+          .map((u) => ({ t, u })),
       );
       if (!targets.length || q.questActionUsed) return true;
       choose(
         s,
-        `${card(HD_MODES[q.mode!]).name} · Quest Action: deal 10 damage to a non-unique engaged enemy${seatLabel(s, p)}`,
-        targets.map((u) => ({
-          id: u.id,
+        `${card(HD_MODES[q.mode!]).name} · Quest Action: deal 10 damage to a non-unique engaged enemy${hdEpic(s) ? " in any group" : ""}${seatLabel(s, p)}`,
+        targets.map(({ t, u }) => ({
+          id: t === s ? u.id : `${t.epicTeam}:${u.id}`,
           code: u.code,
-          label: `Deal 10 damage to ${name(u)}`,
+          label: `Deal 10 damage to ${name(u)}${t === s ? "" : ` (${hdGroupName(t)})`}`,
           effects: [
             fx("hdQuestActionUse", { player: p }),
-            fx("damage", { target: u.id, value: 10, player: p }),
+            t === s
+              ? fx("damage", { target: u.id, value: 10, player: p })
+              : fx("hdGroupEffect", {
+                  text: "damage",
+                  target: u.id,
+                  value: t.epicTeam,
+                  count: 10,
+                  source: card(HD_MODES[q.mode!]).name,
+                }),
             ...(q.mode === "standard" ? [fx("reveal", { player: first })] : []),
           ],
         })),
@@ -1047,7 +1184,11 @@ function abilityProblem(
         return "The Quest Action was already used this game.";
       if (!["quest", "staging"].includes(s.phase))
         return "This is a Quest Action.";
-      if (!globalEngaged(s).some((x) => !card(x.code).is_unique && !isDread(x)))
+      if (
+        !hdGroups(s).some((t) =>
+          globalEngaged(t).some((x) => !card(x.code).is_unique && !isDread(x)),
+        )
+      )
         return "There is no non-unique enemy engaged with a player.";
       return null;
     }
@@ -1063,7 +1204,9 @@ function abilityProblem(
       return "Destroy the Dreadnaught is not the current quest.";
     if (s.progress < hdRoundCap(s))
       return `Remove ${hdRoundCap(s)} progress from the stage.`;
-    if (!q.setAside.includes(HD.warship))
+    if (
+      !hdGroups(s).some((t) => t.huntDreadnaught?.setAside.includes(HD.warship))
+    )
       return "There is no set-aside Gondorian Warship.";
     return null;
   }
@@ -1233,11 +1376,13 @@ export const HUNT_DREADNAUGHT_HOOKS: Batch4ScenarioHooks = {
   startingHandSize: huntDreadnaughtStartingHand,
   // The players advance only at the end of the quest phase (1B); 2B has no quest points.
   advance: (s) => !!s.huntDreadnaught,
+  // Epic multiplayer mode: the progress on every group's stage 1B counts,
+  // and each group advances at the end of its own quest phase.
   endQuest: (s) => {
     if (
       at(s, HD.search) &&
       s.status === "playing" &&
-      s.progress >= hdQuestPoints(s)
+      hdStageOneProgress(s) >= hdQuestPoints(s)
     )
       prepend(s, fx("hdAdvance", { player: firstPlayer(s) }));
   },
@@ -1259,6 +1404,8 @@ export const HUNT_DREADNAUGHT_HOOKS: Batch4ScenarioHooks = {
       round: s.round,
       amount: roundAmount(s, q.questProgress) + amount,
     };
+    if (hdEpic(s) && q.currentQuest === HD.search)
+      q.placed = (q.placed ?? 0) + amount;
   },
   // Massive: never leaves the staging area, considered engaged with each player.
   consideredEngaged: (s, u, player) =>
@@ -1322,11 +1469,15 @@ export const HUNT_DREADNAUGHT_HOOKS: Batch4ScenarioHooks = {
   damageDealt: (s, u, amount, context) => {
     const q = s.huntDreadnaught;
     if (!q || amount <= 0) return;
-    if (isDread(u))
+    if (isDread(u)) {
       q.dreadDamage = {
         round: s.round,
         amount: roundAmount(s, q.dreadDamage) + amount,
       };
+      // Epic multiplayer mode: the global hit points are shared, so every
+      // group's copy shows the damage.
+      if (hdEpic(s)) hdMirrorDread(s, u.damage);
+    }
     // Slave Ship: as much damage to a non-Ship character of the defending player.
     const c = s.combat;
     if (!c || !context.combatDamage || context.enemyId !== c.enemyId) return;
@@ -1673,6 +1824,7 @@ export const HUNT_DREADNAUGHT_HOOKS: Batch4ScenarioHooks = {
       "hdWin",
       "hdMode",
       "hdChooseMode",
+      "hdGroupEffect",
       ...HD_CARD_SHARED,
     ].includes(e.kind),
 };

@@ -91,8 +91,9 @@ import { nightmareSetup } from "./nightmare-core";
 import {
   ADG_TEAM_NAMES,
   EPIC_SCENARIOS,
+  HD_GROUP_NAMES,
   epicKindOf,
-  epicTeamCount,
+  epicTeamRange,
 } from "./epic";
 import { ADG } from "./attack-dol-guldur-support";
 import type {
@@ -788,10 +789,11 @@ function createEpicGame(
       !options.nightmare &&
       !options.campaign &&
       options.epicTeam === undefined &&
-      teams.length === epicTeamCount(kind) &&
+      teams.length >= epicTeamRange(kind)[0] &&
+      teams.length <= epicTeamRange(kind)[1] &&
       teams.every((seats) => seats.length >= 1 && seats.length <= 4) &&
       (kind !== "mountain-of-fire" || teams[1].length <= teams[0].length),
-    "Epic multiplayer mode needs three teams of one to four players at The Siege of Annúminas or at Attack on Dol Guldur, or two teams of one to four players at The Black Gate Opens and Mount Doom (no more at Mount Doom than at The Black Gate Opens).",
+    "Epic multiplayer mode needs three teams of one to four players at The Siege of Annúminas or at Attack on Dol Guldur, two to four groups of one to four players at The Hunt for the Dreadnaught, or two teams of one to four players at The Black Gate Opens and Mount Doom (no more at Mount Doom than at The Black Gate Opens).",
   );
   const players = (seats: SeatConfig[]) =>
     `${seats.length} ${seats.length === 1 ? "player" : "players"}`;
@@ -830,6 +832,18 @@ function createEpicGame(
         "chapter",
       );
     });
+  // The Hunt for the Dreadnaught: the global values count the players of
+  // every group (8 quest points on 1B and 15 hit points on the Dreadnaught
+  // for each of them); each group chooses its own mode.
+  if (kind === "dreadnaught")
+    games.forEach((game, team) => {
+      game.huntDreadnaught!.globalPlayers = total;
+      log(
+        game,
+        `Epic multiplayer mode: ${HD_GROUP_NAMES[team]} hunts the Dreadnaught with ${teams.length - 1} other ${teams.length === 2 ? "group" : "groups"}; the global values count all ${total} players (Searching the High Seas ${8 * total} quest points, the Dreadnaught ${15 * total} hit points).`,
+        "chapter",
+      );
+    });
   const s = games[0];
   s.epic = {
     kind: kind!,
@@ -845,7 +859,9 @@ function createEpicGame(
       ? `Epic multiplayer mode: three teams (${teams.map((seats, i) => `stage 1${"ACE"[i]}: ${players(seats)}`).join(", ")}) play The Siege of Annúminas at three stages. Within each round the teams take turns: every team resolves the beginning of the round, then plays the round, then resolves the end of the round in stage order.`
       : kind === "dol-guldur"
         ? `Epic multiplayer mode: three teams (${teams.map((seats, i) => `${ADG_TEAM_NAMES[i]}: ${players(seats)}`).join(", ")}) attack Dol Guldur, each with its own staging area, quest deck and encounter deck. Within each round the teams take turns, and the end of the round resolves in team order.`
-        : `Epic multiplayer mode: two teams (The Black Gate Opens: ${players(teams[0])}; Mount Doom: ${players(teams[1])}) play The Black Gate Opens and Mount Doom at once. Within each round the teams take turns: The Black Gate Opens' team plays the round, then Mount Doom's, and the end of the round resolves in the same order.`,
+        : kind === "dreadnaught"
+          ? `Epic multiplayer mode: ${teams.length} groups (${teams.map((seats, i) => `${HD_GROUP_NAMES[i]}: ${players(seats)}`).join(", ")}) hunt the Dreadnaught, each with its own play area, fleet and mode. Within each round the groups take turns; the progress on Searching the High Seas and the damage on the Dreadnaught are shared.`
+          : `Epic multiplayer mode: two teams (The Black Gate Opens: ${players(teams[0])}; Mount Doom: ${players(teams[1])}) play The Black Gate Opens and Mount Doom at once. Within each round the teams take turns: The Black Gate Opens' team plays the round, then Mount Doom's, and the end of the round resolves in the same order.`,
     "chapter",
   );
   return s;

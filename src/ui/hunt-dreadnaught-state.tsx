@@ -10,6 +10,7 @@ import { seatName } from "../game/table";
 import type { InspectedCard } from "./quest-inspection";
 import "./shadow-east.css";
 import "./fortress-nurn.css";
+import "./annuminas-epic.css";
 type Props = {
   s: GameState;
   inspect: (c: InspectedCard) => void;
@@ -38,6 +39,7 @@ export function HuntDreadnaughtState({ s, inspect }: Props) {
     </button>
   );
   const owner = (p: number) => (s.table ? seatName(s, p) : "You");
+  const epic = q.epic;
   return (
     <section
       className="shadow-east-state fortress-nurn-state"
@@ -47,7 +49,9 @@ export function HuntDreadnaughtState({ s, inspect }: Props) {
       <div className="shadow-east-summary">
         <strong data-stage={q.stage} data-mode={q.mode ?? ""}>
           {q.stage === 1
-            ? `1B Searching the High Seas: ${q.questPoints} quest points (8 per player); the players advance only at the end of the quest phase.`
+            ? epic
+              ? `1B Searching the High Seas: ${q.questPoints} global quest points (8 for each player of every group), ${epic.progress} placed by the groups; each group advances at the end of its own quest phase.`
+              : `1B Searching the High Seas: ${q.questPoints} quest points (8 per player); the players advance only at the end of the quest phase.`
             : "2B Destroy the Dreadnaught: destroy the Dreadnaught to win."}{" "}
           No more than {q.progressCap} progress each round (
           {q.progressThisRound} placed this round).
@@ -80,6 +84,9 @@ export function HuntDreadnaughtState({ s, inspect }: Props) {
           {q.dreadnaught === "elite" || q.dreadnaught === "damaged"
             ? ` · ${q.dreadnaughtDamage} of ${q.dreadnaughtHealth} damage (${q.dreadnaughtDamageThisRound} of ${q.progressCap} this round). Massive: considered engaged with each player.`
             : "."}
+          {epic
+            ? ` Its ${epic.health} hit points are shared by every group: ${epic.damage} damage on any copy so far.`
+            : ""}
         </span>
         <span
           data-corsair-deck={q.corsairDeck}
@@ -96,6 +103,36 @@ export function HuntDreadnaughtState({ s, inspect }: Props) {
           {link(HD.warship, "Gondorian Warship")}
           {q.warshipsAside === 1 ? "" : "s"}.
         </span>
+        {epic && (
+          <ul
+            className="epic-teams"
+            aria-label="Epic multiplayer groups"
+            data-epic-progress={epic.progress}
+            data-epic-damage={epic.damage}
+          >
+            {epic.groups.map((group) => (
+              <li
+                key={group.group}
+                data-epic-group={group.group}
+                data-epic-stage={group.stage}
+                aria-current={group.active ? "true" : undefined}
+              >
+                <strong>
+                  {group.name}
+                  {group.active ? " · this group" : ""}
+                </strong>{" "}
+                · stage {group.stage}
+                {group.mode ? ` · ${MODE_NAME[group.mode]}` : ""} ·{" "}
+                {group.players} {group.players === 1 ? "player" : "players"} ·{" "}
+                {group.placed} progress on 1B
+                {group.dreadnaught ? " · the Dreadnaught" : ""}
+                {group.status !== "playing"
+                  ? ` · ${group.status === "lost" ? "out of the hunt" : group.status}`
+                  : ""}
+              </li>
+            ))}
+          </ul>
+        )}
       </div>
     </section>
   );

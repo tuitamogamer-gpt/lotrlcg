@@ -82,7 +82,7 @@ import { wrathRuinSavedExtraUnits } from "./wrath-ruin-state";
 import { validateUlfast } from "./ulfast-support";
 import { validateUlfastPlayers } from "./ulfast-player-support";
 import { isSagaCampaign, validateSagaCampaign } from "./saga-campaign";
-import { EPIC_SCENARIOS, epicKindOf, epicTeamCount } from "./epic";
+import { EPIC_SCENARIOS, epicKindOf, epicTeamRange } from "./epic";
 import { ME } from "./mof-epic-support";
 import { ADG } from "./attack-dol-guldur-support";
 const MOF_EYE_DOOM: string = ME.eyeDoom;
@@ -288,7 +288,11 @@ function validEpic(s: GameState): boolean {
   const e = s.epic!;
   if (!e || !(e.kind in EPIC_SCENARIOS)) return false;
   const scenarios = EPIC_SCENARIOS[e.kind];
-  const teams = [...Array(epicTeamCount(e.kind)).keys()];
+  // The Hunt for the Dreadnaught: two to four groups.
+  const [fewest, most] = epicTeamRange(e.kind);
+  const count = Array.isArray(e.teams) ? e.teams.length : 0;
+  if (count < fewest || count > most) return false;
+  const teams = [...Array(count).keys()];
   const subset = (v: unknown) =>
     Array.isArray(v) &&
     v.every((x) => teams.includes(x)) &&
@@ -298,6 +302,7 @@ function validEpic(s: GameState): boolean {
   const annuminas = e.kind === "annuminas";
   const mountain = e.kind === "mountain-of-fire";
   const dolGuldur = e.kind === "dol-guldur";
+  const dreadnaught = e.kind === "dreadnaught";
   if (
     !teams.includes(e.active) ||
     e.active !== s.epicTeam ||
@@ -310,7 +315,7 @@ function validEpic(s: GameState): boolean {
     e.held.some((x) => e.pass.includes(x)) ||
     !Number.isSafeInteger(e.cityStrength) ||
     e.cityStrength < 0 ||
-    (mountain && e.cityStrength !== 0) ||
+    ((mountain || dreadnaught) && e.cityStrength !== 0) ||
     !round(e.lieutenantRound) ||
     (!annuminas && e.lieutenantRound !== undefined) ||
     !round(e.eyeRound) ||
@@ -328,6 +333,17 @@ function validEpic(s: GameState): boolean {
         (i === 2 ? 1 : 0),
     ) ||
       games.some((t) => t?.attackDolGuldur?.cityStrength !== e.cityStrength))
+  )
+    return false;
+  // The Hunt for the Dreadnaught: every group's global values count the
+  // players of every group.
+  if (
+    dreadnaught &&
+    games.some(
+      (t) =>
+        t?.huntDreadnaught?.globalPlayers !==
+        games.reduce((n, g) => n + (g?.table?.seats.length ?? 0), 0),
+    )
   )
     return false;
   // The Mountain of Fire: The Eye of Sauron is in one staging area.

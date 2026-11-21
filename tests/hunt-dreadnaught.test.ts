@@ -494,6 +494,39 @@ test("Belfalas Shipyard's Response: the players spend 5 resources as a group to 
   );
 });
 
+test("Eithiliant's Upgraded side: after it flips, its controller shuffles up to 6 cards from the discard pile into the deck, then 6 progress is placed on a location (an encounter card's effect)", () => {
+  let s = base(1, "standard", [HD.eithiliant]);
+  const ship = shipOf(s, 0);
+  ship.damage = 3;
+  s.discard.push(s.deck.shift()!, s.deck.shift()!);
+  const isle = stage(s, HD.isle);
+  const shipyard = activate(s, HD.shipyard);
+  H.explored!(s, shipyard, true);
+  flush(s);
+  s = choose(s, ship.id);
+  while (/Spend a resource/.test(s.choice?.title ?? ""))
+    s = choose(s, s.choice!.options[0].id);
+  assert.equal(shipOf(s, 0).code, hdBack(HD.eithiliant));
+  assert.match(s.choice!.title, /^Eithiliant · Shuffle up to 6 more cards/);
+  const deck = s.deck.length;
+  s = choose(s, s.choice!.options[0].id);
+  assert.equal(s.deck.length, deck + 1, "one card shuffled back");
+  assert.match(s.choice!.title, /^Eithiliant · Shuffle up to 5 more cards/);
+  s = choose(s, "done");
+  assert.match(
+    s.choice!.title,
+    /^Eithiliant · Place 6 progress on a location$/,
+  );
+  s = choose(s, isle.id);
+  assert.ok(
+    !s.staging.some((u) => u.id === isle.id),
+    "6 progress explores Isle of Fortune (5 quest points)",
+  );
+  assert.ok(
+    logs(s).some((l) => /Isle of Fortune/.test(l) && /explored/i.test(l)),
+  );
+});
+
 test("The Setup cards' other sides: Easy Mode draws 1 additional card in each resource phase; the Quest Action deals 10 damage to a non-unique engaged enemy once per game (Standard Mode then reveals an encounter card); Hard Mode limits each threat reduction to 1 each round and raises the threat after a player card heals or readies a character", () => {
   const easy = base(1, "easy");
   const before = easy.hand.length;
