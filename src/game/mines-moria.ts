@@ -1,4 +1,5 @@
 import type { Effect, GameState, Unit } from "./types";
+import { competitiveGame } from "./epic";
 import type { Batch4ScenarioHooks } from "./batch4-scenario-contract";
 import { card, name } from "./cards";
 import { choose, draw, fx, get, log, make, prepend } from "./core";
@@ -34,11 +35,12 @@ import {
 import { fellowshipEventState } from "./fellowship-event-support";
 import {
   charactersOf,
-  engagedWith,
   enemiesInPlay,
+  engagedWith,
   isEnemy,
   isLocation,
   live,
+  opposing,
   phaseKey,
   players,
   removeProgress,
@@ -143,7 +145,7 @@ export function setupMinesMoria(s: GameState) {
   };
   log(
     s,
-    "The Mines of Moria: the players choose a stage 2 and a stage 3 quest card and 7 of the 14 encounter sets; the first player resolves each 'opposing team' effect.",
+    `The Mines of Moria: ${competitiveGame(s) ? "the other team chooses" : "the players choose"} a stage 2 and a stage 3 quest card and 7 of the 14 encounter sets; ${competitiveGame(s) ? "it also resolves" : "the first player resolves"} each 'opposing team' effect.`,
     "chapter",
   );
 }
@@ -227,7 +229,7 @@ function mmStageEffect(s: GameState, e: Effect): boolean {
       }
       choose(
         s,
-        `A Presence in the Dark · The opposing team puts 1 of the top 2 encounter cards on the bottom and the other back on top${seatLabel(s, first)}`,
+        `A Presence in the Dark · The opposing team puts 1 of the top 2 encounter cards on the bottom and the other back on top${opposing(s, first)}`,
         top.map((c, i) => ({
           id: `bottom:${i}`,
           code: c,
@@ -274,7 +276,7 @@ function mmStageEffect(s: GameState, e: Effect): boolean {
       }
       choose(
         s,
-        `The Long Dark of Moria · The opposing team adds a different 0 cost location to the staging area${seatLabel(s, first)}`,
+        `The Long Dark of Moria · The opposing team adds a different 0 cost location to the staging area${opposing(s, first)}`,
         options.map((c) => ({
           id: c,
           code: c,
@@ -309,7 +311,7 @@ function mmStageEffect(s: GameState, e: Effect): boolean {
       }
       choose(
         s,
-        `Narrow Paths · The opposing team chooses an attachment controlled by ${who(s, owner)} to guard under the stage${seatLabel(s, first)}`,
+        `Narrow Paths · The opposing team chooses an attachment controlled by ${who(s, owner)} to guard under the stage${opposing(s, first)}`,
         options.map(({ host, a }) => ({
           id: a.id,
           code: a.code,
@@ -348,7 +350,7 @@ function mmStageEffect(s: GameState, e: Effect): boolean {
       }
       choose(
         s,
-        `Drums in the Deep · The opposing team adds an enemy to the staging area${seatLabel(s, first)}`,
+        `Drums in the Deep · The opposing team adds an enemy to the staging area${opposing(s, first)}`,
         options.map((c) => ({
           id: c,
           code: c,
@@ -404,7 +406,7 @@ function mmStageEffect(s: GameState, e: Effect): boolean {
       }
       choose(
         s,
-        `${e.text} · The opposing team adds a ${trait} enemy ${e.text === "Goblin Warlord" ? "with cost 0" : `with cost ${max} or less`} to the staging area${seatLabel(s, first)}`,
+        `${e.text} · The opposing team adds a ${trait} enemy ${e.text === "Goblin Warlord" ? "with cost 0" : `with cost ${max} or less`} to the staging area${opposing(s, first)}`,
         options.map((c) => ({
           id: c,
           code: c,

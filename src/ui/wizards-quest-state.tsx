@@ -3,6 +3,7 @@ import { card } from "../game/cards";
 import { WQ, wizardsQuestPublicState } from "../game/wizards-quest-support";
 import type { InspectedCard } from "./quest-inspection";
 import { FellowshipBuild, buildText } from "./fellowship-build";
+import { CompetitiveTeams } from "./competitive-teams";
 import "./shadow-east.css";
 import "./fortress-nurn.css";
 type Props = {
@@ -107,6 +108,7 @@ export function WizardsQuestState({ s, inspect }: Props) {
             ) : null}
           </span>
         ) : null}
+        <CompetitiveTeams s={s} />
       </div>
     </section>
   );

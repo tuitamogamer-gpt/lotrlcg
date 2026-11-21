@@ -3,6 +3,7 @@ import { card } from "../game/cards";
 import { EK, escapeKhazadPublicState } from "../game/escape-khazad-support";
 import type { InspectedCard } from "./quest-inspection";
 import { FellowshipBuild, buildText } from "./fellowship-build";
+import { CompetitiveTeams } from "./competitive-teams";
 import "./shadow-east.css";
 import "./fortress-nurn.css";
 type Props = {
@@ -116,6 +117,7 @@ export function EscapeKhazadState({ s, inspect }: Props) {
             ) : null}
           </span>
         ) : null}
+        <CompetitiveTeams s={s} />
       </div>
     </section>
   );

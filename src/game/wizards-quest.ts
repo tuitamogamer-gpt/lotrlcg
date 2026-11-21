@@ -1,4 +1,5 @@
 import type { Effect, GameState } from "./types";
+import { competitiveGame } from "./epic";
 import type { Batch4ScenarioHooks } from "./batch4-scenario-contract";
 import { card, name } from "./cards";
 import { choose, fx, get, log, prepend, shuffle, stats } from "./core";
@@ -32,12 +33,13 @@ import { fellowshipEventState } from "./fellowship-event-support";
 import { wqCardEffect, wqEncounter, wqShadow } from "./wizards-quest-cards";
 import {
   charactersOf,
-  engagedWith,
   enemiesInPlay,
+  engagedWith,
   inPlay,
   isEnemy,
   isLocation,
   live,
+  opposing,
   phaseKey,
   removeProgress,
   searchable,
@@ -136,7 +138,7 @@ export function setupWizardsQuest(s: GameState) {
   };
   log(
     s,
-    "The Wizard's Quest: the players choose a stage 2 and a stage 3 quest card and 7 of the 14 encounter sets; the first player resolves each 'opposing team' effect.",
+    `The Wizard's Quest: ${competitiveGame(s) ? "the other team chooses" : "the players choose"} a stage 2 and a stage 3 quest card and 7 of the 14 encounter sets; ${competitiveGame(s) ? "it also resolves" : "the first player resolves"} each 'opposing team' effect.`,
     "chapter",
   );
 }
@@ -183,7 +185,7 @@ function wqStageEffect(s: GameState, e: Effect): boolean {
       }
       choose(
         s,
-        `A Fork in the Road · The opposing team adds a location with cost 2 or less to the staging area${seatLabel(s, first)}`,
+        `A Fork in the Road · The opposing team adds a location with cost 2 or less to the staging area${opposing(s, first)}`,
         options.map((c) => ({
           id: c,
           code: c,
@@ -213,7 +215,7 @@ function wqStageEffect(s: GameState, e: Effect): boolean {
       if (!allies.length) return true;
       choose(
         s,
-        `Carried Away · The opposing team chooses an ally of ${who(s, p)} to guard under the stage${seatLabel(s, first)}`,
+        `Carried Away · The opposing team chooses an ally of ${who(s, p)} to guard under the stage${opposing(s, first)}`,
         allies.map((u) => ({
           id: u.id,
           code: u.code,

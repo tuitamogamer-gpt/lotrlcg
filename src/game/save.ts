@@ -82,7 +82,13 @@ import { wrathRuinSavedExtraUnits } from "./wrath-ruin-state";
 import { validateUlfast } from "./ulfast-support";
 import { validateUlfastPlayers } from "./ulfast-player-support";
 import { isSagaCampaign, validateSagaCampaign } from "./saga-campaign";
-import { EPIC_SCENARIOS, epicKindOf, epicTeamRange } from "./epic";
+import {
+  EPIC_SCENARIOS,
+  epicKindOf,
+  epicTeamRange,
+  epicTeamScenario,
+} from "./epic";
+import { FELLOWSHIP_EVENT_SCENARIOS } from "./fellowship-event-support";
 import { ME } from "./mof-epic-support";
 import { ADG } from "./attack-dol-guldur-support";
 const MOF_EYE_DOOM: string = ME.eyeDoom;
@@ -287,7 +293,13 @@ let validatingEpicTeam = false;
 function validEpic(s: GameState): boolean {
   const e = s.epic!;
   if (!e || !(e.kind in EPIC_SCENARIOS)) return false;
-  const scenarios = EPIC_SCENARIOS[e.kind];
+  // The competitive mode: both teams play the chosen Fellowship event scenario.
+  const competitive = e.kind === "competitive";
+  if (competitive && !FELLOWSHIP_EVENT_SCENARIOS.includes(s.scenarioId))
+    return false;
+  const scenarios = (Array.isArray(e.teams) ? e.teams : []).map((_, i) =>
+    epicTeamScenario(e.kind, i, s.scenarioId),
+  );
   // The Hunt for the Dreadnaught: two to four groups.
   const [fewest, most] = epicTeamRange(e.kind);
   const count = Array.isArray(e.teams) ? e.teams.length : 0;
@@ -315,7 +327,17 @@ function validEpic(s: GameState): boolean {
     e.held.some((x) => e.pass.includes(x)) ||
     !Number.isSafeInteger(e.cityStrength) ||
     e.cityStrength < 0 ||
-    ((mountain || dreadnaught) && e.cityStrength !== 0) ||
+    ((mountain || dreadnaught || competitive) && e.cityStrength !== 0) ||
+    (e.result !== undefined &&
+      !(
+        competitive &&
+        typeof e.result === "object" &&
+        (e.result.winner === null ||
+          e.result.winner === 0 ||
+          e.result.winner === 1) &&
+        typeof e.result.text === "string" &&
+        s.status !== "playing"
+      )) ||
     !round(e.lieutenantRound) ||
     (!annuminas && e.lieutenantRound !== undefined) ||
     !round(e.eyeRound) ||
@@ -344,6 +366,17 @@ function validEpic(s: GameState): boolean {
         t?.huntDreadnaught?.globalPlayers !==
         games.reduce((n, g) => n + (g?.table?.seats.length ?? 0), 0),
     )
+  )
+    return false;
+  // The competitive mode: 1v1 or 2v2, and a decided result ends both games.
+  if (
+    competitive &&
+    (games.some(
+      (t) =>
+        (t?.table?.seats.length ?? 1) !== (s.table?.seats.length ?? 1) ||
+        (t?.table?.seats.length ?? 1) > 2,
+    ) ||
+      (e.result !== undefined && games.some((t) => t?.status === "playing")))
   )
     return false;
   // The Mountain of Fire: The Eye of Sauron is in one staging area.
@@ -393,9 +426,12 @@ export function validateSave(
         !(
           Number.isInteger(s.epicTeam) &&
           s.epicTeam >= 0 &&
-          !!epicKindOf(s.scenarioId) &&
-          EPIC_SCENARIOS[epicKindOf(s.scenarioId)!][s.epicTeam] ===
-            s.scenarioId &&
+          // The competitive mode's two teams at a Fellowship event scenario.
+          ((FELLOWSHIP_EVENT_SCENARIOS.includes(s.scenarioId) &&
+            s.epicTeam <= 1) ||
+            (!!epicKindOf(s.scenarioId) &&
+              EPIC_SCENARIOS[epicKindOf(s.scenarioId)!][s.epicTeam] ===
+                s.scenarioId)) &&
           !!s.table
         )) ||
         (validatingEpicTeam

@@ -3,6 +3,7 @@ import { card } from "../game/cards";
 import { MM, minesMoriaPublicState } from "../game/mines-moria-support";
 import type { InspectedCard } from "./quest-inspection";
 import { FellowshipBuild, buildText } from "./fellowship-build";
+import { CompetitiveTeams } from "./competitive-teams";
 import "./shadow-east.css";
 import "./fortress-nurn.css";
 type Props = {
@@ -103,6 +104,7 @@ export function MinesMoriaState({ s, inspect }: Props) {
             ) : null}
           </span>
         ) : null}
+        <CompetitiveTeams s={s} />
       </div>
     </section>
   );

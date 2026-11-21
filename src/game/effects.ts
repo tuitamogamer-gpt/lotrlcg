@@ -5,6 +5,7 @@ import {
 } from "./dark-mirkwood-campaign";
 import * as DreamCards from "./dreamchaser-campaign-cards";
 import { epicBarrier, epicSettle } from "./epic";
+import { competitiveBarrier, competitiveSettle } from "./competitive";
 import { dreamchaserCampaignEffect } from "./dreamchaser-campaign";
 import * as EredCards from "./ered-campaign-cards";
 import {
@@ -2010,6 +2011,8 @@ function handleEffect(s: GameState, e: Effect) {
       commitCharacters(s);
       break;
     case "startQuest":
+      // The competitive mode: the quest and travel phase group is the next team turn.
+      if (competitiveBarrier(s, e)) break;
       if (Angmar.angmarSkipQuest(s) || batch4Scenario(s).skipQuestPhase?.(s)) {
         log(s, "Skip the quest phase.", "good");
         prepend(s, fx("startTravel", { player: firstPlayer(s) }));
@@ -2054,6 +2057,8 @@ function handleEffect(s: GameState, e: Effect) {
       EredCards.eredCampaignTravelBegin(s);
       break;
     case "startEncounter":
+      // The competitive mode: the encounter, combat and refresh phase group.
+      if (competitiveBarrier(s, e)) break;
       if (batch4Scenario(s).skipPhase?.(s, "encounter")) {
         log(s, "Skip the encounter phase.", "good");
         prepend(s, fx("startCombat", { text: "skipped-encounter" }));
@@ -2341,8 +2346,9 @@ function handleEffect(s: GameState, e: Effect) {
       break;
     case "nextRound":
       // Epic multiplayer mode: each team waits here until the last team has
-      // ended the round.
-      if (epicBarrier(s, "nextRound")) break;
+      // ended the round (the competitive mode's resource and planning phase
+      // group is a team turn too).
+      if (competitiveBarrier(s, e) || epicBarrier(s, "nextRound")) break;
       nextRound(s);
       break;
     case "epicRoundBegun":
@@ -3525,7 +3531,7 @@ export function flush(s: GameState) {
     )
       handle(s, effect);
     if (!s.flow?.pending) check(s);
-    epicSettle(s);
+    if (!competitiveSettle(s)) epicSettle(s);
     // Another team's turn (epic multiplayer mode) is not this effect's
     // change, and each team's turn has its own effect budget.
     if (before && s.epic?.active === team)
@@ -3535,7 +3541,7 @@ export function flush(s: GameState) {
   // A game ended outside an effect (an action's rule check) ends every
   // team's; a Dreadnaught group that is out hands the turn to the next group,
   // whose effects go on.
-  if (epicSettle(s) && s.queue.length) {
+  if ((competitiveSettle(s) || epicSettle(s)) && s.queue.length) {
     flush(s);
     return;
   }

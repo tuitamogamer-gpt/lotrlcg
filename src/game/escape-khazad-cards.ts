@@ -37,6 +37,7 @@ import {
   enemiesInPlay,
   his,
   isLocation,
+  opposing,
   phaseKey,
   players,
   removeProgress,
@@ -503,7 +504,7 @@ export function ekCardEffect(s: GameState, e: Effect): boolean {
       }
       choose(
         s,
-        `${e.text} · The opposing team adds a ${trait} enemy with cost 1 or less to the staging area${seatLabel(s, first)}`,
+        `${e.text} · The opposing team adds a ${trait} enemy with cost 1 or less to the staging area${opposing(s, first)}`,
         options.map((c) => ({
           id: c,
           code: c,
@@ -674,7 +675,7 @@ export function ekCardEffect(s: GameState, e: Effect): boolean {
       }
       choose(
         s,
-        `Goblin Dungeon · The opposing team chooses an ally to guard under Goblin Dungeon${seatLabel(s, first)}`,
+        `Goblin Dungeon · The opposing team chooses an ally to guard under Goblin Dungeon${opposing(s, first)}`,
         allies.map(({ u, owner }) => ({
           id: u.id,
           code: u.code,
@@ -764,7 +765,7 @@ export function ekCardEffect(s: GameState, e: Effect): boolean {
       }
       choose(
         s,
-        `Watchful Eyes · The opposing team attaches it to a hero${seatLabel(s, first)}`,
+        `Watchful Eyes · The opposing team attaches it to a hero${opposing(s, first)}`,
         heroes.map(({ h, owner }) => ({
           id: h.id,
           code: h.code,
@@ -841,7 +842,7 @@ export function ekCardEffect(s: GameState, e: Effect): boolean {
       }
       choose(
         s,
-        `Lost and Alone · The opposing team removes a questing character controlled by ${who(s, owner)} from the quest${seatLabel(s, first)}`,
+        `Lost and Alone · The opposing team removes a questing character controlled by ${who(s, owner)} from the quest${opposing(s, first)}`,
         questing.map((u) => ({
           id: u.id,
           code: u.code,
@@ -920,7 +921,7 @@ export function ekCardEffect(s: GameState, e: Effect): boolean {
       }
       choose(
         s,
-        `Many Roads · The opposing team adds a different 0 cost location to the staging area${seatLabel(s, first)}`,
+        `Many Roads · The opposing team adds a different 0 cost location to the staging area${opposing(s, first)}`,
         options.map((c) => ({
           id: c,
           code: c,
@@ -951,7 +952,7 @@ export function ekCardEffect(s: GameState, e: Effect): boolean {
       }
       choose(
         s,
-        `Many Roads · The opposing team shuffles a location from the encounter discard pile into the encounter deck${seatLabel(s, first)}`,
+        `Many Roads · The opposing team shuffles a location from the encounter discard pile into the encounter deck${opposing(s, first)}`,
         options.map((c) => ({
           id: c,
           code: c,
@@ -1092,7 +1093,7 @@ export function ekCardEffect(s: GameState, e: Effect): boolean {
       }
       choose(
         s,
-        `Vast and Intricate · The opposing team attaches it to a non-unique location in the staging area${seatLabel(s, first)}`,
+        `Vast and Intricate · The opposing team attaches it to a non-unique location in the staging area${opposing(s, first)}`,
         locations.map((u) => ({
           id: u.id,
           code: u.code,
@@ -1154,7 +1155,7 @@ export function ekCardEffect(s: GameState, e: Effect): boolean {
       }
       choose(
         s,
-        `A Foe Beyond · The opposing team discards an attachment controlled by a player${seatLabel(s, first)}`,
+        `A Foe Beyond · The opposing team discards an attachment controlled by a player${opposing(s, first)}`,
         options.map(({ host, a, owner }) => ({
           id: a.id,
           code: a.code,
@@ -1215,7 +1216,7 @@ export function ekCardEffect(s: GameState, e: Effect): boolean {
       }
       choose(
         s,
-        `Black Uruks · The opposing team deals a card from the top 5 encounter cards to the attacking enemy as a shadow card${seatLabel(s, first)}`,
+        `Black Uruks · The opposing team deals a card from the top 5 encounter cards to the attacking enemy as a shadow card${opposing(s, first)}`,
         top.map((c) => ({
           id: c,
           code: c,

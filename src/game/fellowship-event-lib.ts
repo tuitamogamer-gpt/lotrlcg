@@ -3,10 +3,19 @@ import { card, name } from "./cards";
 import { log, make } from "./core";
 import { enemyAddedToStaging } from "./board";
 import { globalEngaged, playerOrder, seatName, seatView } from "./table";
+import { COMPETITIVE_TEAM_NAMES, competitiveGame } from "./epic";
 /** Shared helpers of the 2018 Fellowship event scenarios' stage and card modules. */
 export const live = (u: Unit, code: string) => u.code === code && !u.blanked;
 export const seatLabel = (s: GameState, p: number) =>
   s.table ? ` · ${seatName(s, p)}` : "";
+/**
+ * Who resolves an 'opposing team' effect or builds the scenario: the first
+ * player in cooperative play, the other team in the competitive mode.
+ */
+export const opposing = (s: GameState, p: number) =>
+  competitiveGame(s)
+    ? ` · ${COMPETITIVE_TEAM_NAMES[1 - (s.epicTeam ?? 0)]}`
+    : seatLabel(s, p);
 export const who = (s: GameState, p: number) =>
   s.table ? seatName(s, p) : "you";
 export const his = (s: GameState) => (s.table ? "his" : "your");

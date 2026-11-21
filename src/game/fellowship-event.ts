@@ -17,9 +17,9 @@ import {
   advancedTally,
 } from "./fellowship-advanced";
 import {
+  opposing,
   players,
   searchable,
-  seatLabel,
   stageNumber,
   takeFrom,
   takeSearched,
@@ -155,7 +155,7 @@ export function fellowshipEventEffect(
       const list = stage === 2 ? cfg.stage2 : cfg.stage3;
       choose(
         s,
-        `${cfg.title} · Choose the stage ${stage} quest card${seatLabel(s, first)}`,
+        `${cfg.title} · Choose the stage ${stage} quest card${opposing(s, first)}`,
         [
           ...list.map((c) => ({
             id: c,
@@ -200,7 +200,7 @@ export function fellowshipEventEffect(
       const left = cfg.sets.filter((x) => !q.sets.includes(x.number));
       choose(
         s,
-        `${cfg.title} · Choose encounter set ${q.sets.length + 1} of 7${seatLabel(s, first)}`,
+        `${cfg.title} · Choose encounter set ${q.sets.length + 1} of 7${opposing(s, first)}`,
         [
           ...left.map((x) => ({
             id: `set:${x.number}`,
@@ -250,7 +250,7 @@ export function fellowshipEventEffect(
       // Taking back the last card and the random rest, then the cards.
       choose(
         s,
-        `${cfg.title} · Advanced build: choose encounter card ${chosen.length + 1} of ${ADVANCED_SIZE}${seatLabel(s, first)}`,
+        `${cfg.title} · Advanced build: choose encounter card ${chosen.length + 1} of ${ADVANCED_SIZE}${opposing(s, first)}`,
         [
           ...(last
             ? [
@@ -382,7 +382,7 @@ export function fellowshipEventEffect(
       }
       choose(
         s,
-        `${questName(cfg.request)} · The opposing team adds a different 0 cost enemy or location to the staging area${seatLabel(s, first)}`,
+        `${questName(cfg.request)} · The opposing team adds a different 0 cost enemy or location to the staging area${opposing(s, first)}`,
         options.map((c) => ({
           id: c,
           code: c,
@@ -459,7 +459,7 @@ export function fellowshipEventEffect(
       }
       choose(
         s,
-        `${title} · The opposing team chooses a card with cost ${max} or less from the top 5 encounter cards to reveal${seatLabel(s, first)}`,
+        `${title} · The opposing team chooses a card with cost ${max} or less from the top 5 encounter cards to reveal${opposing(s, first)}`,
         eligible.map((c) => ({
           id: c,
           code: c,

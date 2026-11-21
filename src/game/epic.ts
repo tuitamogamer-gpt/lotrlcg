@@ -1,5 +1,10 @@
-import type { GameState, ScenarioId } from "./types";
+import type { Effect, GameState, ScenarioId } from "./types";
 import { fx, prepend } from "./core";
+import {
+  COMPETITIVE_TEAM_NAMES,
+  FELLOWSHIP_EVENT_SCENARIOS,
+} from "./fellowship-event-support";
+export { COMPETITIVE_TEAM_NAMES };
 
 /**
  * Epic multiplayer mode: several teams, each with its own game (staging area,
@@ -14,10 +19,16 @@ import { fx, prepend } from "./core";
  * The Black Gate Opens before Mount Doom; the first, second and third teams
  * at Dol Guldur). Each turn ends at a barrier: the team waits there until the
  * last team arrives, and then the teams pass it in order. A Dreadnaught group
- * whose last player is eliminated is out: the other groups play on.
+ * whose last player is eliminated is out: the other groups play on. The
+ * Fellowship event scenarios' competitive mode uses the same turns between
+ * two teams at each phase group (src/game/competitive.ts).
  */
 export type EpicKind =
-  "annuminas" | "mountain-of-fire" | "dol-guldur" | "dreadnaught";
+  | "annuminas"
+  | "mountain-of-fire"
+  | "dol-guldur"
+  | "dreadnaught"
+  | "competitive";
 /** Each kind's teams: their scenarios, in team order. */
 export const EPIC_SCENARIOS: Record<EpicKind, readonly ScenarioId[]> = {
   annuminas: [
@@ -31,6 +42,8 @@ export const EPIC_SCENARIOS: Record<EpicKind, readonly ScenarioId[]> = {
     "attack-on-dol-guldur",
     "attack-on-dol-guldur",
   ],
+  // The competitive mode: both teams play the chosen Fellowship event scenario.
+  competitive: [],
   // Two to four groups (see epicTeamRange).
   dreadnaught: [
     "the-hunt-for-the-dreadnaught",
@@ -63,6 +76,11 @@ export interface EpicState {
   lieutenantRound?: number;
   /** The Eye of Sauron: the last round its Forced effect resolved (once a round). */
   eyeRound?: number;
+  /**
+   * The competitive mode's result, once decided: the winning team (null for
+   * a tie or when both teams lose) and its explanation.
+   */
+  result?: { winner: number | null; text: string };
 }
 /** The Siege of Annúminas' teams. */
 export const EPIC_TEAMS = 3;
@@ -70,7 +88,20 @@ export const EPIC_TEAMS = 3;
 export const epicTeamCount = (kind: EpicKind) => EPIC_SCENARIOS[kind].length;
 /** The fewest and most teams of an epic multiplayer mode. */
 export const epicTeamRange = (kind: EpicKind): [number, number] =>
-  kind === "dreadnaught" ? [2, 4] : [epicTeamCount(kind), epicTeamCount(kind)];
+  kind === "dreadnaught"
+    ? [2, 4]
+    : kind === "competitive"
+      ? [2, 2]
+      : [epicTeamCount(kind), epicTeamCount(kind)];
+/** A team's scenario: the kind's, or the chosen one in the competitive mode. */
+export const epicTeamScenario = (
+  kind: EpicKind,
+  team: number,
+  chosen: ScenarioId,
+): ScenarioId => (kind === "competitive" ? chosen : EPIC_SCENARIOS[kind][team]);
+/** A team's game in the competitive mode (only the active one holds `epic`). */
+export const competitiveGame = (s: GameState) =>
+  s.epicTeam !== undefined && FELLOWSHIP_EVENT_SCENARIOS.includes(s.scenarioId);
 /** Each team's stage letter (the A, C and E quest decks). */
 export const EPIC_LETTERS = ["A", "C", "E"] as const;
 /** Attack on Dol Guldur's teams, in team order. */
@@ -91,6 +122,8 @@ export const HD_GROUP_NAMES = [
  * Dreadnaught group is out, and the other groups play on).
  */
 export function epicEliminationReason(s: GameState) {
+  if (competitiveGame(s))
+    return `Every player of ${COMPETITIVE_TEAM_NAMES[s.epicTeam ?? 0]} is eliminated.`;
   if (epicKindOf(s.scenarioId) === "dreadnaught")
     return `Every player of ${HD_GROUP_NAMES[s.epicTeam ?? 0]} is eliminated: the group is out of the hunt.`;
   if (epicKindOf(s.scenarioId) === "mountain-of-fire")
@@ -137,7 +170,8 @@ export function selectTeam(s: GameState, team: number) {
  */
 export function epicSettle(s: GameState): boolean {
   const e = s.epic;
-  if (!e || s.status === "playing") return false;
+  // The competitive mode decides its own result (src/game/competitive.ts).
+  if (!e || s.status === "playing" || e.kind === "competitive") return false;
   if (e.kind === "dreadnaught") {
     // A group whose last player is eliminated is out of the hunt: the other
     // groups play on, the next of them takes its turn (true).
@@ -200,13 +234,22 @@ export function playingTeams(s: GameState): number[] {
  */
 export function epicBarrier(s: GameState, kind: string): boolean {
   const e = s.epic;
-  if (!e || s.status !== "playing") return false;
+  // The competitive mode's barriers are its phase groups (src/game/competitive.ts).
+  if (!e || s.status !== "playing" || e.kind === "competitive") return false;
+  return teamBarrier(s, fx(kind));
+}
+/**
+ * The turns shared by the epic and competitive modes: `again` is the effect
+ * the team waits at, put back at the front of its queue.
+ */
+export function teamBarrier(s: GameState, again: Effect): boolean {
+  const e = s.epic!;
   const team = e.active;
   if (e.pass.includes(team)) {
     e.pass = e.pass.filter((t) => t !== team);
     return false;
   }
-  prepend(s, fx(kind));
+  prepend(s, again);
   if (!e.held.includes(team)) e.held.push(team);
   // The teams still playing (a Dreadnaught group can be out).
   const playing = playingTeams(s);

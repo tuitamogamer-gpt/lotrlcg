@@ -2,6 +2,7 @@
 type Build = {
   sets: number[];
   building: boolean;
+  builder: string | null;
   advanced: {
     size: number;
     cost: number;
@@ -14,9 +15,7 @@ type Build = {
 };
 /** The panel's summary of the build in progress. */
 export const buildText = (q: Build) =>
-  q.advanced
-    ? "The advanced build: the players choose a stage 2 and a stage 3 quest card and 35 encounter cards."
-    : "The quick build: the players choose a stage 2 and a stage 3 quest card and 7 encounter sets.";
+  `The ${q.advanced ? "advanced" : "quick"} build: ${q.builder ? `${q.builder} chooses this team's` : "the players choose a"} stage 2 and ${q.builder ? "" : "a "}stage 3 quest card${q.builder ? "s" : ""} and ${q.advanced ? "35 encounter cards" : "7 encounter sets"}.`;
 export function FellowshipBuild({ q }: { q: Build }) {
   const a = q.advanced;
   if (a)

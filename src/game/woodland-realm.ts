@@ -1,4 +1,5 @@
 import type { Effect, GameState, Unit } from "./types";
+import { competitiveGame } from "./epic";
 import type { Batch4ScenarioHooks } from "./batch4-scenario-contract";
 import { card, name } from "./cards";
 import {
@@ -50,6 +51,7 @@ import {
   isEnemy,
   isLocation,
   live,
+  opposing,
   phaseKey,
   players,
   searchable,
@@ -148,7 +150,7 @@ export function setupWoodlandRealm(s: GameState) {
   };
   log(
     s,
-    "The Woodland Realm: the players choose a stage 2 and a stage 3 quest card and 7 of the 14 encounter sets; the first player resolves each 'opposing team' effect.",
+    `The Woodland Realm: ${competitiveGame(s) ? "the other team chooses" : "the players choose"} a stage 2 and a stage 3 quest card and 7 of the 14 encounter sets; ${competitiveGame(s) ? "it also resolves" : "the first player resolves"} each 'opposing team' effect.`,
     "chapter",
   );
 }
@@ -190,7 +192,7 @@ function wrStageEffect(s: GameState, e: Effect): boolean {
       }
       choose(
         s,
-        `Spider Den · The opposing team adds an enemy with cost ${max} or less to the staging area${seatLabel(s, first)}`,
+        `Spider Den · The opposing team adds an enemy with cost ${max} or less to the staging area${opposing(s, first)}`,
         options.map((c) => ({
           id: c,
           code: c,
@@ -230,7 +232,7 @@ function wrStageEffect(s: GameState, e: Effect): boolean {
       }
       choose(
         s,
-        `The Forest of Great Fear · The opposing team adds an enemy to the staging area${seatLabel(s, first)}`,
+        `The Forest of Great Fear · The opposing team adds an enemy to the staging area${opposing(s, first)}`,
         options.map((c) => ({
           id: c,
           code: c,
@@ -259,7 +261,7 @@ function wrStageEffect(s: GameState, e: Effect): boolean {
       }
       choose(
         s,
-        `The Forest of Great Fear · The opposing team places a resource on an enemy in play with cost 2 or higher${seatLabel(s, first)}`,
+        `The Forest of Great Fear · The opposing team places a resource on an enemy in play with cost 2 or higher${opposing(s, first)}`,
         options.map((u) => ({
           id: u.id,
           code: u.code,
@@ -327,7 +329,7 @@ function wrStageEffect(s: GameState, e: Effect): boolean {
       }
       choose(
         s,
-        `Chieftain Ufthak · The opposing team puts an Orc enemy of cost 1 or less into play engaged with ${who(s, p)}${seatLabel(s, first)}`,
+        `Chieftain Ufthak · The opposing team puts an Orc enemy of cost 1 or less into play engaged with ${who(s, p)}${opposing(s, first)}`,
         options.map((c) => ({
           id: c,
           code: c,
@@ -370,7 +372,7 @@ function wrStageEffect(s: GameState, e: Effect): boolean {
       }
       choose(
         s,
-        `Abandoned Camp · The opposing team shuffles a card from the encounter discard pile into the encounter deck${seatLabel(s, first)}`,
+        `Abandoned Camp · The opposing team shuffles a card from the encounter discard pile into the encounter deck${opposing(s, first)}`,
         options.map((c) => ({
           id: c,
           code: c,
@@ -413,7 +415,7 @@ function wrStageEffect(s: GameState, e: Effect): boolean {
       }
       choose(
         s,
-        `${e.text} · The opposing team adds a non-unique ${trait} enemy to the staging area${seatLabel(s, first)}`,
+        `${e.text} · The opposing team adds a non-unique ${trait} enemy to the staging area${opposing(s, first)}`,
         options.map((c) => ({
           id: c,
           code: c,

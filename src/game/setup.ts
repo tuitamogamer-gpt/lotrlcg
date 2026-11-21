@@ -90,10 +90,11 @@ import {
 import { nightmareSetup } from "./nightmare-core";
 import {
   ADG_TEAM_NAMES,
-  EPIC_SCENARIOS,
   HD_GROUP_NAMES,
   epicKindOf,
   epicTeamRange,
+  epicTeamScenario,
+  COMPETITIVE_TEAM_NAMES,
 } from "./epic";
 import { ADG } from "./attack-dol-guldur-support";
 import type {
@@ -272,11 +273,20 @@ export function createGame(
     epic?: SeatConfig[][];
     /** Epic multiplayer mode: the team this game is for (set by the epic setup). */
     epicTeam?: number;
+    /**
+     * The Fellowship event scenarios' competitive mode: the two teams' seats
+     * are in `epic` (1v1 or 2v2).
+     */
+    competitive?: boolean;
   } = {},
 ): GameState {
   // Epic multiplayer mode: each team plays its own game of the scenario.
   if (options.epic)
     return createEpicGame(seed, deck, heroCodes, deckId, options);
+  requireRule(
+    !options.competitive,
+    "The competitive mode needs two teams of one or two players.",
+  );
   const starter = BUILT_IN_DECKS.find((d) => d.id === deckId);
   const original =
     !!starter &&
@@ -799,7 +809,22 @@ function createEpicGame(
   options: Parameters<typeof createGame>[4] & {},
 ): GameState {
   const teams = options.epic!;
-  const kind = epicKindOf(options.scenarioId ?? "");
+  // The competitive mode: two teams of one or two players, each playing the
+  // chosen Fellowship event scenario.
+  if (options.competitive)
+    requireRule(
+      FELLOWSHIP_EVENT_SCENARIOS.includes(options.scenarioId ?? "") &&
+        (options.playMode ?? "normal") === "normal" &&
+        !options.campaign &&
+        options.epicTeam === undefined &&
+        teams.length === 2 &&
+        teams[0].length === teams[1].length &&
+        teams[0].length <= 2,
+      "The competitive mode needs two teams of one or two players (1v1 or 2v2) at The Wizard's Quest, The Woodland Realm, The Mines of Moria or Escape from Khazad-dûm.",
+    );
+  const kind = options.competitive
+    ? "competitive"
+    : epicKindOf(options.scenarioId ?? "");
   requireRule(
     !!kind &&
       (options.playMode ?? "normal") === "normal" &&
@@ -817,8 +842,9 @@ function createEpicGame(
   const games = teams.map((seats, team) =>
     createGame(seed + team * 7919, deck, heroCodes, deckId, {
       ...options,
-      scenarioId: EPIC_SCENARIOS[kind!][team],
+      scenarioId: epicTeamScenario(kind!, team, options.scenarioId!),
       epic: undefined,
+      competitive: undefined,
       epicTeam: team,
       seats,
     }),
@@ -870,15 +896,26 @@ function createEpicGame(
     pass: [],
     cityStrength: kind === "annuminas" ? 50 : kind === "dol-guldur" ? city : 0,
   };
+  // The competitive mode: each team's scenario is built by the other team.
+  if (kind === "competitive")
+    games.forEach((game, team) =>
+      log(
+        game,
+        `Competitive mode: ${COMPETITIVE_TEAM_NAMES[team]} (${players(teams[team])}) plays ${scenario(game.scenarioId).name}, built by ${COMPETITIVE_TEAM_NAMES[1 - team]}, which also resolves its 'opposing team' effects. Each round's phase groups (resource and planning; quest and travel; encounter, combat and refresh) are played by the first team, then the second.`,
+        "chapter",
+      ),
+    );
   log(
     s,
-    kind === "annuminas"
-      ? `Epic multiplayer mode: three teams (${teams.map((seats, i) => `stage 1${"ACE"[i]}: ${players(seats)}`).join(", ")}) play The Siege of Annúminas at three stages. Within each round the teams take turns: every team resolves the beginning of the round, then plays the round, then resolves the end of the round in stage order.`
-      : kind === "dol-guldur"
-        ? `Epic multiplayer mode: three teams (${teams.map((seats, i) => `${ADG_TEAM_NAMES[i]}: ${players(seats)}`).join(", ")}) attack Dol Guldur, each with its own staging area, quest deck and encounter deck. Within each round the teams take turns, and the end of the round resolves in team order.`
-        : kind === "dreadnaught"
-          ? `Epic multiplayer mode: ${teams.length} groups (${teams.map((seats, i) => `${HD_GROUP_NAMES[i]}: ${players(seats)}`).join(", ")}) hunt the Dreadnaught, each with its own play area, fleet and mode. Within each round the groups take turns; the progress on Searching the High Seas and the damage on the Dreadnaught are shared.`
-          : `Epic multiplayer mode: two teams (The Black Gate Opens: ${players(teams[0])}; Mount Doom: ${players(teams[1])}) play The Black Gate Opens and Mount Doom at once. Within each round the teams take turns: The Black Gate Opens' team plays the round, then Mount Doom's, and the end of the round resolves in the same order.`,
+    kind === "competitive"
+      ? `Competitive mode: two teams of ${players(teams[0])} race through ${scenario(s.scenarioId).name}, each in its own game. The team that completes its scenario first wins; both completing it in the same phase group compare their scores, the lower winning.`
+      : kind === "annuminas"
+        ? `Epic multiplayer mode: three teams (${teams.map((seats, i) => `stage 1${"ACE"[i]}: ${players(seats)}`).join(", ")}) play The Siege of Annúminas at three stages. Within each round the teams take turns: every team resolves the beginning of the round, then plays the round, then resolves the end of the round in stage order.`
+        : kind === "dol-guldur"
+          ? `Epic multiplayer mode: three teams (${teams.map((seats, i) => `${ADG_TEAM_NAMES[i]}: ${players(seats)}`).join(", ")}) attack Dol Guldur, each with its own staging area, quest deck and encounter deck. Within each round the teams take turns, and the end of the round resolves in team order.`
+          : kind === "dreadnaught"
+            ? `Epic multiplayer mode: ${teams.length} groups (${teams.map((seats, i) => `${HD_GROUP_NAMES[i]}: ${players(seats)}`).join(", ")}) hunt the Dreadnaught, each with its own play area, fleet and mode. Within each round the groups take turns; the progress on Searching the High Seas and the damage on the Dreadnaught are shared.`
+            : `Epic multiplayer mode: two teams (The Black Gate Opens: ${players(teams[0])}; Mount Doom: ${players(teams[1])}) play The Black Gate Opens and Mount Doom at once. Within each round the teams take turns: The Black Gate Opens' team plays the round, then Mount Doom's, and the end of the round resolves in the same order.`,
     "chapter",
   );
   return s;

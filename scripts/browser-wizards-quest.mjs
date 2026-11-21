@@ -5,8 +5,12 @@ import { chromium } from "playwright";
 import { card } from "../src/game/cards.ts";
 import { fx, make } from "../src/game/core.ts";
 import { flush } from "../src/game/effects.ts";
-import { check } from "../src/game/board.ts";
+import { check, win } from "../src/game/board.ts";
 import { forOwner } from "../src/game/table.ts";
+import { createGame } from "../src/game/engine.ts";
+import { STARTERS } from "../src/game/cards.ts";
+import { epicTeams } from "../src/game/epic.ts";
+import { autoplay } from "../tests/nightmare-fixtures.ts";
 import {
   WQ,
   WQ_QUESTS,
@@ -51,6 +55,35 @@ const errors = [],
 const sourceScriptSha256 = createHash("sha256")
   .update(await fs.readFile(new URL(import.meta.url)))
   .digest("hex");
+/**
+ * The competitive mode: the first team completes its scenario in round 2's
+ * quest and travel phase group, and the second team plays through it.
+ */
+function competitivePlayThrough() {
+  const seats = () => [
+    { deckId: STARTERS[0].id, heroes: [...STARTERS[0].heroes] },
+  ];
+  let s = createGame(
+    13,
+    STARTERS[0].cards,
+    STARTERS[0].heroes,
+    STARTERS[0].id,
+    {
+      scenarioId: "the-wizards-quest",
+      epic: [seats(), seats()],
+      competitive: true,
+    },
+  );
+  while (!(s.epic.active === 0 && s.round === 2 && s.phase === "quest"))
+    s = autoplay(s, 1);
+  win(s, "The first team defeats its stage 3.");
+  flush(s);
+  assert.equal(s.epic.active, 1);
+  assert.equal(s.status, "playing");
+  assert.equal(s.epic.result, undefined);
+  return s;
+}
+const playThrough = competitivePlayThrough();
 const browser = await chromium.launch({
   headless: true,
   ...(process.env.CHROMIUM_PATH
@@ -245,6 +278,57 @@ try {
     await checkpoint("advanced-build-done", width);
     await fresh(page, "the-wizards-quest", 2, false);
     await page.locator(".advanced-build-toggle input").setChecked(false);
+    // The competitive mode: two teams of one player, each scenario built by
+    // the other team.
+    await fresh(page, "the-wizards-quest", 1, false);
+    await page.locator(".competitive-toggle input").setChecked(true);
+    await page
+      .locator(".competitive-toggle")
+      .getByText(/Two teams \(1v1\), each with these 1 deck/)
+      .waitFor();
+    await page.locator("#start-btn").click();
+    for (let i = 0; i < 20; i++) {
+      await reviewedState(page);
+      s = await saved(page);
+      if (s.choice) break;
+      await page
+        .getByRole("button", { name: "Keep hand", exact: true })
+        .click();
+    }
+    assert.equal(s.epic.kind, "competitive");
+    assert.match(
+      s.choice.title,
+      /^The Wizard's Quest · Choose the stage 2 quest card · the second team$/,
+    );
+    await page
+      .getByText("Competitive mode · the first team of 2", { exact: true })
+      .waitFor();
+    await page.getByText("The second team’s decision").waitFor();
+    await page
+      .locator(`${panel} li[data-competitive-team='0'][aria-current='true']`)
+      .waitFor();
+    await page.locator(`${panel} li[data-competitive-team='1']`).waitFor();
+    await checkpoint("competitive-build", width);
+    await fresh(page, "the-wizards-quest", 1, false);
+    await page.locator(".competitive-toggle input").setChecked(false);
+    // The first team completed its scenario; the second team plays through
+    // the same phase group.
+    await load(page, JSON.parse(JSON.stringify(playThrough)));
+    await page
+      .locator(`${panel} li[data-competitive-team='0'][data-team-status='won']`)
+      .getByText(/scenario completed/)
+      .waitFor();
+    await page
+      .locator(`${panel} li[data-competitive-team='1'][aria-current='true']`)
+      .waitFor();
+    await page
+      .getByText("Competitive mode · the second team of 2", { exact: true })
+      .waitFor();
+    assert.deepEqual(
+      epicTeams(playThrough).map((t) => t.status),
+      ["won", "playing"],
+    );
+    await checkpoint("competitive-play-through", width);
     // Every quest card, front and back.
     for (const q of WQ_QUESTS) {
       const t = base(1);

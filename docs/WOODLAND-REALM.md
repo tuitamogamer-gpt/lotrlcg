@@ -61,11 +61,11 @@ them with its own quest cards, sets, costs and stage effects.
 - Hall of Beorn gives the scenario no difficulty rating; the atlas rates it 5.
 - **Easy mode** keeps the whole recipe (the event predates easy-mode icons) and
   gives each hero its additional starting resource.
-- **The advanced build** (35 encounter cards chosen one by one, see below)
-  is supported with this scenario's cards. **Not supported**: The Wizard's
-  Quest's encounter cards in it (the rulebook lets the two boxes mix) and the
-  competitive mode, in which two teams each play their own game and resolve
-  the 'opposing team' effects for each other.
+- **The advanced build** (35 encounter cards chosen one by one) and **the
+  competitive mode** (two teams racing through their own games, see below) are
+  supported. **Not supported**: The Wizard's Quest's encounter cards in the
+  advanced build (the rulebook lets the two boxes mix), and a different
+  scenario for each team in the competitive mode.
 
 ## The cooperative rules
 
@@ -99,6 +99,39 @@ Interpretations:
 - **Mixing.** The rulebook also allows The Wizard's Quest's encounter cards
   (never its quest cards); the engine offers only this scenario's, whose
   scripts run in this scenario's game.
+
+## The competitive mode
+
+With the hot-seat lobby's **Competitive mode** switch (one or two seats), two
+teams (1v1 or 2v2) each play their own game of The Woodland Realm with the
+table's decks (the rulebook's Competitive Rules). Each team's scenario is
+built by the other team, before that team's first round (the quick build, or
+the advanced build with the lobby's switch), and the other team resolves its
+'opposing team' effects: those dialogs name the deciding team. Cards in one
+game have no effect on the other, and "the number of players" counts the
+players of the team.
+
+Each round is broken into three phase groups (resource and planning; quest and
+travel; encounter, combat and refresh), and the teams alternate: the first
+team plays a phase group, then the second team plays the same one. The team
+that completes its scenario first wins, unless the other team also completes
+its scenario in the same phase group: then the lower score wins, and the same
+score is a tie. When the first team completes its scenario or is eliminated
+during a phase group, the second team plays through the same phase group. A
+single eliminated team loses to the surviving team; both teams eliminated in
+the same phase group both lose. The result ends both games; the table heading
+names the active team, and the scenario panel lists each team's round, phase
+group, stage, progress and players, and the result.
+
+Interpretations:
+
+- **The first team.** The rulebook chooses it at random; the lobby's teams
+  have the same decks, so the first team simply plays first.
+- **The score** is the game's final score: 10 for each completed round, plus
+  each player's threat, the threat cost of their dead heroes and the damage on
+  their heroes, minus the victory display.
+- **Each team's game** keeps its own log; the competitive result is logged in
+  both.
 
 ## Setup and stages
 
@@ -195,6 +228,17 @@ dialog leaves out), each scenario's dialogs in solo and two-player games (a
 card taken back, the rest at random), the deck and the box, saves and
 malformed builds, Try again, the refused scenarios and a seeded game from each
 scenario's advanced build.
+
+The competitive suite (`tests/fellowship-competitive.test.ts`, 7 tests, shared
+by the four Fellowship event scenarios) covers setup for 1v1 and 2v2 in each
+scenario and the refused team sizes and scenarios, the builds made by the
+other team, the phase groups' order over two rounds, every result (the first
+team completing its scenario while the second plays through the phase group,
+both completing it with a lower or the same score, the second team completing
+it after the first team's phase group, a single and a double elimination, a
+survivor completing its scenario), the 'opposing team' decisions, each team's
+own player count, saves, the advanced build, Try again and a seeded game in
+each scenario that ends with a result.
 
 The complete-game matrix (`npm run test:woodland-realm-simulation`, in four CI
 partitions: each difficulty's complete games and late-game starts) plays 44

@@ -57,6 +57,8 @@ export const FELLOWSHIP_EVENT_SCENARIOS: readonly string[] = [
   "the-mines-of-moria",
   "escape-from-khazad-dum",
 ];
+/** The competitive mode's teams, in turn order (each builds the other's scenario). */
+export const COMPETITIVE_TEAM_NAMES = ["the first team", "the second team"];
 /** The Fellowship event state of the four scenarios that share it. */
 export const fellowshipEventOf = (
   s: GameState,
@@ -97,6 +99,11 @@ export function fellowshipEventPublicState(
     stage2: chosen.find((c) => cfg.stage2.includes(c)) ?? null,
     stage3: chosen.find((c) => cfg.stage3.includes(c)) ?? null,
     sets: [...q.sets],
+    // The competitive mode: the other team builds this team's scenario.
+    builder:
+      s.epicTeam === 0 || s.epicTeam === 1
+        ? COMPETITIVE_TEAM_NAMES[1 - s.epicTeam]
+        : null,
     // The advanced build: the cards chosen so far and the rules' counts.
     advanced: q.advanced
       ? {

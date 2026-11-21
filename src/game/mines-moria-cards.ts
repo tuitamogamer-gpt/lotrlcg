@@ -33,6 +33,7 @@ import {
   charactersOf,
   enemiesInPlay,
   his,
+  opposing,
   phaseKey,
   players,
   removeProgress,
@@ -551,7 +552,7 @@ export function mmCardEffect(s: GameState, e: Effect): boolean {
       }
       choose(
         s,
-        `Goblin Sneak · The opposing team adds a Goblin enemy of cost 1 or less from the top 5 encounter cards to the staging area${seatLabel(s, first)}`,
+        `Goblin Sneak · The opposing team adds a Goblin enemy of cost 1 or less from the top 5 encounter cards to the staging area${opposing(s, first)}`,
         options.map((c) => ({
           id: c,
           code: c,
@@ -649,7 +650,7 @@ export function mmCardEffect(s: GameState, e: Effect): boolean {
       }
       choose(
         s,
-        `Shadow of Fear · The opposing team attaches it to a hero${seatLabel(s, first)}`,
+        `Shadow of Fear · The opposing team attaches it to a hero${opposing(s, first)}`,
         heroes.map(({ h, owner }) => ({
           id: h.id,
           code: h.code,
@@ -751,7 +752,7 @@ export function mmCardEffect(s: GameState, e: Effect): boolean {
       }
       choose(
         s,
-        `Denizen of the Deep · The opposing team attaches it to a non-unique enemy, which returns to the staging area${seatLabel(s, first)}`,
+        `Denizen of the Deep · The opposing team attaches it to a non-unique enemy, which returns to the staging area${opposing(s, first)}`,
         enemies.map((u) => ({
           id: u.id,
           code: u.code,
@@ -825,7 +826,7 @@ export function mmCardEffect(s: GameState, e: Effect): boolean {
       }
       choose(
         s,
-        `Sudden Pitfall · The opposing team chooses and discards an ally${seatLabel(s, first)}`,
+        `Sudden Pitfall · The opposing team chooses and discards an ally${opposing(s, first)}`,
         allies.map(({ u, owner }) => ({
           id: u.id,
           code: u.code,
@@ -1012,7 +1013,7 @@ export function mmCardEffect(s: GameState, e: Effect): boolean {
       }
       choose(
         s,
-        `Hidden Threat · The opposing team places a card with cost ${max} or less from the top 5 encounter cards facedown under the main quest${seatLabel(s, first)}`,
+        `Hidden Threat · The opposing team places a card with cost ${max} or less from the top 5 encounter cards facedown under the main quest${opposing(s, first)}`,
         options.map((c) => ({
           id: c,
           code: c,
@@ -1077,7 +1078,7 @@ export function mmCardEffect(s: GameState, e: Effect): boolean {
       }
       choose(
         s,
-        `They Are Coming! · The opposing team adds a different 0 cost enemy to the staging area${seatLabel(s, first)}`,
+        `They Are Coming! · The opposing team adds a different 0 cost enemy to the staging area${opposing(s, first)}`,
         options.map((c) => ({
           id: c,
           code: c,
@@ -1114,7 +1115,7 @@ export function mmCardEffect(s: GameState, e: Effect): boolean {
       }
       choose(
         s,
-        `They Are Coming! · Shadow: the opposing team shuffles an enemy from the encounter discard pile into the encounter deck${seatLabel(s, first)}`,
+        `They Are Coming! · Shadow: the opposing team shuffles an enemy from the encounter discard pile into the encounter deck${opposing(s, first)}`,
         options.map((c) => ({
           id: c,
           code: c,

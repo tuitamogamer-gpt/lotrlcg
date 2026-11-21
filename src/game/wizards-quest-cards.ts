@@ -27,6 +27,7 @@ import {
   his,
   isEnemy,
   isLocation,
+  opposing,
   phaseKey,
   players,
   returnToStaging,
@@ -556,7 +557,7 @@ export function wqCardEffect(s: GameState, e: Effect): boolean {
       }
       choose(
         s,
-        `Smoking Blood · The opposing team attaches it to a Troll enemy${seatLabel(s, first)}`,
+        `Smoking Blood · The opposing team attaches it to a Troll enemy${opposing(s, first)}`,
         trolls.map((u) => ({
           id: u.id,
           code: u.code,
@@ -610,7 +611,7 @@ export function wqCardEffect(s: GameState, e: Effect): boolean {
       if (!questing.length) return true;
       choose(
         s,
-        `Eyes in the Dark · The opposing team chooses a questing character of ${who(s, p)} to ready and remove from the quest${seatLabel(s, first)}`,
+        `Eyes in the Dark · The opposing team chooses a questing character of ${who(s, p)} to ready and remove from the quest${opposing(s, first)}`,
         questing.map((u) => ({
           id: u.id,
           code: u.code,
@@ -668,7 +669,7 @@ export function wqCardEffect(s: GameState, e: Effect): boolean {
       }
       choose(
         s,
-        `Power Sevenfold · The opposing team chooses non-unique encounter cards in play (${chosen.size} chosen)${seatLabel(s, first)}`,
+        `Power Sevenfold · The opposing team chooses non-unique encounter cards in play (${chosen.size} chosen)${opposing(s, first)}`,
         options,
         card(WQ.sevenfold).text,
       );
@@ -861,7 +862,7 @@ export function wqCardEffect(s: GameState, e: Effect): boolean {
       }
       choose(
         s,
-        `Fastness of Mirkwood · The opposing team adds a different 0 cost location to the staging area${seatLabel(s, first)}`,
+        `Fastness of Mirkwood · The opposing team adds a different 0 cost location to the staging area${opposing(s, first)}`,
         options.map((c) => ({
           id: c,
           code: c,
@@ -965,7 +966,7 @@ export function wqCardEffect(s: GameState, e: Effect): boolean {
       if (!hand.length) return true;
       choose(
         s,
-        `Necromancer's Pass · The opposing team chooses a different card from the first player's hand to guard${seatLabel(s, first)}`,
+        `Necromancer's Pass · The opposing team chooses a different card from the first player's hand to guard${opposing(s, first)}`,
         hand.map((u) => ({
           id: u.id,
           code: u.code,
@@ -1182,7 +1183,7 @@ export function wqCardEffect(s: GameState, e: Effect): boolean {
       }
       choose(
         s,
-        `The Wargs' Glade · The opposing team adds a non-unique Warg enemy to the staging area${seatLabel(s, first)}`,
+        `The Wargs' Glade · The opposing team adds a non-unique Warg enemy to the staging area${opposing(s, first)}`,
         options.map((c) => ({
           id: c,
           code: c,

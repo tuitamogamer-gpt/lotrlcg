@@ -4,6 +4,7 @@ import { seatName } from "../game/table";
 import { WR, woodlandRealmPublicState } from "../game/woodland-realm-support";
 import type { InspectedCard } from "./quest-inspection";
 import { FellowshipBuild, buildText } from "./fellowship-build";
+import { CompetitiveTeams } from "./competitive-teams";
 import "./shadow-east.css";
 import "./fortress-nurn.css";
 type Props = {
@@ -100,6 +101,7 @@ export function WoodlandRealmState({ s, inspect }: Props) {
             ) : null}
           </span>
         ) : null}
+        <CompetitiveTeams s={s} />
       </div>
     </section>
   );

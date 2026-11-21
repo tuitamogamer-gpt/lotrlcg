@@ -1,4 +1,5 @@
 import type { Effect, GameState, Unit } from "./types";
+import { competitiveGame } from "./epic";
 import type { Batch4ScenarioHooks } from "./batch4-scenario-contract";
 import { card, name } from "./cards";
 import {
@@ -58,13 +59,14 @@ import {
 } from "./fellowship-event";
 import { fellowshipEventState } from "./fellowship-event-support";
 import {
-  engagedWith,
   enemiesInPlay,
+  engagedWith,
   inPlay,
   isEnemy,
   isLocation,
   liftEnemy,
   live,
+  opposing,
   players,
   searchable,
   seatLabel,
@@ -165,7 +167,7 @@ export function setupEscapeKhazad(s: GameState) {
   };
   log(
     s,
-    "Escape from Khazad-dûm: the players choose a stage 2 and a stage 3 quest card and 7 of the 14 encounter sets; the first player resolves each 'opposing team' effect.",
+    `Escape from Khazad-dûm: ${competitiveGame(s) ? "the other team chooses" : "the players choose"} a stage 2 and a stage 3 quest card and 7 of the 14 encounter sets; ${competitiveGame(s) ? "it also resolves" : "the first player resolves"} each 'opposing team' effect.`,
     "chapter",
   );
 }
@@ -273,7 +275,7 @@ function ekStageEffect(s: GameState, e: Effect): boolean {
       }
       choose(
         s,
-        `Old One Lair · The opposing team adds an enemy with cost 2 or less to the staging area and places a resource on it${seatLabel(s, first)}`,
+        `Old One Lair · The opposing team adds an enemy with cost 2 or less to the staging area and places a resource on it${opposing(s, first)}`,
         options.map((c) => ({
           id: c,
           code: c,
@@ -467,7 +469,7 @@ function ekStageEffect(s: GameState, e: Effect): boolean {
       }
       choose(
         s,
-        `Dreadful Gap · The opposing team shuffles a card from the encounter discard pile into the encounter deck${seatLabel(s, first)}`,
+        `Dreadful Gap · The opposing team shuffles a card from the encounter discard pile into the encounter deck${opposing(s, first)}`,
         options.map((c) => ({
           id: c,
           code: c,

@@ -72,7 +72,10 @@ import {
   epicKindOf,
   epicTeamCount,
 } from "./game/epic";
-import { FELLOWSHIP_EVENT_SCENARIOS } from "./game/fellowship-event-support";
+import {
+  COMPETITIVE_TEAM_NAMES,
+  FELLOWSHIP_EVENT_SCENARIOS,
+} from "./game/fellowship-event-support";
 import { ADG_QUESTS } from "./game/attack-dol-guldur-support";
 import { CAVES_QUESTS } from "./game/caves-nibin-dum-support";
 import { WQ_QUESTS } from "./game/wizards-quest-support";
@@ -1501,6 +1504,12 @@ export default function App() {
     "off",
     "on",
   ] as const);
+  // The Fellowship event scenarios' competitive mode: two teams (1v1 or 2v2).
+  const [competitiveMode, setCompetitiveMode] = usePreference(
+    "competitive-mode",
+    "off",
+    ["off", "on"] as const,
+  );
   // The Fellowship event scenarios' advanced build: 35 chosen encounter cards.
   const [advancedBuild, setAdvancedBuild] = usePreference(
     "advanced-build",
@@ -1909,6 +1918,17 @@ export default function App() {
           advancedBuild === "on" &&
           FELLOWSHIP_EVENT_SCENARIOS.includes(selectedScenario)
             ? { advancedBuild: true }
+            : {}),
+          // The competitive mode: two teams, each with the table's decks.
+          ...(style === "hotseat" &&
+          playMode !== "campaign" &&
+          competitiveMode === "on" &&
+          seats.length <= 2 &&
+          FELLOWSHIP_EVENT_SCENARIOS.includes(selectedScenario)
+            ? {
+                epic: [seats.map(seatConfig), seats.map(seatConfig)],
+                competitive: true,
+              }
             : {}),
           ...(style === "hotseat" &&
           playMode !== "campaign" &&
@@ -3096,6 +3116,27 @@ export default function App() {
                   )}
                 {!(resumable && game?.status === "playing") &&
                   playMode !== "campaign" &&
+                  setupMode === "hotseat" &&
+                  seats.length <= 2 &&
+                  FELLOWSHIP_EVENT_SCENARIOS.includes(selectedScenario) && (
+                    <label className="preference-check competitive-toggle">
+                      <div>
+                        <strong>Competitive mode</strong>
+                        <small>
+                          {`Two teams (${seats.length === 1 ? "1v1" : "2v2"}), each with these ${seats.length} ${seats.length === 1 ? "deck" : "decks"}, race through their own games; each team builds the other's scenario and resolves its 'opposing team' effects. The teams take turns at each phase group, and the first to complete its scenario wins.`}
+                        </small>
+                      </div>
+                      <input
+                        type="checkbox"
+                        checked={competitiveMode === "on"}
+                        onChange={(e) =>
+                          setCompetitiveMode(e.target.checked ? "on" : "off")
+                        }
+                      />
+                    </label>
+                  )}
+                {!(resumable && game?.status === "playing") &&
+                  playMode !== "campaign" &&
                   FELLOWSHIP_EVENT_SCENARIOS.includes(selectedScenario) && (
                     <label className="preference-check advanced-build-toggle">
                       <div>
@@ -3832,17 +3873,19 @@ export default function App() {
                 <span className="game-mode-label">
                   {game.playMode === "campaign"
                     ? `${CAMPAIGN_TITLES[campaignKindOf(game.campaign)]} · Campaign${game.nightmareMode ? " · Nightmare mode" : ""}`
-                    : game.epic?.kind === "mountain-of-fire"
-                      ? `Epic multiplayer mode · ${game.epicTeam === 1 ? "Mount Doom" : "The Black Gate Opens"} team`
-                      : game.epic?.kind === "dol-guldur"
-                        ? `Epic multiplayer mode · ${ADG_TEAM_NAMES[game.epicTeam ?? 0]}${game.epicTeam === 2 ? " (with Dol Guldur)" : ""}`
-                        : game.epic?.kind === "dreadnaught"
-                          ? `Epic multiplayer mode · ${HD_GROUP_NAMES[game.epicTeam ?? 0]} of ${game.epic.teams.length}`
-                          : game.epic
-                            ? `Epic multiplayer mode · team ${"ACE"[game.epicTeam ?? 0]} (quest deck 1${"ACE"[game.epicTeam ?? 0]}–3${"ACE"[game.epicTeam ?? 0]})`
-                            : game.nightmareMode
-                              ? "Nightmare mode"
-                              : "Normal game"}
+                    : game.epic?.kind === "competitive"
+                      ? `Competitive mode · ${COMPETITIVE_TEAM_NAMES[game.epicTeam ?? 0]} of 2`
+                      : game.epic?.kind === "mountain-of-fire"
+                        ? `Epic multiplayer mode · ${game.epicTeam === 1 ? "Mount Doom" : "The Black Gate Opens"} team`
+                        : game.epic?.kind === "dol-guldur"
+                          ? `Epic multiplayer mode · ${ADG_TEAM_NAMES[game.epicTeam ?? 0]}${game.epicTeam === 2 ? " (with Dol Guldur)" : ""}`
+                          : game.epic?.kind === "dreadnaught"
+                            ? `Epic multiplayer mode · ${HD_GROUP_NAMES[game.epicTeam ?? 0]} of ${game.epic.teams.length}`
+                            : game.epic
+                              ? `Epic multiplayer mode · team ${"ACE"[game.epicTeam ?? 0]} (quest deck 1${"ACE"[game.epicTeam ?? 0]}–3${"ACE"[game.epicTeam ?? 0]})`
+                              : game.nightmareMode
+                                ? "Nightmare mode"
+                                : "Normal game"}
                 </span>
               </div>
               <div className="table-tools">

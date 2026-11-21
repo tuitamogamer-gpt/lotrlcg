@@ -235,6 +235,12 @@ export function ChoiceDialog({
   const choice = s.choice!;
   const cards = choice.options.filter((o) => o.code);
   const other = choice.options.filter((o) => !o.code);
+  // The competitive mode: the other team builds the scenario and resolves
+  // the 'opposing team' effects (its choices end with the team's name).
+  const team =
+    s.epic?.kind === "competitive"
+      ? / · (the (?:first|second) team)$/.exec(choice.title)?.[1]
+      : undefined;
   return (
     <DecisionDialog
       title={choice.title}
@@ -249,7 +255,11 @@ export function ChoiceDialog({
     >
       {s.table && (
         <p className="decision-owner">
-          <Crown size={16} /> {seatName(s, activeSeat(s))}’s decision
+          <Crown size={16} />{" "}
+          {team
+            ? `${team.charAt(0).toUpperCase()}${team.slice(1)}`
+            : seatName(s, activeSeat(s))}
+          ’s decision
         </p>
       )}
       {!!cards.length && (

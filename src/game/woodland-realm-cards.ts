@@ -26,6 +26,7 @@ import {
   engagedWith,
   his,
   isEnemy,
+  opposing,
   phaseKey,
   players,
   returnToStaging,
@@ -579,7 +580,7 @@ export function wrCardEffect(s: GameState, e: Effect): boolean {
       }
       choose(
         s,
-        `Black Forest Bats · The opposing team chooses a questing character to remove from the quest${seatLabel(s, first)}`,
+        `Black Forest Bats · The opposing team chooses a questing character to remove from the quest${opposing(s, first)}`,
         questing.map(({ u, owner }) => ({
           id: u.id,
           code: u.code,
@@ -646,7 +647,7 @@ export function wrCardEffect(s: GameState, e: Effect): boolean {
       }
       choose(
         s,
-        `Caught in a Web · The opposing team attaches it to a hero and exhausts that hero${seatLabel(s, first)}`,
+        `Caught in a Web · The opposing team attaches it to a hero and exhausts that hero${opposing(s, first)}`,
         heroes.map(({ h, owner }) => ({
           id: h.id,
           code: h.code,
@@ -693,7 +694,7 @@ export function wrCardEffect(s: GameState, e: Effect): boolean {
       }
       choose(
         s,
-        `Driven by Shadow · The opposing team attaches it to an enemy, which returns to the staging area${seatLabel(s, first)}`,
+        `Driven by Shadow · The opposing team attaches it to an enemy, which returns to the staging area${opposing(s, first)}`,
         enemies.map((u) => ({
           id: u.id,
           code: u.code,
@@ -798,7 +799,7 @@ export function wrCardEffect(s: GameState, e: Effect): boolean {
       if (!hand.length) return true;
       choose(
         s,
-        `Eyes of the Forest · The opposing team discards a card from ${who(s, p)}${s.table ? "'s" : "r"} hand${seatLabel(s, first)}`,
+        `Eyes of the Forest · The opposing team discards a card from ${who(s, p)}${s.table ? "'s" : "r"} hand${opposing(s, first)}`,
         hand.map((u) => ({
           id: u.id,
           code: u.code,
@@ -851,7 +852,7 @@ export function wrCardEffect(s: GameState, e: Effect): boolean {
       }
       choose(
         s,
-        `Vastness of Mirkwood · The opposing team chooses a card with cost ${max} or less from the top 5 encounter cards to reveal${seatLabel(s, first)}`,
+        `Vastness of Mirkwood · The opposing team chooses a card with cost ${max} or less from the top 5 encounter cards to reveal${opposing(s, first)}`,
         eligible.map((c) => ({
           id: c,
           code: c,
@@ -896,7 +897,7 @@ export function wrCardEffect(s: GameState, e: Effect): boolean {
       }
       choose(
         s,
-        `Massing at Night · The opposing team adds a different 0 cost enemy to the staging area${seatLabel(s, first)}`,
+        `Massing at Night · The opposing team adds a different 0 cost enemy to the staging area${opposing(s, first)}`,
         options.map((c) => ({
           id: c,
           code: c,
