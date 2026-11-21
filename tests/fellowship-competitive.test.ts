@@ -360,3 +360,55 @@ test("Saves, the advanced build, Try again and seeded competitive games", () => 
     assert.ok(ok(g));
   }
 });
+
+test("Each team may play the scenario or its companion: The Wizard's Quest against The Woodland Realm, The Mines of Moria against Escape from Khazad-dûm", () => {
+  const seats = () =>
+    STARTERS.slice(0, 1).map((d) => ({ deckId: d.id, heroes: [...d.heroes] }));
+  const d = STARTERS[0];
+  for (const pair of [
+    ["the-wizards-quest", "the-woodland-realm"],
+    ["escape-from-khazad-dum", "the-mines-of-moria"],
+  ] as ScenarioId[][]) {
+    let s = createGame(79, d.cards, d.heroes, d.id, {
+      scenarioId: pair[0],
+      epic: [seats(), seats()],
+      competitive: true,
+      teamScenarios: pair,
+    });
+    assert.deepEqual(
+      epicTeams(s).map((t) => t.scenarioId),
+      pair,
+    );
+    assert.ok(ok(s));
+    assert.ok(
+      s.log.some((l) => / and /.test(l.text) && /race through/.test(l.text)),
+    );
+    // Saves refuse a scenario outside the pair.
+    const other = s.epic!.teams[1]!;
+    const saved = other.scenarioId;
+    other.scenarioId = "the-mines-of-moria";
+    if (pair[0] === "the-wizards-quest") assert.equal(ok(s), false);
+    other.scenarioId = saved;
+    // Try again keeps each team's scenario.
+    assert.deepEqual(
+      epicTeams(retryAdventure(s, 83)).map((t) => t.scenarioId),
+      pair,
+    );
+    // A seeded game ends with a result.
+    for (let n = 0; n < 6000 && s.status === "playing"; n++) {
+      s = autoplay(s, 1);
+      if (n % 60 === 0) s = reload(s);
+    }
+    assert.ok(s.epic!.result, `${pair.join(" against ")} has a result`);
+  }
+  assert.throws(
+    () =>
+      createGame(1, d.cards, d.heroes, d.id, {
+        scenarioId: "the-wizards-quest",
+        epic: [seats(), seats()],
+        competitive: true,
+        teamScenarios: ["the-wizards-quest", "the-mines-of-moria"],
+      }),
+    /competitive mode needs two teams/,
+  );
+});

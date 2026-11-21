@@ -88,7 +88,10 @@ import {
   epicTeamRange,
   epicTeamScenario,
 } from "./epic";
-import { FELLOWSHIP_EVENT_SCENARIOS } from "./fellowship-event-support";
+import {
+  FELLOWSHIP_EVENT_SCENARIOS,
+  sameFellowshipPair,
+} from "./fellowship-event-support";
 import { ME } from "./mof-epic-support";
 import { ADG } from "./attack-dol-guldur-support";
 const MOF_EYE_DOOM: string = ME.eyeDoom;
@@ -297,8 +300,15 @@ function validEpic(s: GameState): boolean {
   const competitive = e.kind === "competitive";
   if (competitive && !FELLOWSHIP_EVENT_SCENARIOS.includes(s.scenarioId))
     return false;
-  const scenarios = (Array.isArray(e.teams) ? e.teams : []).map((_, i) =>
-    epicTeamScenario(e.kind, i, s.scenarioId),
+  // The competitive mode: each team plays the scenario or its companion.
+  const scenarios = (Array.isArray(e.teams) ? e.teams : []).map((t, i) =>
+    competitive
+      ? i === e.active
+        ? s.scenarioId
+        : sameFellowshipPair(t?.scenarioId ?? "", s.scenarioId)
+          ? t!.scenarioId
+          : ""
+      : epicTeamScenario(e.kind, i, s.scenarioId),
   );
   // The Hunt for the Dreadnaught: two to four groups.
   const [fewest, most] = epicTeamRange(e.kind);

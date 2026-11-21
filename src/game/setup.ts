@@ -176,6 +176,7 @@ import { setupDeadMarshes } from "./dead-marshes";
 import {
   FELLOWSHIP_EVENT_SCENARIOS,
   fellowshipEventOf,
+  sameFellowshipPair,
 } from "./fellowship-event-support";
 
 /** A deck list's card count (a contract begins in play, outside the deck). */
@@ -278,6 +279,11 @@ export function createGame(
      * are in `epic` (1v1 or 2v2).
      */
     competitive?: boolean;
+    /**
+     * The competitive mode: each team's scenario (the chosen one or its
+     * companion), in team order; both play the chosen one by default.
+     */
+    teamScenarios?: ScenarioId[];
   } = {},
 ): GameState {
   // Epic multiplayer mode: each team plays its own game of the scenario.
@@ -814,6 +820,11 @@ function createEpicGame(
   if (options.competitive)
     requireRule(
       FELLOWSHIP_EVENT_SCENARIOS.includes(options.scenarioId ?? "") &&
+        (options.teamScenarios === undefined ||
+          (options.teamScenarios.length === 2 &&
+            options.teamScenarios.every((id) =>
+              sameFellowshipPair(id, options.scenarioId!),
+            ))) &&
         (options.playMode ?? "normal") === "normal" &&
         !options.campaign &&
         options.epicTeam === undefined &&
@@ -842,9 +853,14 @@ function createEpicGame(
   const games = teams.map((seats, team) =>
     createGame(seed + team * 7919, deck, heroCodes, deckId, {
       ...options,
-      scenarioId: epicTeamScenario(kind!, team, options.scenarioId!),
+      scenarioId: epicTeamScenario(
+        kind!,
+        team,
+        options.teamScenarios?.[team] ?? options.scenarioId!,
+      ),
       epic: undefined,
       competitive: undefined,
+      teamScenarios: undefined,
       epicTeam: team,
       seats,
     }),
@@ -908,7 +924,7 @@ function createEpicGame(
   log(
     s,
     kind === "competitive"
-      ? `Competitive mode: two teams of ${players(teams[0])} race through ${scenario(s.scenarioId).name}, each in its own game. The team that completes its scenario first wins; both completing it in the same phase group compare their scores, the lower winning.`
+      ? `Competitive mode: two teams of ${players(teams[0])} race through ${[...new Set(games.map((g) => scenario(g.scenarioId).name))].join(" and ")}, each in its own game. The team that completes its scenario first wins; both completing it in the same phase group compare their scores, the lower winning.`
       : kind === "annuminas"
         ? `Epic multiplayer mode: three teams (${teams.map((seats, i) => `stage 1${"ACE"[i]}: ${players(seats)}`).join(", ")}) play The Siege of Annúminas at three stages. Within each round the teams take turns: every team resolves the beginning of the round, then plays the round, then resolves the end of the round in stage order.`
         : kind === "dol-guldur"

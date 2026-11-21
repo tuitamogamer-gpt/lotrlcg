@@ -55,8 +55,7 @@ the shared module takes 1A's setup from each scenario.
 - **The advanced build** (35 encounter cards chosen one by one) and **the
   competitive mode** (two teams racing through their own games, see below) are
   supported. **Not supported**: Escape from Khazad-dûm's encounter cards in
-  the advanced build (the rulebook lets the two boxes mix), and a different
-  scenario for each team in the competitive mode.
+  the advanced build (the rulebook lets the two boxes mix).
 
 ## The cooperative rules
 
@@ -97,7 +96,9 @@ Interpretations:
 
 With the hot-seat lobby's **Competitive mode** switch (one or two seats), two
 teams (1v1 or 2v2) each play their own game of The Mines of Moria with the
-table's decks (the rulebook's Competitive Rules). Each team's scenario is
+table's decks (the rulebook's Competitive Rules). The lobby's **The second
+team plays** choice can give the second team Escape from Khazad-dûm instead
+(each team brings its own scenario, from either box). Each team's scenario is
 built by the other team, before that team's first round (the quick build, or
 the advanced build with the lobby's switch), and the other team resolves its
 'opposing team' effects: those dialogs name the deciding team. Cards in one
@@ -216,7 +217,7 @@ card taken back, the rest at random), the deck and the box, saves and
 malformed builds, Try again, the refused scenarios and a seeded game from each
 scenario's advanced build.
 
-The competitive suite (`tests/fellowship-competitive.test.ts`, 7 tests, shared
+The competitive suite (`tests/fellowship-competitive.test.ts`, 8 tests, shared
 by the four Fellowship event scenarios) covers setup for 1v1 and 2v2 in each
 scenario and the refused team sizes and scenarios, the builds made by the
 other team, the phase groups' order over two rounds, every result (the first
@@ -225,7 +226,9 @@ both completing it with a lower or the same score, the second team completing
 it after the first team's phase group, a single and a double elimination, a
 survivor completing its scenario), the 'opposing team' decisions, each team's
 own player count, saves, the advanced build, Try again and a seeded game in
-each scenario that ends with a result.
+each scenario that ends with a result, and the companion scenarios (The
+Wizard's Quest against The Woodland Realm, Escape from Khazad-dûm against The
+Mines of Moria) with a scenario outside the pair refused.
 
 The complete-game matrix (`npm run test:mines-moria-simulation`, in four CI
 partitions: each difficulty's complete games and late-game starts) plays 44

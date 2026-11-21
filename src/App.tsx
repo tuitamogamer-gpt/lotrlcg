@@ -75,6 +75,7 @@ import {
 import {
   COMPETITIVE_TEAM_NAMES,
   FELLOWSHIP_EVENT_SCENARIOS,
+  fellowshipCompanion,
 } from "./game/fellowship-event-support";
 import { ADG_QUESTS } from "./game/attack-dol-guldur-support";
 import { CAVES_QUESTS } from "./game/caves-nibin-dum-support";
@@ -1510,6 +1511,12 @@ export default function App() {
     "off",
     ["off", "on"] as const,
   );
+  // The competitive mode: the second team plays the scenario or its companion.
+  const [competitiveSecond, setCompetitiveSecond] = usePreference(
+    "competitive-second",
+    "same",
+    ["same", "companion"] as const,
+  );
   // The Fellowship event scenarios' advanced build: 35 chosen encounter cards.
   const [advancedBuild, setAdvancedBuild] = usePreference(
     "advanced-build",
@@ -1928,6 +1935,12 @@ export default function App() {
             ? {
                 epic: [seats.map(seatConfig), seats.map(seatConfig)],
                 competitive: true,
+                teamScenarios: [
+                  selectedScenario,
+                  competitiveSecond === "companion"
+                    ? (fellowshipCompanion(selectedScenario) as ScenarioId)
+                    : selectedScenario,
+                ],
               }
             : {}),
           ...(style === "hotseat" &&
@@ -3133,6 +3146,38 @@ export default function App() {
                           setCompetitiveMode(e.target.checked ? "on" : "off")
                         }
                       />
+                    </label>
+                  )}
+                {!(resumable && game?.status === "playing") &&
+                  playMode !== "campaign" &&
+                  setupMode === "hotseat" &&
+                  seats.length <= 2 &&
+                  competitiveMode === "on" &&
+                  FELLOWSHIP_EVENT_SCENARIOS.includes(selectedScenario) && (
+                    <label className="dreamchaser-mode competitive-second">
+                      <span>The second team plays</span>
+                      <select
+                        aria-label="The second team's scenario"
+                        value={competitiveSecond}
+                        onChange={(e) =>
+                          setCompetitiveSecond(
+                            e.target.value as "same" | "companion",
+                          )
+                        }
+                      >
+                        <option value="same">
+                          {scenario(selectedScenario).name}
+                        </option>
+                        <option value="companion">
+                          {
+                            scenario(
+                              fellowshipCompanion(
+                                selectedScenario,
+                              ) as ScenarioId,
+                            ).name
+                          }
+                        </option>
+                      </select>
                     </label>
                   )}
                 {!(resumable && game?.status === "playing") &&

@@ -57,6 +57,19 @@ export const FELLOWSHIP_EVENT_SCENARIOS: readonly string[] = [
   "the-mines-of-moria",
   "escape-from-khazad-dum",
 ];
+/** The companion scenarios: each competitive team may bring either one of a pair. */
+export const FELLOWSHIP_EVENT_PAIRS: readonly (readonly string[])[] = [
+  ["the-wizards-quest", "the-woodland-realm"],
+  ["the-mines-of-moria", "escape-from-khazad-dum"],
+];
+/** The scenario's companion (The Wizard's Quest and The Woodland Realm; The Mines of Moria and Escape from Khazad-dûm). */
+export const fellowshipCompanion = (id: string) =>
+  FELLOWSHIP_EVENT_PAIRS.find((pair) => pair.includes(id))?.find(
+    (x) => x !== id,
+  );
+/** Whether two scenarios are one Fellowship event scenario or a companion pair. */
+export const sameFellowshipPair = (a: string, b: string) =>
+  FELLOWSHIP_EVENT_PAIRS.some((pair) => pair.includes(a) && pair.includes(b));
 /** The competitive mode's teams, in turn order (each builds the other's scenario). */
 export const COMPETITIVE_TEAM_NAMES = ["the first team", "the second team"];
 /** The Fellowship event state of the four scenarios that share it. */

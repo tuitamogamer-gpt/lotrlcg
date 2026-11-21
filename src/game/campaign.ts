@@ -498,7 +498,12 @@ export function retryAdventure(s: GameState, seed = Date.now()): GameState {
     // Epic multiplayer mode: the same three teams play again (the
     // competitive mode's two teams too).
     ...(s.epic ? { epic: epicTeams(s).map((t) => seatsOf(t.table!)) } : {}),
-    ...(s.epic?.kind === "competitive" ? { competitive: true } : {}),
+    ...(s.epic?.kind === "competitive"
+      ? {
+          competitive: true,
+          teamScenarios: epicTeams(s).map((t) => t.scenarioId),
+        }
+      : {}),
     scenarioId: s.scenarioId,
     playMode: s.playMode,
     campaign: s.campaign ?? undefined,

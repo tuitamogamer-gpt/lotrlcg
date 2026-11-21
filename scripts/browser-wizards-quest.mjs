@@ -286,6 +286,10 @@ try {
       .locator(".competitive-toggle")
       .getByText(/Two teams \(1v1\), each with these 1 deck/)
       .waitFor();
+    // The second team brings the companion scenario.
+    await page
+      .getByLabel("The second team's scenario", { exact: true })
+      .selectOption("companion");
     await page.locator("#start-btn").click();
     for (let i = 0; i < 20; i++) {
       await reviewedState(page);
@@ -296,6 +300,7 @@ try {
         .click();
     }
     assert.equal(s.epic.kind, "competitive");
+    assert.equal(s.epic.teams[1].scenarioId, "the-woodland-realm");
     assert.match(
       s.choice.title,
       /^The Wizard's Quest · Choose the stage 2 quest card · the second team$/,
@@ -310,6 +315,9 @@ try {
     await page.locator(`${panel} li[data-competitive-team='1']`).waitFor();
     await checkpoint("competitive-build", width);
     await fresh(page, "the-wizards-quest", 1, false);
+    await page
+      .getByLabel("The second team's scenario", { exact: true })
+      .selectOption("same");
     await page.locator(".competitive-toggle input").setChecked(false);
     // The first team completed its scenario; the second team plays through
     // the same phase group.
