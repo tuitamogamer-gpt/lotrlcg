@@ -135,6 +135,7 @@ import { NIGHTMARE_DROWNED_HOOKS } from "./nightmare-drowned";
 import { NIGHTMARE_COBAS_HOOKS } from "./nightmare-cobas";
 import { NIGHTMARE_CITY_HOOKS } from "./nightmare-city";
 import { nightmareLive } from "./nightmare";
+import { composeFellowshipCompanion } from "./fellowship-companion";
 
 const empty: Batch4ScenarioHooks = {};
 const pooled = new WeakMap<Batch4ScenarioHooks, Batch4ScenarioHooks>();
@@ -144,6 +145,19 @@ const nightmares = new Map<
   Batch4ScenarioHooks,
   WeakMap<Batch4ScenarioHooks, Batch4ScenarioHooks>
 >();
+/** A mixed advanced build: the game's hooks with each companion's card hooks. */
+const companions = new WeakMap<
+  Batch4ScenarioHooks,
+  WeakMap<Batch4ScenarioHooks, Batch4ScenarioHooks>
+>();
+/** The companion scenario whose encounter cards joined this game, if any. */
+function companionHooks(s: GameState): Batch4ScenarioHooks | undefined {
+  if (s.wizardsQuest?.companion) return WIZARDS_QUEST_HOOKS;
+  if (s.woodlandRealm?.companion) return WOODLAND_REALM_HOOKS;
+  if (s.minesMoria?.companion) return MINES_MORIA_HOOKS;
+  if (s.escapeKhazad?.companion) return ESCAPE_KHAZAD_HOOKS;
+  return undefined;
+}
 /** The Nightmare Deck layer of a scenario (by product). */
 const NIGHTMARE_LAYERS: Partial<Record<string, Batch4ScenarioHooks>> = {
   mirkwood: NIGHTMARE_CORE_HOOKS,
@@ -222,10 +236,23 @@ const NIGHTMARE_LAYERS: Partial<Record<string, Batch4ScenarioHooks>> = {
 /**
  * The current scenario's hooks; in an Ered Mithrin campaign chapter from The
  * Withered Heath on, composed with the Campaign Pool's foreign cards, and in
- * Nightmare mode with the Nightmare Deck's cards (the same composition).
+ * Nightmare mode with the Nightmare Deck's cards (the same composition); in a
+ * Fellowship event scenario's mixed advanced build, with the companion box's
+ * card hooks (src/game/fellowship-companion.ts).
  */
 export function batch4Scenario(s: GameState): Batch4ScenarioHooks {
   const hooks = scenarioHooks(s);
+  // The Fellowship event scenarios' mixed advanced build: the companion box's
+  // encounter cards join the game (never with another layer).
+  const extra = companionHooks(s);
+  if (extra) {
+    let cache = companions.get(hooks);
+    if (!cache) companions.set(hooks, (cache = new WeakMap()));
+    let composed = cache.get(extra);
+    if (!composed)
+      cache.set(extra, (composed = composeFellowshipCompanion(hooks, extra)));
+    return composed;
+  }
   // The Mountain of Fire's epic multiplayer mode: its cards join both
   // scenarios (never with a Nightmare Deck or a Campaign Pool).
   if (mofEpicLive(s)) {

@@ -1,8 +1,16 @@
 import type { GameState } from "../game/types";
 import { card } from "../game/cards";
-import { MM, minesMoriaPublicState } from "../game/mines-moria-support";
+import {
+  MM,
+  minesMoriaPublicState,
+  minesMoriaCompanionState,
+} from "../game/mines-moria-support";
 import type { InspectedCard } from "./quest-inspection";
-import { FellowshipBuild, buildText } from "./fellowship-build";
+import {
+  FellowshipBuild,
+  FellowshipCompanion,
+  buildText,
+} from "./fellowship-build";
 import { CompetitiveTeams } from "./competitive-teams";
 import "./shadow-east.css";
 import "./fortress-nurn.css";
@@ -28,7 +36,8 @@ const STAGE_RULES: Record<string, string> = {
 };
 export function MinesMoriaState({ s, inspect }: Props) {
   const q = minesMoriaPublicState(s);
-  if (!q) return null;
+  // A mixed advanced build: this box's cards in the companion scenario's game.
+  const c = minesMoriaCompanionState(s);
   // A quest card is named by its B side; the other cards by their own face.
   const link = (
     code: string,
@@ -44,6 +53,28 @@ export function MinesMoriaState({ s, inspect }: Props) {
       {label}
     </button>
   );
+  if (!q)
+    return c ? (
+      <FellowshipCompanion
+        scenario="the-mines-of-moria"
+        title={c.title}
+        cards={c.cards}
+      >
+        {c.hidden || c.cap !== null ? (
+          <span data-hidden={c.hidden} data-cap={c.cap ?? ""}>
+            {c.hidden ? (
+              <>
+                {link(MM.hidden)}: {c.hidden} facedown card
+                {c.hidden === 1 ? "" : "s"} under the main quest.{" "}
+              </>
+            ) : null}
+            {c.cap !== null ? (
+              <>{c.cap} more progress can be placed on the stage this phase.</>
+            ) : null}
+          </span>
+        ) : null}
+      </FellowshipCompanion>
+    ) : null;
   return (
     <section
       className="shadow-east-state fortress-nurn-state"

@@ -3,10 +3,15 @@ import encounters from "../data/woodland-realm-encounter-cards.json";
 import quests from "../data/woodland-realm-quest-cards.json";
 import recipes from "../data/woodland-realm-recipes.json";
 import type { Card, GameState, Unit } from "./types";
+import type { WoodlandRealmState } from "./woodland-realm-types";
+import { WQ_EVENT_CARDS } from "./wizards-quest-support";
 import {
+  eitherBox,
+  fellowshipEventOf,
   fellowshipEventPublicState,
   validFellowshipEvent,
   type FellowshipEventCards,
+  type FellowshipEventState,
 } from "./fellowship-event-support";
 export type { WoodlandRealmState } from "./woodland-realm-types";
 
@@ -83,15 +88,20 @@ const byCode = new Map(
   [...WR_ENCOUNTERS, ...WR_QUESTS].map((c) => [c.code, c]),
 );
 export const isWrCode = (c: string) => byCode.has(c);
+/**
+ * A card's printed data: this box's, else the companion box's (a mixed
+ * advanced build holds both, and the cards' effects read any encounter card).
+ */
+const printed = (c: string): Card | undefined =>
+  byCode.get(c) ?? WQ_EVENT_CARDS.card(c);
 const traitsOf = (c: string) =>
-  (byCode.get(c)?.traits ?? "").split(".").map((t) => t.trim());
+  (printed(c)?.traits ?? "").split(".").map((t) => t.trim());
 export const wrHasTrait = (c: string, trait: string) =>
   traitsOf(c).includes(trait);
 /** The printed cost in the lower right corner (0 to 3). */
 export const wrCost = (c: string) =>
-  Number(
-    (byCode.get(c) as { corner_text?: string } | undefined)?.corner_text,
-  ) || 0;
+  Number((printed(c) as { corner_text?: string } | undefined)?.corner_text) ||
+  0;
 type Recipe = (typeof recipes)[number];
 export const wrRecipe = () => recipes[0] as Recipe;
 /** The 14 encounter sets of 5 cards, by number. */
@@ -122,6 +132,34 @@ export const wrSetLabel = (n: number) => {
 };
 /** The stage number of a quest card (its printed cost: 1, 2 or 3). */
 export const wrStageOf = (c: string) => Number(byCode.get(c)?.cost) || 0;
+/** The encounter cards' continuous state before any of them has acted (also a companion's). */
+export function wrCardState(): Omit<
+  WoodlandRealmState,
+  keyof FellowshipEventState
+> {
+  return {
+    mendorId: null,
+    markedId: null,
+    cap: null,
+    firstTreachery: null,
+    hallsProgress: null,
+    reduced: [],
+    despairRound: null,
+    blankShadow: [],
+    noPlayerReady: null,
+    noReady: [],
+    streamHeroes: [],
+    labyrinth: null,
+    labyrinthShadow: [],
+    defenseBoosts: [],
+    noDamage: [],
+    eaves: [],
+    engagedRound: [],
+    webPaid: [],
+    uncancelable: [],
+    resolving: [],
+  };
+}
 /** The quest cards, sets and costs the shared quick build uses. */
 export const WR_EVENT_CARDS: FellowshipEventCards = {
   title: "The Woodland Realm",
@@ -134,6 +172,11 @@ export const WR_EVENT_CARDS: FellowshipEventCards = {
   stageOf: wrStageOf,
   cost: wrCost,
   card: (code) => byCode.get(code),
+  id: "the-woodland-realm",
+  stateKey: "woodlandRealm",
+  cardState: wrCardState,
+  // The companion box (its module imports this one: read lazily).
+  companion: () => WQ_EVENT_CARDS,
 };
 const STAGE_QUEST: Record<string, number> = {
   [WR.request]: 10,
@@ -145,21 +188,26 @@ const STAGE_QUEST: Record<string, number> = {
 };
 const seats = (s: GameState) =>
   s.table ? s.table.seats.filter((x) => !x.eliminated) : [{ threat: s.threat }];
+/**
+ * Turned Around: each copy attached to the main quest gives it +5 quest
+ * points, in this scenario's game or (a mixed advanced build) in The Wizard's
+ * Quest's.
+ */
+export const wrTurnedPoints = (s: GameState, quest: string) =>
+  5 *
+  (s.questAttachments?.[quest] ?? []).filter((a) => a.code === WR.turned)
+    .length;
 export function wrStageInfo(s: GameState) {
   const q = s.woodlandRealm;
-  if (!q) return undefined;
+  if (!q || q.companion) return undefined;
   const c = byCode.get(q.currentQuest);
   if (!c) return undefined;
   const front = s.stageRevealing;
   // To the Elvenking's Halls: X is the highest threat; Turned Around adds 5.
-  const turned = (s.questAttachments?.[q.currentQuest] ?? []).filter(
-    (a) => a.code === WR.turned,
-  ).length;
   const goal =
     (q.currentQuest === WR.halls
       ? Math.max(...seats(s).map((x) => x.threat))
-      : (STAGE_QUEST[q.currentQuest] ?? 0)) +
-    5 * turned;
+      : (STAGE_QUEST[q.currentQuest] ?? 0)) + wrTurnedPoints(s, q.currentQuest);
   return {
     name: front ? c.name : (c.back_name ?? c.name),
     cardCode: c.code,
@@ -183,7 +231,7 @@ export const wrUnits = (s: GameState): Unit[] => [
 /** The scenario's public state, for the panel and the browser checks. */
 export function woodlandRealmPublicState(s: GameState) {
   const q = s.woodlandRealm;
-  if (!q) return undefined;
+  if (!q || q.companion) return undefined;
   const den = s.staging.some((u) => u.code === WR.den)
     ? ("staging" as const)
     : s.activeLocation?.code === WR.den
@@ -210,13 +258,25 @@ export function woodlandRealmPublicState(s: GameState) {
     ).length,
   };
 }
+/** The cards' own state in The Wizard's Quest's game (a mixed advanced build), for its panel. */
+export function woodlandRealmCompanionState(s: GameState) {
+  const q = s.woodlandRealm;
+  if (!q?.companion) return undefined;
+  return {
+    title: WR_EVENT_CARDS.title,
+    cards:
+      fellowshipEventOf(s)?.advanced?.filter((c) => byCode.has(c)).length ?? 0,
+    turned: wrTurnedPoints(s, q.currentQuest) / 5,
+  };
+}
 export function validateWoodlandRealm(
   s: GameState,
   unit: (u: unknown) => boolean,
 ) {
   const q = s.woodlandRealm;
   if (q === undefined) return s.scenarioId !== WR_SCENARIO;
-  const known = (c: unknown) => typeof c === "string" && byCode.has(c);
+  // Any encounter card of either box (a mixed advanced build).
+  const known = (c: unknown) => eitherBox(WR_EVENT_CARDS, c);
   const player = (p: unknown) => Number.isInteger(p) && (p as number) >= 0;
   const round = (r: unknown) => Number.isInteger(r);
   const id = (v: unknown) => typeof v === "string";
@@ -225,7 +285,8 @@ export function validateWoodlandRealm(
     list.every((x) => id(x?.id) && typeof x.key === "string");
   return (
     !!q &&
-    s.scenarioId === WR_SCENARIO &&
+    // A companion's cards join the companion scenario's game.
+    s.scenarioId === (q.companion ? WQ_EVENT_CARDS.id : WR_SCENARIO) &&
     validFellowshipEvent(s, q, WR_EVENT_CARDS, (c) => byCode.has(c)) &&
     (q.mendorId === null || id(q.mendorId)) &&
     (q.markedId === null || id(q.markedId)) &&

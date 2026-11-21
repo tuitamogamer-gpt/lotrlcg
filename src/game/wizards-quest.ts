@@ -20,6 +20,7 @@ import {
   wqHasTrait,
   wqRecipe,
   wqStageInfo,
+  wqCardState,
 } from "./wizards-quest-support";
 import {
   fellowshipEventComplete,
@@ -118,23 +119,7 @@ export function setupWizardsQuest(s: GameState) {
   s.encounterDeck = [];
   s.wizardsQuest = {
     ...fellowshipEventState(cards, WQ.request),
-    forkId: null,
-    carried: [],
-    passGuards: [],
-    guardedHeroes: [],
-    huntingAttack: null,
-    nightfall: [],
-    plays: [],
-    storm: null,
-    fog: null,
-    pine: null,
-    fogShadow: [],
-    noReady: [],
-    noDamage: [],
-    engagedRound: [],
-    boosts: [],
-    gladeRound: null,
-    resolving: [],
+    ...wqCardState(),
   };
   log(
     s,

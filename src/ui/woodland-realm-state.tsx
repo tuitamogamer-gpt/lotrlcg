@@ -1,9 +1,17 @@
 import type { GameState } from "../game/types";
 import { card } from "../game/cards";
 import { seatName } from "../game/table";
-import { WR, woodlandRealmPublicState } from "../game/woodland-realm-support";
+import {
+  WR,
+  woodlandRealmPublicState,
+  woodlandRealmCompanionState,
+} from "../game/woodland-realm-support";
 import type { InspectedCard } from "./quest-inspection";
-import { FellowshipBuild, buildText } from "./fellowship-build";
+import {
+  FellowshipBuild,
+  FellowshipCompanion,
+  buildText,
+} from "./fellowship-build";
 import { CompetitiveTeams } from "./competitive-teams";
 import "./shadow-east.css";
 import "./fortress-nurn.css";
@@ -29,7 +37,8 @@ const STAGE_RULES: Record<string, string> = {
 };
 export function WoodlandRealmState({ s, inspect }: Props) {
   const q = woodlandRealmPublicState(s);
-  if (!q) return null;
+  // A mixed advanced build: this box's cards in the companion scenario's game.
+  const c = woodlandRealmCompanionState(s);
   // A quest card is named by its B side; the other cards by their own face.
   const link = (
     code: string,
@@ -46,6 +55,20 @@ export function WoodlandRealmState({ s, inspect }: Props) {
     </button>
   );
   const seat = (p: number) => (s.table ? seatName(s, p) : "you");
+  if (!q)
+    return c ? (
+      <FellowshipCompanion
+        scenario="the-woodland-realm"
+        title={c.title}
+        cards={c.cards}
+      >
+        {c.turned ? (
+          <span data-turned={c.turned}>
+            {link(WR.turned)} ×{c.turned}: +{5 * c.turned} quest points.
+          </span>
+        ) : null}
+      </FellowshipCompanion>
+    ) : null;
   return (
     <section
       className="shadow-east-state fortress-nurn-state"

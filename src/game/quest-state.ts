@@ -69,10 +69,14 @@ export function mainQuestCode(s: GameState): string | undefined {
   if (s.annuminas) return s.annuminas.currentQuest;
   if (s.attackDolGuldur) return s.attackDolGuldur.currentQuest;
   if (s.caves) return s.caves.currentQuest;
-  if (s.wizardsQuest) return s.wizardsQuest.currentQuest;
-  if (s.woodlandRealm) return s.woodlandRealm.currentQuest;
-  if (s.minesMoria) return s.minesMoria.currentQuest;
-  if (s.escapeKhazad) return s.escapeKhazad.currentQuest;
+  // A companion's state (a mixed advanced build) follows the game's own.
+  if (s.wizardsQuest && !s.wizardsQuest.companion)
+    return s.wizardsQuest.currentQuest;
+  if (s.woodlandRealm && !s.woodlandRealm.companion)
+    return s.woodlandRealm.currentQuest;
+  if (s.minesMoria && !s.minesMoria.companion) return s.minesMoria.currentQuest;
+  if (s.escapeKhazad && !s.escapeKhazad.companion)
+    return s.escapeKhazad.currentQuest;
   if (s.huntDreadnaught) return s.huntDreadnaught.currentQuest;
   if (s.landSorrow) return s.landSorrow.currentQuest;
   if (s.ashMountains) return s.ashMountains.currentQuest;

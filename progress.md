@@ -2497,3 +2497,16 @@ In the Fellowship event scenarios' competitive mode, the second team can now pla
 Coverage is unchanged: 861 player definitions (112 heroes), 2,961 encounters and 123 scenarios; 4,182 of 4,183 identities and all 355 recipes.
 
 Validation on Node 22: the engine suite passes all 7,763 tests, including a new competitive test (tests/fellowship-competitive.test.ts, now 8 tests) for both companion pairs: each team's scenario, saves refusing a scenario outside the pair, Try again and a seeded game that ended with a result, and createGame refusing a cross-pair game; The Wizard's Quest's browser suite passes 107 checkpoints, its competitive check now starting the second team at The Woodland Realm from the lobby; npm run build, npm run check and npm run audit:rules pass.
+
+## The advanced build: the companion box's encounter cards
+
+The Fellowship event scenarios' advanced build now includes the companion box's encounter cards, as the rulebooks allow: The Wizard's Quest with The Woodland Realm, The Mines of Moria with Escape from Khazad-dûm (never the companion's quest cards; the engine also leaves out its double-sided set-aside card).
+
+- Each dialog offers both boxes' cards, the companion box's marked "from" its scenario; the rules' copies, costs and types read both boxes, and the scenario panel counts the companion box's cards.
+- Once the deck is built, the companion's card state joins the game. Its current quest follows the main quest card, so its stage rules never apply (The Woodland Realm's stage 2B progress limit stays out of The Wizard's Quest's game).
+- src/game/fellowship-companion.ts composes the game's own scenario hooks with the companion's card hooks, each of the 80 hooks by a rule: the game's own scenario hooks only, either predicate, the game's own problem first, bonuses and stats added, amounts chained, the lower progress capacity, both effects and triggers. A hook without a rule is refused.
+- Each scenario's printed costs and Traits read either box's cards (searches by cost, Trait bonuses), Turned Around adds its 5 quest points to The Wizard's Quest's stage, and each panel lists the companion's card state. Saves keep the companion's card state only with the companion box's cards in a built deck.
+
+Coverage is unchanged: 861 player definitions (112 heroes), 2,961 encounters and 123 scenarios; 4,182 of 4,183 identities and all 355 recipes.
+
+Validation on Node 22: the engine suite passes all 7,767 tests, including 4 new advanced-build tests (tests/fellowship-advanced-build.test.ts, now 8 tests): the hook rules, the companion box's cards offered and joining with their card state, Turned Around's quest points and the stage 2B limit kept out, Under the Shadow, The Spiders' Ring, Hidden Threat and Undisturbed Bones across the boxes, the saves, and a seeded mixed game in each scenario; the four scenarios' focused, card and source suites and the shared suites (129 tests) pass, as do The Wizard's Quest's and The Mines of Moria's simulation partitions (full games, normal); The Wizard's Quest's browser suite passes 110 checkpoints, now with a mixed build and the companion's panel; The Woodland Realm's, The Mines of Moria's and Escape from Khazad-dûm's browser suites (80 checkpoints each) still pass; npm run build, npm run check and npm run audit:rules pass.

@@ -1,8 +1,16 @@
 import type { GameState } from "../game/types";
 import { card } from "../game/cards";
-import { WQ, wizardsQuestPublicState } from "../game/wizards-quest-support";
+import {
+  WQ,
+  wizardsQuestPublicState,
+  wizardsQuestCompanionState,
+} from "../game/wizards-quest-support";
 import type { InspectedCard } from "./quest-inspection";
-import { FellowshipBuild, buildText } from "./fellowship-build";
+import {
+  FellowshipBuild,
+  FellowshipCompanion,
+  buildText,
+} from "./fellowship-build";
 import { CompetitiveTeams } from "./competitive-teams";
 import "./shadow-east.css";
 import "./fortress-nurn.css";
@@ -28,7 +36,8 @@ const STAGE_RULES: Record<string, string> = {
 };
 export function WizardsQuestState({ s, inspect }: Props) {
   const q = wizardsQuestPublicState(s);
-  if (!q) return null;
+  // A mixed advanced build: this box's cards in the companion scenario's game.
+  const c = wizardsQuestCompanionState(s);
   // A quest card is named by its B side; Rhosgobel by its own face.
   const link = (
     code: string,
@@ -44,6 +53,37 @@ export function WizardsQuestState({ s, inspect }: Props) {
       {label}
     </button>
   );
+  if (!q)
+    return c ? (
+      <FellowshipCompanion
+        scenario="the-wizards-quest"
+        title={c.title}
+        cards={c.cards}
+      >
+        {c.passGuards ? (
+          <span data-guarded={c.passGuards}>
+            Guarded: {c.passGuards} card{c.passGuards === 1 ? "" : "s"} under{" "}
+            {link(WQ.pass)}.
+          </span>
+        ) : null}
+        {c.underShadow || c.nightfall ? (
+          <span data-conditions={c.underShadow + c.nightfall}>
+            {c.underShadow ? (
+              <>
+                {link(WQ.shadow)}: each player plays at most 1 card each
+                phase.{" "}
+              </>
+            ) : null}
+            {c.nightfall ? (
+              <>
+                {link(WQ.nightfall)} ×{c.nightfall}: 1 more threat in the
+                refresh phase.
+              </>
+            ) : null}
+          </span>
+        ) : null}
+      </FellowshipCompanion>
+    ) : null;
   return (
     <section
       className="shadow-east-state fortress-nurn-state"

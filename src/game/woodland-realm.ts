@@ -33,6 +33,7 @@ import {
   wrHasTrait,
   wrRecipe,
   wrStageInfo,
+  wrCardState,
 } from "./woodland-realm-support";
 import { wrCardEffect, wrEncounter, wrShadow } from "./woodland-realm-cards";
 import {
@@ -127,26 +128,7 @@ export function setupWoodlandRealm(s: GameState) {
   s.encounterDeck = [];
   s.woodlandRealm = {
     ...fellowshipEventState(cards, WR.request),
-    mendorId: null,
-    markedId: null,
-    cap: null,
-    firstTreachery: null,
-    hallsProgress: null,
-    reduced: [],
-    despairRound: null,
-    blankShadow: [],
-    noPlayerReady: null,
-    noReady: [],
-    streamHeroes: [],
-    labyrinth: null,
-    labyrinthShadow: [],
-    defenseBoosts: [],
-    noDamage: [],
-    eaves: [],
-    engagedRound: [],
-    webPaid: [],
-    uncancelable: [],
-    resolving: [],
+    ...wrCardState(),
   };
   log(
     s,
@@ -881,7 +863,8 @@ export const WOODLAND_REALM_HOOKS: Batch4ScenarioHooks = {
   },
   committed: (s) => {
     const q = s.woodlandRealm;
-    if (!q || !atStage2B(s)) return;
+    // Each stage 2B card's limit (never in another scenario's game).
+    if (!q || q.companion || !atStage2B(s)) return;
     const m = mendor(s);
     const limit = m?.committed && !m.blanked ? 10 : 5;
     q.cap = { round: s.round, limit, placed: 0 };

@@ -3,10 +3,14 @@ import encounters from "../data/escape-khazad-encounter-cards.json";
 import quests from "../data/escape-khazad-quest-cards.json";
 import recipes from "../data/escape-khazad-recipes.json";
 import type { Card, GameState, Unit } from "./types";
+import type { EscapeKhazadState } from "./escape-khazad-types";
+import { MM_EVENT_CARDS } from "./mines-moria-support";
 import {
+  fellowshipEventOf,
   fellowshipEventPublicState,
   validFellowshipEvent,
   type FellowshipEventCards,
+  type FellowshipEventState,
 } from "./fellowship-event-support";
 export type { EscapeKhazadState } from "./escape-khazad-types";
 
@@ -85,15 +89,20 @@ const byCode = new Map(
   [...EK_ENCOUNTERS, ...EK_QUESTS].map((c) => [c.code, c]),
 );
 export const isEkCode = (c: string) => byCode.has(c);
+/**
+ * A card's printed data: this box's, else the companion box's (a mixed
+ * advanced build holds both, and the cards' effects read any encounter card).
+ */
+const printed = (c: string): Card | undefined =>
+  byCode.get(c) ?? MM_EVENT_CARDS.card(c);
 const traitsOf = (c: string) =>
-  (byCode.get(c)?.traits ?? "").split(".").map((t) => t.trim());
+  (printed(c)?.traits ?? "").split(".").map((t) => t.trim());
 export const ekHasTrait = (c: string, trait: string) =>
   traitsOf(c).includes(trait);
 /** The printed cost in the lower right corner (0 to 3), read from the scans. */
 export const ekCost = (c: string) =>
-  Number(
-    (byCode.get(c) as { corner_text?: string } | undefined)?.corner_text,
-  ) || 0;
+  Number((printed(c) as { corner_text?: string } | undefined)?.corner_text) ||
+  0;
 type Recipe = (typeof recipes)[number];
 export const ekRecipe = () => recipes[0] as Recipe;
 /** The 14 encounter sets of 5 cards, by number (15 to 28). */
@@ -125,6 +134,31 @@ export const ekSetLabel = (n: number) => {
 };
 /** The stage number of a quest card (its printed cost: 1, 2 or 3). */
 export const ekStageOf = (c: string) => Number(byCode.get(c)?.cost) || 0;
+/** The encounter cards' continuous state before any of them has acted (also a companion's). */
+export function ekCardState(): Omit<
+  EscapeKhazadState,
+  keyof FellowshipEventState
+> {
+  return {
+    baneAside: false,
+    baneSafe: null,
+    baneDamage: null,
+    bridgeDamage: 0,
+    bridgePlaced: null,
+    lair: null,
+    blank: [],
+    penalties: [],
+    enemyDefense: [],
+    noDamage: [],
+    fatigue: null,
+    noReady: [],
+    reduced: [],
+    dungeon: [],
+    nameless: [],
+    excess: null,
+    resolving: [],
+  };
+}
 /** The quest cards, sets and costs the shared quick build uses. */
 export const EK_EVENT_CARDS: FellowshipEventCards = {
   title: "Escape from Khazad-dûm",
@@ -137,6 +171,11 @@ export const EK_EVENT_CARDS: FellowshipEventCards = {
   stageOf: ekStageOf,
   cost: ekCost,
   card: (code) => byCode.get(code),
+  id: "escape-from-khazad-dum",
+  stateKey: "escapeKhazad",
+  cardState: ekCardState,
+  // The companion box (its module imports this one: read lazily).
+  companion: () => MM_EVENT_CARDS,
 };
 const STAGE_QUEST: Record<string, number> = {
   [EK.depths]: 10,
@@ -149,7 +188,7 @@ const STAGE_QUEST: Record<string, number> = {
 };
 export function ekStageInfo(s: GameState) {
   const q = s.escapeKhazad;
-  if (!q) return undefined;
+  if (!q || q.companion) return undefined;
   const c = byCode.get(q.currentQuest);
   if (!c) return undefined;
   const front = s.stageRevealing;
@@ -174,7 +213,7 @@ export const ekUnits = (s: GameState): Unit[] => [
 /** The scenario's public state, for the panel and the browser checks. */
 export function escapeKhazadPublicState(s: GameState) {
   const q = s.escapeKhazad;
-  if (!q) return undefined;
+  if (!q || q.companion) return undefined;
   const pit = s.staging.some((u) => u.code === EK.pit)
     ? ("staging" as const)
     : s.activeLocation?.code === EK.pit
@@ -207,6 +246,18 @@ export function escapeKhazadPublicState(s: GameState) {
     nameless: q.nameless.length,
   };
 }
+/** The cards' own state in The Mines of Moria's game (a mixed advanced build), for its panel. */
+export function escapeKhazadCompanionState(s: GameState) {
+  const q = s.escapeKhazad;
+  if (!q?.companion) return undefined;
+  return {
+    title: EK_EVENT_CARDS.title,
+    cards:
+      fellowshipEventOf(s)?.advanced?.filter((c) => byCode.has(c)).length ?? 0,
+    dungeon: q.dungeon.length,
+    nameless: q.nameless.length,
+  };
+}
 export function validateEscapeKhazad(
   s: GameState,
   unit: (u: unknown) => boolean,
@@ -222,7 +273,8 @@ export function validateEscapeKhazad(
   const count = (n: unknown) => Number.isInteger(n) && (n as number) >= 0;
   return (
     !!q &&
-    s.scenarioId === EK_SCENARIO &&
+    // A companion's cards join the companion scenario's game.
+    s.scenarioId === (q.companion ? MM_EVENT_CARDS.id : EK_SCENARIO) &&
     validFellowshipEvent(s, q, EK_EVENT_CARDS, (c) => byCode.has(c)) &&
     typeof q.baneAside === "boolean" &&
     (q.baneSafe === null || round(q.baneSafe)) &&

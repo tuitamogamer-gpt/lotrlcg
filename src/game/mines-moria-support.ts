@@ -3,10 +3,15 @@ import encounters from "../data/mines-moria-encounter-cards.json";
 import quests from "../data/mines-moria-quest-cards.json";
 import recipes from "../data/mines-moria-recipes.json";
 import type { Card, GameState, Unit } from "./types";
+import type { MinesMoriaState } from "./mines-moria-types";
+import { EK_EVENT_CARDS } from "./escape-khazad-support";
 import {
+  eitherBox,
+  fellowshipEventOf,
   fellowshipEventPublicState,
   validFellowshipEvent,
   type FellowshipEventCards,
+  type FellowshipEventState,
 } from "./fellowship-event-support";
 export type { MinesMoriaState } from "./mines-moria-types";
 
@@ -83,15 +88,20 @@ const byCode = new Map(
   [...MM_ENCOUNTERS, ...MM_QUESTS].map((c) => [c.code, c]),
 );
 export const isMmCode = (c: string) => byCode.has(c);
+/**
+ * A card's printed data: this box's, else the companion box's (a mixed
+ * advanced build holds both, and the cards' effects read any encounter card).
+ */
+const printed = (c: string): Card | undefined =>
+  byCode.get(c) ?? EK_EVENT_CARDS.card(c);
 const traitsOf = (c: string) =>
-  (byCode.get(c)?.traits ?? "").split(".").map((t) => t.trim());
+  (printed(c)?.traits ?? "").split(".").map((t) => t.trim());
 export const mmHasTrait = (c: string, trait: string) =>
   traitsOf(c).includes(trait);
 /** The printed cost in the lower right corner (0 to 3), read from the scans. */
 export const mmCost = (c: string) =>
-  Number(
-    (byCode.get(c) as { corner_text?: string } | undefined)?.corner_text,
-  ) || 0;
+  Number((printed(c) as { corner_text?: string } | undefined)?.corner_text) ||
+  0;
 type Recipe = (typeof recipes)[number];
 export const mmRecipe = () => recipes[0] as Recipe;
 /** The 14 encounter sets of 5 cards, by number. */
@@ -122,6 +132,31 @@ export const mmSetLabel = (n: number) => {
 };
 /** The stage number of a quest card (its printed cost: 1, 2 or 3). */
 export const mmStageOf = (c: string) => Number(byCode.get(c)?.cost) || 0;
+/** The encounter cards' continuous state before any of them has acted (also a companion's). */
+export function mmCardState(): Omit<
+  MinesMoriaState,
+  keyof FellowshipEventState
+> {
+  return {
+    guarded: [],
+    guarding: null,
+    hidden: [],
+    stagingBonus: [],
+    signs: null,
+    zigil: [],
+    caps: [],
+    brood: null,
+    lightless: [],
+    firstTreachery: null,
+    questEnded: null,
+    noReady: [],
+    noDamage: [],
+    engagedRound: [],
+    massing: [],
+    warlords: [],
+    resolving: [],
+  };
+}
 /** The quest cards, sets and costs the shared quick build uses. */
 export const MM_EVENT_CARDS: FellowshipEventCards = {
   title: "The Mines of Moria",
@@ -134,6 +169,11 @@ export const MM_EVENT_CARDS: FellowshipEventCards = {
   stageOf: mmStageOf,
   cost: mmCost,
   card: (code) => byCode.get(code),
+  id: "the-mines-of-moria",
+  stateKey: "minesMoria",
+  cardState: mmCardState,
+  // The companion box (its module imports this one: read lazily).
+  companion: () => EK_EVENT_CARDS,
 };
 const STAGE_QUEST: Record<string, number> = {
   [MM.request]: 5,
@@ -146,7 +186,7 @@ const STAGE_QUEST: Record<string, number> = {
 };
 export function mmStageInfo(s: GameState) {
   const q = s.minesMoria;
-  if (!q) return undefined;
+  if (!q || q.companion) return undefined;
   const c = byCode.get(q.currentQuest);
   if (!c) return undefined;
   const front = s.stageRevealing;
@@ -169,7 +209,7 @@ export const mmUnits = (s: GameState): Unit[] => [
 /** The scenario's public state, for the panel and the browser checks. */
 export function minesMoriaPublicState(s: GameState) {
   const q = s.minesMoria;
-  if (!q) return undefined;
+  if (!q || q.companion) return undefined;
   const watcher = s.staging.some((u) => u.code === MM.watcher)
     ? ("staging" as const)
     : engagedUnits(s).some((u) => u.code === MM.watcher)
@@ -198,13 +238,32 @@ export function minesMoriaPublicState(s: GameState) {
     cap,
   };
 }
+/** The cards' own state in Escape from Khazad-dûm's game (a mixed advanced build), for its panel. */
+export function minesMoriaCompanionState(s: GameState) {
+  const q = s.minesMoria;
+  if (!q?.companion) return undefined;
+  const key = `${s.round}:${s.phase === "staging" ? "quest" : s.phase}`;
+  return {
+    title: MM_EVENT_CARDS.title,
+    cards:
+      fellowshipEventOf(s)?.advanced?.filter((c) => byCode.has(c)).length ?? 0,
+    hidden: q.hidden.length,
+    cap: q.caps
+      .filter((x) => x.key === key)
+      .reduce<number | null>(
+        (m, x) => Math.min(m ?? Infinity, x.limit - x.placed),
+        null,
+      ),
+  };
+}
 export function validateMinesMoria(
   s: GameState,
   unit: (u: unknown) => boolean,
 ) {
   const q = s.minesMoria;
   if (q === undefined) return s.scenarioId !== MM_SCENARIO;
-  const known = (c: unknown) => typeof c === "string" && byCode.has(c);
+  // Any encounter card of either box (a mixed advanced build).
+  const known = (c: unknown) => eitherBox(MM_EVENT_CARDS, c);
   const player = (p: unknown) => Number.isInteger(p) && (p as number) >= 0;
   const round = (r: unknown) => Number.isInteger(r);
   const id = (v: unknown) => typeof v === "string";
@@ -213,7 +272,8 @@ export function validateMinesMoria(
     list.every((x) => id(x?.id) && typeof x.key === "string");
   return (
     !!q &&
-    s.scenarioId === MM_SCENARIO &&
+    // A companion's cards join the companion scenario's game.
+    s.scenarioId === (q.companion ? EK_EVENT_CARDS.id : MM_SCENARIO) &&
     validFellowshipEvent(s, q, MM_EVENT_CARDS, (c) => byCode.has(c)) &&
     Array.isArray(q.guarded) &&
     q.guarded.every(

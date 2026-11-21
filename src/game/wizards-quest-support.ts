@@ -3,10 +3,14 @@ import encounters from "../data/wizards-quest-encounter-cards.json";
 import quests from "../data/wizards-quest-quest-cards.json";
 import recipes from "../data/wizards-quest-recipes.json";
 import type { Card, GameState, Unit } from "./types";
+import type { WizardsQuestState } from "./wizards-quest-types";
+import { WR_EVENT_CARDS, wrTurnedPoints } from "./woodland-realm-support";
 import {
+  fellowshipEventOf,
   fellowshipEventPublicState,
   validFellowshipEvent,
   type FellowshipEventCards,
+  type FellowshipEventState,
 } from "./fellowship-event-support";
 export type { WizardsQuestState } from "./wizards-quest-types";
 
@@ -84,16 +88,21 @@ const byCode = new Map(
   [...WQ_ENCOUNTERS, ...WQ_QUESTS].map((c) => [c.code, c]),
 );
 export const isWqCode = (c: string) => byCode.has(c);
+/**
+ * A card's printed data: this box's, else the companion box's (a mixed
+ * advanced build holds both, and the cards' effects read any encounter card).
+ */
+const printed = (c: string): Card | undefined =>
+  byCode.get(c) ?? WR_EVENT_CARDS.card(c);
 const traitsOf = (c: string) =>
-  (byCode.get(c)?.traits ?? "").split(".").map((t) => t.trim());
+  (printed(c)?.traits ?? "").split(".").map((t) => t.trim());
 export const wqHasTrait = (c: string, trait: string) =>
   traitsOf(c).includes(trait);
-export const wqType = (c: string) => byCode.get(c)?.type_code;
+export const wqType = (c: string) => printed(c)?.type_code;
 /** The printed cost in the lower right corner (0 to 3). */
 export const wqCost = (c: string) =>
-  Number(
-    (byCode.get(c) as { corner_text?: string } | undefined)?.corner_text,
-  ) || 0;
+  Number((printed(c) as { corner_text?: string } | undefined)?.corner_text) ||
+  0;
 type Recipe = (typeof recipes)[number];
 export const wqRecipe = () => recipes[0] as Recipe;
 /** The 14 encounter sets of 5 cards, by number. */
@@ -124,6 +133,31 @@ export const wqSetLabel = (n: number) => {
 };
 /** The stage number of a quest card (its printed cost: 1, 2 or 3). */
 export const wqStageOf = (c: string) => Number(byCode.get(c)?.cost) || 0;
+/** The encounter cards' continuous state before any of them has acted (also a companion's). */
+export function wqCardState(): Omit<
+  WizardsQuestState,
+  keyof FellowshipEventState
+> {
+  return {
+    forkId: null,
+    carried: [],
+    passGuards: [],
+    guardedHeroes: [],
+    huntingAttack: null,
+    nightfall: [],
+    plays: [],
+    storm: null,
+    fog: null,
+    pine: null,
+    fogShadow: [],
+    noReady: [],
+    noDamage: [],
+    engagedRound: [],
+    boosts: [],
+    gladeRound: null,
+    resolving: [],
+  };
+}
 /** The quest cards, sets and costs the shared quick build uses. */
 export const WQ_EVENT_CARDS: FellowshipEventCards = {
   title: "The Wizard's Quest",
@@ -136,6 +170,11 @@ export const WQ_EVENT_CARDS: FellowshipEventCards = {
   stageOf: wqStageOf,
   cost: wqCost,
   card: (code) => byCode.get(code),
+  id: "the-wizards-quest",
+  stateKey: "wizardsQuest",
+  cardState: wqCardState,
+  // The companion box (its module imports this one: read lazily).
+  companion: () => WR_EVENT_CARDS,
 };
 const STAGE_QUEST: Record<string, number> = {
   [WQ.request]: 10,
@@ -150,14 +189,16 @@ const playerCount = (s: GameState) =>
   s.table ? s.table.seats.filter((x) => !x.eliminated).length : 1;
 export function wqStageInfo(s: GameState) {
   const q = s.wizardsQuest;
-  if (!q) return undefined;
+  if (!q || q.companion) return undefined;
   const c = byCode.get(q.currentQuest);
   if (!c) return undefined;
   const front = s.stageRevealing;
-  // A New Terror Abroad: +5 quest points per player.
+  // A New Terror Abroad: +5 quest points per player; The Woodland Realm's
+  // Turned Around (a mixed advanced build): +5 for each attached copy.
   const goal =
     (STAGE_QUEST[q.currentQuest] ?? 0) +
-    (q.currentQuest === WQ.terror ? 5 * playerCount(s) : 0);
+    (q.currentQuest === WQ.terror ? 5 * playerCount(s) : 0) +
+    wrTurnedPoints(s, q.currentQuest);
   return {
     name: front ? c.name : (c.back_name ?? c.name),
     cardCode: c.code,
@@ -180,7 +221,7 @@ export const wqUnits = (s: GameState): Unit[] => [
 /** The scenario's public state, for the panel and the browser checks. */
 export function wizardsQuestPublicState(s: GameState) {
   const q = s.wizardsQuest;
-  if (!q) return undefined;
+  if (!q || q.companion) return undefined;
   const where = (code: string) => {
     if (s.staging.some((u) => u.code === code)) return "staging" as const;
     if (engagedUnits(s).some((u) => u.code === code)) return "engaged" as const;
@@ -207,6 +248,21 @@ export function wizardsQuestPublicState(s: GameState) {
     nightfall: q.nightfall.length,
   };
 }
+/** The cards' own state in The Woodland Realm's game (a mixed advanced build), for its panel. */
+export function wizardsQuestCompanionState(s: GameState) {
+  const q = s.wizardsQuest;
+  if (!q?.companion) return undefined;
+  return {
+    title: WQ_EVENT_CARDS.title,
+    cards:
+      fellowshipEventOf(s)?.advanced?.filter((c) => byCode.has(c)).length ?? 0,
+    passGuards: q.passGuards.length,
+    underShadow: (s.questAttachments?.[q.currentQuest] ?? []).filter(
+      (a) => a.code === WQ.shadow,
+    ).length,
+    nightfall: q.nightfall.length,
+  };
+}
 export function validateWizardsQuest(
   s: GameState,
   unit: (u: unknown) => boolean,
@@ -219,7 +275,8 @@ export function validateWizardsQuest(
     (typeof v === "object" && typeof (v as { key?: unknown }).key === "string");
   return (
     !!q &&
-    s.scenarioId === WQ_SCENARIO &&
+    // A companion's cards join the companion scenario's game.
+    s.scenarioId === (q.companion ? WR_EVENT_CARDS.id : WQ_SCENARIO) &&
     validFellowshipEvent(s, q, WQ_EVENT_CARDS, (c) => byCode.has(c)) &&
     (q.forkId === null || typeof q.forkId === "string") &&
     Array.isArray(q.carried) &&

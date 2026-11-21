@@ -21,6 +21,7 @@ import {
   mmHasTrait,
   mmRecipe,
   mmStageInfo,
+  mmCardState,
 } from "./mines-moria-support";
 import type { MinesMoriaState } from "./mines-moria-types";
 import { mmCardEffect, mmEncounter, mmShadow } from "./mines-moria-cards";
@@ -125,23 +126,7 @@ export function setupMinesMoria(s: GameState) {
   s.encounterDeck = [];
   s.minesMoria = {
     ...fellowshipEventState(cards, MM.request),
-    guarded: [],
-    guarding: null,
-    hidden: [],
-    stagingBonus: [],
-    signs: null,
-    zigil: [],
-    caps: [],
-    brood: null,
-    lightless: [],
-    firstTreachery: null,
-    questEnded: null,
-    noReady: [],
-    noDamage: [],
-    engagedRound: [],
-    massing: [],
-    warlords: [],
-    resolving: [],
+    ...mmCardState(),
   };
   log(
     s,

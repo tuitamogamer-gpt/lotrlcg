@@ -1,8 +1,16 @@
 import type { GameState } from "../game/types";
 import { card } from "../game/cards";
-import { EK, escapeKhazadPublicState } from "../game/escape-khazad-support";
+import {
+  EK,
+  escapeKhazadPublicState,
+  escapeKhazadCompanionState,
+} from "../game/escape-khazad-support";
 import type { InspectedCard } from "./quest-inspection";
-import { FellowshipBuild, buildText } from "./fellowship-build";
+import {
+  FellowshipBuild,
+  FellowshipCompanion,
+  buildText,
+} from "./fellowship-build";
 import { CompetitiveTeams } from "./competitive-teams";
 import "./shadow-east.css";
 import "./fortress-nurn.css";
@@ -35,7 +43,8 @@ const BANE: Record<string, string> = {
 };
 export function EscapeKhazadState({ s, inspect }: Props) {
   const q = escapeKhazadPublicState(s);
-  if (!q) return null;
+  // A mixed advanced build: this box's cards in the companion scenario's game.
+  const c = escapeKhazadCompanionState(s);
   // A quest card is named by its B side; the other cards by their own face.
   const link = (
     code: string,
@@ -51,6 +60,31 @@ export function EscapeKhazadState({ s, inspect }: Props) {
       {label}
     </button>
   );
+  if (!q)
+    return c ? (
+      <FellowshipCompanion
+        scenario="escape-from-khazad-dum"
+        title={c.title}
+        cards={c.cards}
+      >
+        {c.dungeon || c.nameless ? (
+          <span data-dungeon={c.dungeon} data-nameless={c.nameless}>
+            {c.dungeon ? (
+              <>
+                Guarded under {link(EK.dungeon)}: {c.dungeon} all
+                {c.dungeon === 1 ? "y" : "ies"}.{" "}
+              </>
+            ) : null}
+            {c.nameless ? (
+              <>
+                {link(EK.nameless)}: {c.nameless} player card
+                {c.nameless === 1 ? "" : "s"} attached as guarded attachments.
+              </>
+            ) : null}
+          </span>
+        ) : null}
+      </FellowshipCompanion>
+    ) : null;
   return (
     <section
       className="shadow-east-state fortress-nurn-state"

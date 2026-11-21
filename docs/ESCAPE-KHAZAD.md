@@ -103,8 +103,16 @@ Interpretations:
 - **The box.** A card can be chosen no more times than the box holds it (1 to
   3 copies of each card, within the rules' limits).
 - **Mixing.** The rulebook also allows The Mines of Moria's encounter cards
-  (never its quest cards); the engine offers only this scenario's, whose
-  scripts run in this scenario's game.
+  (never its quest cards; the engine also leaves out its double-sided set-aside
+  card, which only its own scenario's setup uses): each dialog offers both
+  boxes' cards, the companion box's marked "from The Mines of Moria", and the
+  scenario panel counts them. Once the deck is built, the companion's card
+  scripts join this scenario's game with their own card state, which follows
+  this scenario's main quest card, so its stage rules never apply; each card
+  reads the printed cost and Traits of either box's cards (for example, Hidden
+  Threat puts a card under this scenario's main quest). Its panel lists the
+  companion's card state, and saves keep it only with the companion box's cards
+  in a built deck.
 
 ## The competitive mode
 

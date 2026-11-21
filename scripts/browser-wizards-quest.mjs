@@ -19,6 +19,7 @@ import {
   wqCost,
   wqRecipe,
 } from "../src/game/wizards-quest-support.ts";
+import { isWrCode } from "../src/game/woodland-realm-support.ts";
 import {
   allies,
   atQuest,
@@ -236,7 +237,8 @@ try {
     );
     await checkpoint("radagasts-request-setup", width);
     // The advanced build: the lobby's switch, then 35 encounter cards chosen
-    // one by one (here one, then the rest at random).
+    // one by one (here one of the companion box, The Woodland Realm's, then
+    // the rest at random).
     await fresh(page, "the-wizards-quest", 2, false);
     await page.locator(".advanced-build-toggle input").setChecked(true);
     await page.locator("#start-btn").click();
@@ -263,10 +265,13 @@ try {
     assert.deepEqual(s.wizardsQuest.advanced, []);
     await page.locator(`${panel} [data-advanced='0']`).waitFor();
     await checkpoint("advanced-build", width);
-    const picked = s.choice.options.find((o) => o.code).id;
+    const picked = s.choice.options.find((o) =>
+      / from The Woodland Realm \(/.test(o.label),
+    ).id;
     s = await choose(page, picked);
     assert.deepEqual(s.wizardsQuest.advanced, [picked]);
     assert.ok(s.choice.options.some((o) => o.id === "undo"));
+    await page.locator(`${panel} [data-advanced-companion='1']`).waitFor();
     s = await choose(page, "random");
     assert.equal(s.wizardsQuest.advanced.length, 35);
     assert.equal(s.wizardsQuest.building, null);
@@ -276,6 +281,21 @@ try {
     );
     await page.locator(`${panel} [data-advanced='35']`).waitFor();
     await checkpoint("advanced-build-done", width);
+    // The mixed build: The Woodland Realm's card state joins the game and
+    // follows its main quest; its panel shows its cards.
+    assert.equal(s.woodlandRealm.companion, true);
+    assert.equal(s.woodlandRealm.currentQuest, s.wizardsQuest.currentQuest);
+    const joined = s.wizardsQuest.advanced.filter(isWrCode).length;
+    assert.ok(joined >= 1);
+    await page
+      .locator(
+        `[data-companion-panel='the-woodland-realm'][data-companion='${joined}']`,
+      )
+      .waitFor();
+    await page
+      .locator(`${panel} [data-advanced-companion='${joined}']`)
+      .waitFor();
+    await checkpoint("advanced-build-mixed", width);
     await fresh(page, "the-wizards-quest", 2, false);
     await page.locator(".advanced-build-toggle input").setChecked(false);
     // The competitive mode: two teams of one player, each scenario built by

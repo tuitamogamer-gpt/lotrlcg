@@ -39,6 +39,7 @@ import {
   ekRecipe,
   ekStageInfo,
   ekStageOf,
+  ekCardState,
 } from "./escape-khazad-support";
 import {
   activeKey,
@@ -147,23 +148,7 @@ export function setupEscapeKhazad(s: GameState) {
   s.encounterDeck = [];
   s.escapeKhazad = {
     ...fellowshipEventState(cards, EK.depths),
-    baneAside: false,
-    baneSafe: null,
-    baneDamage: null,
-    bridgeDamage: 0,
-    bridgePlaced: null,
-    lair: null,
-    blank: [],
-    penalties: [],
-    enemyDefense: [],
-    noDamage: [],
-    fatigue: null,
-    noReady: [],
-    reduced: [],
-    dungeon: [],
-    nameless: [],
-    excess: null,
-    resolving: [],
+    ...ekCardState(),
   };
   log(
     s,

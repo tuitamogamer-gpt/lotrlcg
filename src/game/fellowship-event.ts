@@ -7,7 +7,13 @@ import type {
   FellowshipEventCards,
   FellowshipEventState,
 } from "./fellowship-event-support";
-import { advancedPool } from "./fellowship-event-support";
+import {
+  advancedCards,
+  advancedPool,
+  fellowshipCompanionOf,
+  fellowshipCompanionState,
+  fromCompanion,
+} from "./fellowship-event-support";
 import {
   ADVANCED_COST,
   ADVANCED_EACH,
@@ -241,11 +247,15 @@ export function fellowshipEventEffect(
         prepend(s, fx(k("Build"), { player: first }));
         return true;
       }
+      // The scenario's box and the companion box's encounter cards.
       const pool = advancedPool(cfg);
-      const t = advancedTally(chosen, cfg);
+      const cards = advancedCards(cfg);
+      const t = advancedTally(chosen, cards);
       const count = (c: string) => chosen.filter((x) => x === c).length;
       const most = (c: string) =>
-        Math.min(advancedLimit(cfg, c), pool.filter((x) => x === c).length);
+        Math.min(advancedLimit(cards, c), pool.filter((x) => x === c).length);
+      const from = (c: string) =>
+        fromCompanion(cfg, c) ? ` from ${cfg.companion!().title}` : "";
       const last = chosen.at(-1);
       // Taking back the last card and the random rest, then the cards.
       choose(
@@ -272,17 +282,17 @@ export function fellowshipEventEffect(
               fx(k("AdvancedPick"), { player: first }),
             ],
           },
-          ...advancedOptions(chosen, pool, cfg).map((c) => ({
+          ...advancedOptions(chosen, pool, cards).map((c) => ({
             id: c,
             code: c,
-            label: `Add ${card(c).name} (${card(c).type_code}, cost ${cfg.cost(c)}; ${count(c)} of ${most(c)} chosen)`,
+            label: `Add ${card(c).name}${from(c)} (${card(c).type_code}, cost ${cards.cost(c)}; ${count(c)} of ${most(c)} chosen)`,
             effects: [
               fx(k("AdvancedTake"), { code: c, player: first }),
               fx(k("AdvancedPick"), { player: first }),
             ],
           })),
         ],
-        `Chosen: ${t.size} cards with a total cost of ${t.cost} (no more than ${ADVANCED_COST}); ${t.enemy} enemies, ${t.location} locations and ${t.treachery} treacheries (at least ${ADVANCED_EACH} of each). No more than 3 copies of each non-unique card and 1 of each unique card.`,
+        `Chosen: ${t.size} cards with a total cost of ${t.cost} (no more than ${ADVANCED_COST}); ${t.enemy} enemies, ${t.location} locations and ${t.treachery} treacheries (at least ${ADVANCED_EACH} of each). No more than 3 copies of each non-unique card and 1 of each unique card.${cfg.companion ? ` The encounter cards of ${cfg.companion().title} may be included.` : ""}`,
       );
       return true;
     }
@@ -292,7 +302,11 @@ export function fellowshipEventEffect(
         !q.building ||
         !chosen ||
         !e.code ||
-        !advancedOptions(chosen, advancedPool(cfg), cfg).includes(e.code)
+        !advancedOptions(
+          chosen,
+          advancedPool(cfg),
+          advancedCards(cfg),
+        ).includes(e.code)
       )
         return true;
       chosen.push(e.code);
@@ -305,10 +319,11 @@ export function fellowshipEventEffect(
       const chosen = q.advanced;
       if (!q.building || !chosen) return true;
       const pool = advancedPool(cfg);
+      const cards = advancedCards(cfg);
       for (
-        let options = advancedOptions(chosen, pool, cfg);
+        let options = advancedOptions(chosen, pool, cards);
         options.length;
-        options = advancedOptions(chosen, pool, cfg)
+        options = advancedOptions(chosen, pool, cards)
       )
         chosen.push(shuffle(s, options)[0]);
       return true;
@@ -317,13 +332,24 @@ export function fellowshipEventEffect(
       if (!q.building) return true;
       if (q.advanced) {
         const deck = [...q.advanced];
+        // The scenario's own cards leave its box; the companion box's join
+        // the game with their scenario's card state.
         for (const c of deck) takeFrom(q.box, c);
+        const joined = deck.filter((c) => fromCompanion(cfg, c)).length;
+        const comp = cfg.companion?.();
+        if (joined && comp)
+          Object.assign(s, {
+            [comp.stateKey]: {
+              ...fellowshipCompanionState(q.currentQuest),
+              ...comp.cardState(),
+            },
+          });
         s.encounterDeck = shuffle(s, deck);
         q.building = null;
-        const t = advancedTally(deck, cfg);
+        const t = advancedTally(deck, advancedCards(cfg));
         log(
           s,
-          `${cfg.title}: the advanced build's encounter deck holds ${t.size} cards with a total cost of ${t.cost}: ${t.enemy} enemies, ${t.location} locations and ${t.treachery} treacheries.`,
+          `${cfg.title}: the advanced build's encounter deck holds ${t.size} cards with a total cost of ${t.cost}: ${t.enemy} enemies, ${t.location} locations and ${t.treachery} treacheries${joined && comp ? ` (${joined} from ${comp.title})` : ""}.`,
           "chapter",
         );
         return true;
@@ -420,6 +446,9 @@ export function fellowshipEventEffect(
         return true;
       }
       q.currentQuest = next;
+      // The companion's cards follow the main quest card.
+      const comp = q.companion ? undefined : fellowshipCompanionOf(s);
+      if (comp) comp.currentQuest = next;
       s.stage = cfg.stageOf(next);
       s.progress = 0;
       s.stageRevealing = true;
