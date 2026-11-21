@@ -5,6 +5,7 @@ import { wandererDeckProblems } from "./wainriders-player-support";
 import { huntersDeckProblems } from "./ulfast-player-support";
 import { voyageDeckProblems } from "./perilous-voyage-support";
 import { hasEncounterKeyword } from "./encounter-keyword";
+import { isDeckCard } from "./collection";
 export { startingThreat } from "./starting-threat";
 import { card, playerCards, SCRIPTED } from "./cards";
 import { BUILT_IN_DECKS } from "./built-in-decks";
@@ -48,15 +49,7 @@ export const HERO_CARDS: Card[] = playerCards.filter(
     c.sphere_code !== "baggins" &&
     c.sphere_code !== "fellowship",
 );
-export const DECK_CARDS: Card[] = playerCards.filter(
-  (c) =>
-    c.type_code !== "hero" &&
-    !hasEncounterKeyword(c) &&
-    c.sphere_code !== "encounter" &&
-    SCRIPTED.has(c.code) &&
-    !c.code.startsWith("rc") &&
-    !c.treasure,
-);
+export const DECK_CARDS: Card[] = playerCards.filter(isDeckCard);
 const heroCodes = new Set(HERO_CARDS.map((c) => c.code));
 const deckCodes = new Set(DECK_CARDS.map((c) => c.code));
 const names = new Map(playerCards.map((c) => [c.code, c.name]));

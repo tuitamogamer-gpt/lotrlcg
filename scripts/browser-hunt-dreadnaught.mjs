@@ -278,6 +278,32 @@ try {
     for (let i = 0; i < 10 && s.choice; i++)
       s = await choose(page, s.choice.options[0].id);
     await page.locator(`${panel} [data-ship='${HD.goldenWing}:B']`).waitFor();
+    // Silent Mist's Upgraded side: events from the discard pile and/or the
+    // collection (following deckbuilding rules), sphere by sphere.
+    const mist = base(1, "standard", [HD.silentMist]);
+    mist.deck.splice(mist.deck.indexOf("01020"), 1);
+    mist.discard.push("01020");
+    mist.queue.push(fx("hdMistFlip", { player: 0 }));
+    flush(mist);
+    await load(page, mist);
+    s = await saved(page);
+    assert.match(
+      s.choice.title,
+      /^Silent Mist · Add up to 2 more events from your discard pile and\/or your collection/,
+    );
+    await checkpoint("silent-mist-collection", width);
+    s = await choose(page, "collection");
+    assert.match(s.choice.title, /^Silent Mist · Choose a sphere/);
+    s = await choose(page, "lore");
+    assert.match(s.choice.title, /^Silent Mist · Add a Lore event/);
+    await checkpoint("silent-mist-lore-events", width);
+    const lore = s.choice.options.find((o) => o.id !== "spheres");
+    s = await choose(page, lore.id);
+    assert.ok(s.hand.some((u) => u.code === lore.id));
+    assert.match(s.choice.title, /Add up to 1 more event/);
+    s = await choose(page, "01020");
+    assert.equal(s.choice, null);
+    assert.ok(s.hand.some((u) => u.code === "01020"));
     // Corsair Skirmisher: the capture response.
     const capture = base(1);
     const skirmisher = engaged(capture, HD.skirmisher);

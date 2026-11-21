@@ -64,10 +64,9 @@ which the shared module now lets a scenario do.
 - Hall of Beorn gives the scenario no difficulty rating; the atlas rates it 6.
 - **Easy mode** keeps the whole recipe (the event predates easy-mode icons) and
   gives each hero its additional starting resource.
-- **The advanced build** (35 encounter cards chosen one by one) and **the
-  competitive mode** (two teams racing through their own games, see below) are
-  supported. **Not supported**: The Mines of Moria's encounter cards in the
-  advanced build (the rulebook lets the two boxes mix).
+- **The advanced build** (35 encounter cards chosen one by one, The Mines of Moria's
+  encounter cards included, see Mixing below) and **the competitive mode**
+  (two teams racing through their own games, see below) are supported.
 
 ## The cooperative rules
 

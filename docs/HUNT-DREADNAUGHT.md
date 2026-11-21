@@ -52,9 +52,8 @@ Dreadnaught.
 - The rules insert (Hall of Beorn's scans) gives the ship, Corsair deck,
   global value and keyword rules below.
 - The atlas rates the scenario 6.
-- **Not supported**: Silent Mist's "your collection" (its Upgraded side's
-  Response takes events from the discard pile only). The product's player
-  card, the contract A Perilous Voyage, is supported (see below).
+- Silent Mist's "your collection" is supported (see the ships below). The
+  product's player card, the contract A Perilous Voyage, is supported too.
 
 ## Setup
 
@@ -129,6 +128,25 @@ Corsair enemy into play engaged with them.
 | Silent Mist             | Starting hand of 8; Action events costing 3 or more cost 1 less.                                                                               | They cost 2 less; when it flips, add up to 2 events from your discard pile to your hand.                                     |
 | Swan Ship of Dol Amroth | Setup: 1 resource on each of your heroes; Action: spend 2 resources to ready a character (once per round).                                     | Action: spend 1 resource to ready a card (once per round); when it flips, add 2 resources to a hero and ready a card.        |
 | Twilight's Call         | The first card you play each round needs no resource match; play an ally or attachment outside the planning phase once per round (its Action). | Each card you play needs no resource match, and its Action has no limit; when it flips, draw 3 cards.                        |
+
+Silent Mist's Upgraded side takes up to 2 events in all from its player's
+discard pile and/or collection. **The collection** is every event the engine
+registers that the player's deck could include under the deckbuilding rules
+(`src/game/collection.ts`):
+
+- never a [fellowship] or [baggins] event, a treasure or an Encounter-keyword
+  card;
+- at most 3 copies by title, or fewer for the card's deck limit (Justice Shall
+  Be Done allows 1);
+- Council of the Wise allows 1 copy and Bond of Friendship 2;
+- copies already in the player's deck, hand and discard pile count, and so do
+  the cards they own in play.
+
+The choice offers the discard pile's events and "Search your collection". The
+collection is browsed by sphere, each sphere with its number of events, and
+the player can go back from either list. A collection card joins the hand
+from outside the game. Deck-size rules (the 50-card minimum, and Bond of
+Friendship's exact sphere counts) do not apply to a card added mid-game.
 
 Silent Mist's Action, which has no limit, works as a cost reduction on each
 event with an Action that its player plays from hand; Twilight's Call's Action

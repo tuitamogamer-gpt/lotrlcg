@@ -37,6 +37,7 @@ import { isShipEnemy, isShipObjective } from "./ships";
 import { reduceThreat } from "./threat-reduction";
 import { rhosgobelHeal } from "./rhosgobel";
 import { unitType } from "./card-types";
+import { collectionCards } from "./collection";
 import {
   HD,
   HD_CORSAIR_DECK,
@@ -765,10 +766,11 @@ function hdEffect(s: GameState, e: Effect): boolean {
       const events = [
         ...new Set(s.discard.filter((c) => card(c).type_code === "event")),
       ];
-      if (left <= 0 || !events.length) return true;
+      const spheres = mistSpheres(s, p);
+      if (left <= 0 || (!events.length && !spheres.length)) return true;
       choose(
         s,
-        `Silent Mist · Add up to ${left} more events from your discard pile to your hand${seatLabel(s, p)}`,
+        `Silent Mist · Add up to ${left} more events from your discard pile and/or your collection to your hand${seatLabel(s, p)}`,
         [
           ...events.map((c) => ({
             id: c,
@@ -779,7 +781,73 @@ function hdEffect(s: GameState, e: Effect): boolean {
               fx("hdMistFlip", { count: left - 1, player: p }),
             ],
           })),
+          ...(spheres.length
+            ? [
+                {
+                  id: "collection",
+                  label: "Search your collection",
+                  detail:
+                    "Events your deck could include (deckbuilding rules: copies by title, deck limits and your contract).",
+                  effects: [fx("hdMistSphere", { count: left, player: p })],
+                },
+              ]
+            : []),
           { id: "done", label: "Add no more events", effects: [] },
+        ],
+      );
+      return true;
+    }
+    case "hdMistSphere": {
+      const left = e.count ?? 0;
+      const spheres = mistSpheres(s, p);
+      if (left <= 0 || !spheres.length) return true;
+      choose(
+        s,
+        `Silent Mist · Choose a sphere in your collection (${left} ${left === 1 ? "event" : "events"} left)${seatLabel(s, p)}`,
+        [
+          ...spheres.map(({ sphere, count }) => ({
+            id: sphere,
+            label: `${sphereLabel(sphere)} events (${count})`,
+            effects: [
+              fx("hdMistCollection", { count: left, text: sphere, player: p }),
+            ],
+          })),
+          {
+            id: "back",
+            label: "Back to your discard pile",
+            effects: [fx("hdMistFlip", { count: left, player: p })],
+          },
+        ],
+      );
+      return true;
+    }
+    case "hdMistCollection": {
+      const left = e.count ?? 0;
+      const events = mistEvents(s, p).filter((c) => c.sphere_code === e.text);
+      if (left <= 0) return true;
+      if (!events.length) {
+        prepend(s, fx("hdMistSphere", { count: left, player: p }));
+        return true;
+      }
+      choose(
+        s,
+        `Silent Mist · Add a ${sphereLabel(e.text ?? "")} event from your collection to your hand${seatLabel(s, p)}`,
+        [
+          ...events.map((c) => ({
+            id: c.code,
+            code: c.code,
+            label: `Add ${c.name} to your hand`,
+            detail: `Cost ${c.cost ?? "–"}`,
+            effects: [
+              fx("hdCollectionToHand", { code: c.code, player: p }),
+              fx("hdMistFlip", { count: left - 1, player: p }),
+            ],
+          })),
+          {
+            id: "spheres",
+            label: "Choose another sphere",
+            effects: [fx("hdMistSphere", { count: left, player: p })],
+          },
         ],
       );
       return true;
@@ -789,6 +857,19 @@ function hdEffect(s: GameState, e: Effect): boolean {
         const u = make(s, e.code!);
         u.owner = p;
         s.hand.push(u);
+      }
+      return true;
+    case "hdCollectionToHand":
+      // A card from outside the game: it joins the player's cards in hand.
+      if (mistEvents(s, p).some((c) => c.code === e.code)) {
+        const u = make(s, e.code!);
+        u.owner = p;
+        s.hand.push(u);
+        log(
+          s,
+          `Silent Mist: ${who(s, p)} ${verb(s, "add")} ${card(e.code!).name} from ${their(s)} collection to ${their(s)} hand.`,
+          "good",
+        );
       }
       return true;
     case "hdSwanFlip": {
@@ -1303,6 +1384,21 @@ const abilityLabel = (code: string) =>
                 : undefined;
 
 // ---------------------------------------------------------------------------
+/** Silent Mist's collection: the events its player's deck could include. */
+const mistEvents = (s: GameState, p: number) => collectionCards(s, p, "event");
+/** The spheres of those events, each with its count. */
+const mistSpheres = (s: GameState, p: number) => {
+  const counts = new Map<string, number>();
+  for (const c of mistEvents(s, p))
+    counts.set(c.sphere_code ?? "", (counts.get(c.sphere_code ?? "") ?? 0) + 1);
+  return MIST_SPHERES.filter((sphere) => counts.has(sphere)).map((sphere) => ({
+    sphere,
+    count: counts.get(sphere)!,
+  }));
+};
+const MIST_SPHERES = ["leadership", "lore", "spirit", "tactics", "neutral"];
+const sphereLabel = (sphere: string) =>
+  sphere.charAt(0).toUpperCase() + sphere.slice(1);
 // Silent Mist and Twilight's Call.
 
 const printedCost = (code: string) => Number(card(code).cost);

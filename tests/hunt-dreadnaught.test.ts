@@ -25,6 +25,7 @@ import {
   seatView,
 } from "../src/game/table";
 import { mainQuestUnit } from "../src/game/quest-state";
+import { collectionCards } from "../src/game/collection";
 import { availableAbilities } from "../src/game/actions";
 import { effectiveKeyword, hasTrait } from "../src/game/expansion-passives";
 import {
@@ -525,6 +526,88 @@ test("Eithiliant's Upgraded side: after it flips, its controller shuffles up to 
   assert.ok(
     logs(s).some((l) => /Isle of Fortune/.test(l) && /explored/i.test(l)),
   );
+});
+
+test("Silent Mist's Upgraded side: after it flips, its controller adds up to 2 events from the discard pile and/or the collection, following deckbuilding rules (3 copies by title, deck limits, Council of the Wise and Bond of Friendship)", () => {
+  let s = base(1, "standard", [HD.silentMist]);
+  // Ever Vigilant waits in the discard pile; a third For Gondor! fills its title.
+  s.deck.splice(s.deck.indexOf("01020"), 1);
+  s.discard.push("01020", "01022");
+  const titles = () => collectionCards(s, 0, "event").map((c) => c.name);
+  assert.ok(!titles().includes("For Gondor!"), "three copies already");
+  assert.ok(titles().includes("Sneak Attack"), "two of three copies");
+  assert.ok(titles().includes("Feint"), "a title the deck lacks");
+  assert.ok(
+    collectionCards(s, 0, "event").every(
+      (c) =>
+        c.type_code === "event" &&
+        !["fellowship", "baggins"].includes(c.sphere_code ?? ""),
+    ),
+    "never a saga sphere",
+  );
+  // A card's deck limit: Justice Shall Be Done allows 1 copy.
+  assert.ok(titles().includes("Justice Shall Be Done"));
+  s.discard.push("12119");
+  assert.ok(!titles().includes("Justice Shall Be Done"));
+  s.discard.pop();
+  run(s, fx("hdMistFlip", { player: 0 }));
+  assert.match(
+    s.choice!.title,
+    /^Silent Mist · Add up to 2 more events from your discard pile and\/or your collection to your hand/,
+  );
+  assert.deepEqual(
+    s.choice!.options.map((o) => o.id),
+    ["01020", "01022", "collection", "done"],
+  );
+  const hand = s.hand.length;
+  s = choose(s, "01020");
+  assert.equal(s.hand.length, hand + 1);
+  assert.match(s.choice!.title, /Add up to 1 more event/);
+  s = choose(s, "collection");
+  assert.match(
+    s.choice!.title,
+    /^Silent Mist · Choose a sphere in your collection \(1 event left\)/,
+  );
+  assert.deepEqual(
+    s.choice!.options.map((o) => o.id),
+    ["leadership", "lore", "spirit", "tactics", "neutral", "back"],
+  );
+  // Back to the discard pile, then the collection again.
+  s = choose(s, "back");
+  assert.match(s.choice!.title, /Add up to 1 more event/);
+  s = choose(s, "collection");
+  s = choose(s, "tactics");
+  assert.match(
+    s.choice!.title,
+    /^Silent Mist · Add a Tactics event from your collection to your hand/,
+  );
+  assert.ok(
+    s.choice!.options.every(
+      (o) => o.id === "spheres" || card(o.id).sphere_code === "tactics",
+    ),
+  );
+  const feint = s.choice!.options.find(
+    (o) => o.label === "Add Feint to your hand",
+  )!;
+  s = choose(s, feint.id);
+  assert.ok(s.hand.some((u) => u.code === feint.id && u.owner === 0));
+  assert.equal(s.choice, null, "two events added");
+  assert.ok(
+    logs(s).includes(
+      "Silent Mist: you add Feint from your collection to your hand.",
+    ),
+  );
+  // Contracts limit copies by title: Council of the Wise 1, Bond of Friendship 2.
+  s = base(1, "standard", [HD.silentMist]);
+  assert.ok(
+    titles().includes("Sneak Attack") && titles().includes("Grim Resolve"),
+  );
+  s.customDeck = { ...STARTERS[0].cards, "22091": 1 };
+  assert.ok(!titles().includes("Grim Resolve"), "Council: one copy");
+  assert.ok(titles().includes("Feint"));
+  s.customDeck = { ...STARTERS[0].cards, "22147": 1 };
+  assert.ok(!titles().includes("Sneak Attack"), "Bond: two copies");
+  assert.ok(titles().includes("Grim Resolve"), "Bond: one of two copies");
 });
 
 test("The Setup cards' other sides: Easy Mode draws 1 additional card in each resource phase; the Quest Action deals 10 damage to a non-unique engaged enemy once per game (Standard Mode then reveals an encounter card); Hard Mode limits each threat reduction to 1 each round and raises the threat after a player card heals or readies a character", () => {
