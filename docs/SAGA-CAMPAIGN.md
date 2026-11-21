@@ -349,18 +349,57 @@ confirmation. Up to eight campaigns are kept; a full shelf drops its oldest.
 Each saved game is validated when it is read, and a recovery backup carries
 the saved campaigns and restores them beside this device's.
 
-## Not supported yet
+## The grand finale
 
-The Mountain of Fire's Epic Multiplayer Mode (The Black Gate Opens and Mount
-Doom played at once by two teams) is playable as a standalone adventure
-([MOUNTAIN-FIRE-EPIC.md](MOUNTAIN-FIRE-EPIC.md)); as the campaign's grand
-finale (the campaign cards' setups, the Ring-bearer's controller choosing which
-scenario receives each boon and burden) it is not offered.
+The Mountain of Fire's rules offer its epic multiplayer mode "as the grand
+finale to your saga campaign" for two to four players. When a hot-seat
+campaign of two to four players continues to The Black Gate Opens, the
+interlude offers **The grand finale**: The Black Gate Opens and Mount Doom are
+played at once, one team each
+([MOUNTAIN-FIRE-EPIC.md](MOUNTAIN-FIRE-EPIC.md)), in place of the two
+chapters (`src/game/saga-campaign.ts`, `continueCampaign` in
+`src/game/campaign.ts`).
+
+- **Teams**: each player chooses a scenario. At least one player plays each,
+  and no more play Mount Doom than The Black Gate Opens. Each team's players
+  keep their Campaign Log records: heroes, decks, earned player-card boons
+  and deck burdens, personal threat penalties and Overcome by Fear on their
+  threat dials. The first player at The Black Gate Opens controls the
+  Fellowship Aragorn, the first player at Mount Doom the Ring-bearer (with
+  the Permanent cards recorded for each). Each scenario's title rule applies
+  to its own team: no Frodo Baggins at The Black Gate Opens, no Aragorn at
+  Mount Doom.
+- **Setup**: each team's game follows its campaign card and the Epic
+  Multiplayer Mode card, and each campaign card leaves its own burden sets
+  out. "If a boon or burden is a part of setup for both scenarios, the
+  controller of the Ring-bearer decides which scenario it is used in": the
+  interlude lists those cards (each burden neither card removes, each copy of
+  Wraith on Wings, and boons such as Ho! Tom Bombadil!, Old Bogey-stories and
+  the Gifts of Lórien) and places each copy at one scenario. The suggested
+  placement puts burdens at The Black Gate Opens and boons at Mount Doom. The
+  Epic Multiplayer Mode card has the players "ignore the Forced effect on the
+  Mount Doom campaign card", so that card holds no resource tokens.
+- **Winning**: "If the Mount Doom scenario is defeated, both teams win the
+  game." The Black Gate Opens' campaign card resolves first, from its team's
+  game (The Black Gate's tokens, each slain Wraith on Wings, Gwaihir when its
+  first player controls him, no fallen heroes). Mount Doom's follows: its
+  team's heroes in their discard piles fall, and its first player destroys or
+  keeps The One Ring. Both chapters join the Campaign Log, and both teams'
+  games keep the same log, so the resolution can be recorded from either.
+- **Losing**: a defeat at either scenario is both teams'. Nothing is
+  recorded, and the finale is played again with the same teams, Campaign Log
+  and placement.
+- Saves check both teams' games, the log's teams and the placement; Saved
+  campaigns show the finale in progress.
+
+The epic mode's rules also let two players at different scenarios use the
+same hero. The campaign keeps each hero with one player, as in every chapter
+(a player may still change heroes freely at both campaign cards).
 
 ## Verification
 
 ```sh
-node --import tsx --test tests/saga-campaign.test.ts tests/saga-campaign-road-darkens.test.ts tests/saga-campaign-treason.test.ts tests/saga-campaign-land-shadow.test.ts tests/saga-campaign-flame-west.test.ts tests/saga-campaign-mountain-fire.test.ts
+node --import tsx --test tests/saga-campaign.test.ts tests/saga-campaign-road-darkens.test.ts tests/saga-campaign-treason.test.ts tests/saga-campaign-land-shadow.test.ts tests/saga-campaign-flame-west.test.ts tests/saga-campaign-mountain-fire.test.ts tests/saga-finale.test.ts
 npm run build
 npm run test:browser-saga-campaign
 ```
@@ -414,16 +453,29 @@ through a real action (no fallen heroes, the tokens, a slain Wraith on
 Wings, Gwaihir), a hot-seat defeat with and without the first player's
 Gwaihir, Mount Doom's tokens, its loss at 0 and both resolutions (the
 campaign then ends), and Gwaihir, Wraith on Wings and the Esquires outside
-their own scenarios. The browser suite starts a new Lord of the Rings
+their own scenarios. `tests/saga-finale.test.ts` (5 tests) covers the grand
+finale: the boons and burdens both setups would use and the suggested
+placement, the team rules (two to four players, no more at Mount Doom, each
+scenario's title rule, only in place of The Black Gate Opens), each team's
+setup with its players' records (heroes, threat penalties, earned deck cards
+and burdens, Overcome by Fear) and the placed cards, Aragorn and the
+Ring-bearer, Mount Doom's ignored Forced effect, the win (both resolutions
+from both teams' games, fallen heroes, Gwaihir, Mount Doom's choice from
+either team) and a defeat at either scenario replayed with the same teams.
+The browser suite starts a new Lord of the Rings
 campaign through the lobby and plays its log through A Shadow of the Past,
 both optional chapters (chosen in the interlude), A Knife in the Dark, Flight
 to the Ford, The Road Darkens' three chapters, The Treason of Saruman's
 three, The Land of Shadow's three, The Flame of the West's three and The
-Mountain of Fire's three at 1280, 390 and 320 pixels (174 checkpoints:
+Mountain of Fire's three at 1280, 390 and 320 pixels, then the grand finale
+for two players (192 checkpoints:
 each chapter's setup, both interlude choices and the deck assignments, the
 resolution dialogs and journals, Ho! Tom Bombadil!'s Response, the Flight to
 the Ford Response, The Searching Eye, Brace of Coneys played from hand, A
 Heavy Burden, Overcome by Fear's Fellowship resource, The Corsair Fleet
 bringing Aragorn, the Item boon set aside, Shagrat's guarded boon in the
 quest inspector, The Black Gate's defeat ending the chapter, Mount Doom's
-tokens and the won campaign) and checks all 76 original faces.
+tokens, the won campaign, Saved campaigns, and the grand finale's interlude
+with each player's scenario and the placed boons and burdens, both teams'
+setups, a defeat replayed with the same teams, both resolutions and the won
+campaign) and checks all 76 original faces.

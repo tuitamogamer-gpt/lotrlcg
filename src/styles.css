@@ -3646,6 +3646,55 @@ nav {
   color: #8e9a89;
   font-size: var(--text-small);
 }
+/* The saga's grand finale: each player's scenario and the shared boons and burdens. */
+.saga-finale {
+  display: grid;
+  gap: 8px;
+  margin: 4px 0 16px;
+  padding: 10px 12px;
+  border: 1px solid #9c783e55;
+  border-radius: 3px;
+  min-width: 0;
+}
+.saga-finale .campaign-note {
+  margin: 0;
+}
+.saga-finale-toggle {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  line-height: 1.5;
+}
+.saga-finale-toggle input {
+  flex: none;
+  accent-color: #9c783e;
+  width: 16px;
+  height: 16px;
+}
+.saga-finale-grid {
+  display: grid;
+  gap: 8px;
+}
+.saga-finale-grid label {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr);
+  gap: 10px;
+  align-items: center;
+}
+.saga-finale-grid select {
+  width: 100%;
+  max-width: 100%;
+}
+.saga-finale small {
+  color: #8e9a89;
+  font-size: var(--text-small);
+}
+@media (max-width: 599px) {
+  .saga-finale-grid label {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 6px;
+  }
+}
 /* The Dream-chaser campaign's interlude: XP spent on the Campaign Log's checkboxes. */
 .dreamchaser-xp {
   display: grid;

@@ -2147,7 +2147,9 @@ export function validateSave(
       }
       if (
         s.campaign?.seatPenalties &&
-        (s.campaign.seatPenalties.length !== t.seats.length ||
+        // The saga's grand finale: the Campaign Log counts both teams.
+        (s.campaign.seatPenalties.length !==
+          (s.campaign.finale?.teams.flat().length ?? t.seats.length) ||
           !s.campaign.seatPenalties.every((n) => integer(n) && n >= 0))
       )
         return false;

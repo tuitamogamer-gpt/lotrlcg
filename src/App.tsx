@@ -367,8 +367,13 @@ import {
   SAGA_CAMPAIGN_ORDER,
   SAGA_CAMPAIGN_SUPPORTED,
   SAGA_DECK_BOONS,
+  SAGA_FINALE,
+  SAGA_FINALE_NAMES,
   SAGA_INSERTS,
   sagaChapterComplete,
+  sagaFinaleDefaults,
+  sagaFinaleProblem,
+  sagaFinaleShared,
   sagaChapterNumber,
   sagaChapterOptions,
   sagaCampaignStatus,
@@ -1220,6 +1225,16 @@ export default function App() {
   const [nextDeckBoons, setNextDeckBoons] = useState<
     Record<string, number | null>
   >({});
+  /**
+   * The Lord of the Rings campaign's grand finale: The Black Gate Opens and
+   * Mount Doom at once, each player's scenario (0 The Black Gate Opens, 1
+   * Mount Doom) and the scenario each copy of a shared boon or burden joins.
+   */
+  const [finaleOn, setFinaleOn] = useState(false);
+  const [finaleTeams, setFinaleTeams] = useState<number[]>([]);
+  const [finaleShared, setFinaleShared] = useState<Record<string, number[]>>(
+    {},
+  );
   const [includeSupport, setIncludeSupport] = useState(true);
   const [claimId, setClaimId] = useState<string | null>(null);
   const quest = scenario(
@@ -2136,6 +2151,11 @@ export default function App() {
     );
     setNextDeck(game.deckId);
     setNextSeatDecks(game.table?.seats.map((p) => p.deckId) ?? []);
+    // The grand finale: alternate players between the two scenarios, and
+    // suggest each burden at The Black Gate Opens and each boon at Mount Doom.
+    setFinaleOn(false);
+    setFinaleTeams(game.table?.seats.map((_, i) => i % 2) ?? []);
+    setFinaleShared(c.kind === "saga" ? sagaFinaleDefaults(c) : {});
     setIncludeSupport(true);
     setNextMarks({ ...(c.marks ?? {}) });
     setDcMode("");
@@ -2162,6 +2182,14 @@ export default function App() {
           : undefined,
         game.campaign?.kind === "dreamchaser"
           ? { marks: nextMarks, mode: dcMode || null }
+          : undefined,
+        finaleChosen(game, nextChapter, finaleOn)
+          ? {
+              teams: [0, 1].map((team) =>
+                finaleTeams.flatMap((t, seat) => (t === team ? [seat] : [])),
+              ),
+              shared: finaleShared,
+            }
           : undefined,
       );
       audio.stop();
@@ -3350,7 +3378,9 @@ export default function App() {
                               <span>
                                 {campaignProgress(c)} ·{" "}
                                 {entry.game.status === "playing"
-                                  ? `${scenario(entry.game.scenarioId).name} in progress`
+                                  ? entry.game.campaign?.finale
+                                    ? "The grand finale in progress"
+                                    : `${scenario(entry.game.scenarioId).name} in progress`
                                   : next
                                     ? `Next: ${scenario(next).name}`
                                     : "Complete"}
@@ -5763,7 +5793,11 @@ export default function App() {
                   game.campaign.kind === "saga"
                     ? nextChapter
                     : nextChapterOf(game.campaign);
-                return next ? scenario(next).name : "Campaign complete";
+                return finaleChosen(game, next, finaleOn)
+                  ? "The Black Gate Opens and Mount Doom (the grand finale)"
+                  : next
+                    ? scenario(next).name
+                    : "Campaign complete";
               })()}
             </strong>
             . Heroes recover their damage and begin with a fresh deck.{" "}
@@ -5792,6 +5826,109 @@ export default function App() {
                 </small>
               </label>
             )}
+          {finaleOffered(game, nextChapter) && (
+            <fieldset className="saga-finale" data-saga-finale>
+              <legend>The grand finale</legend>
+              <label className="saga-finale-toggle">
+                <input
+                  type="checkbox"
+                  checked={finaleOn}
+                  onChange={(e) => setFinaleOn(e.target.checked)}
+                />{" "}
+                Play The Black Gate Opens and Mount Doom at once (epic
+                multiplayer mode)
+              </label>
+              {finaleOn && (
+                <>
+                  <div className="saga-finale-grid">
+                    {game.table!.seats.map((_, seat) => (
+                      <label key={seat}>
+                        <span>Player {seat + 1}</span>
+                        <select
+                          aria-label={`Player ${seat + 1}: scenario`}
+                          value={String(finaleTeams[seat] ?? 0)}
+                          onChange={(e) =>
+                            setFinaleTeams((teams) =>
+                              teams.map((t, i) =>
+                                i === seat ? Number(e.target.value) : t,
+                              ),
+                            )
+                          }
+                        >
+                          {SAGA_FINALE_NAMES.map((title, team) => (
+                            <option key={team} value={String(team)}>
+                              {title}
+                            </option>
+                          ))}
+                        </select>
+                      </label>
+                    ))}
+                  </div>
+                  {sagaFinaleShared(game.campaign).length > 0 && (
+                    <>
+                      <p className="campaign-note">
+                        The Ring-bearer's controller, the first player at Mount
+                        Doom, places each boon and burden that both campaign
+                        cards' setups would use at one scenario.
+                      </p>
+                      <div className="saga-finale-grid">
+                        {sagaFinaleShared(game.campaign).flatMap(
+                          ({ code, copies }) =>
+                            Array.from({ length: copies }, (_, copy) => {
+                              const title = `${card(code).name}${copies > 1 ? ` (copy ${copy + 1})` : ""}`;
+                              return (
+                                <label key={`${code}#${copy}`}>
+                                  <span>{title}</span>
+                                  <select
+                                    aria-label={`${title}: scenario`}
+                                    value={String(
+                                      finaleShared[code]?.[copy] ?? 0,
+                                    )}
+                                    onChange={(e) =>
+                                      setFinaleShared((shared) => ({
+                                        ...shared,
+                                        [code]: Array.from(
+                                          { length: copies },
+                                          (_, i) =>
+                                            i === copy
+                                              ? Number(e.target.value)
+                                              : (shared[code]?.[i] ?? 0),
+                                        ),
+                                      }))
+                                    }
+                                  >
+                                    {SAGA_FINALE_NAMES.map((name, team) => (
+                                      <option key={team} value={String(team)}>
+                                        {name}
+                                      </option>
+                                    ))}
+                                  </select>
+                                </label>
+                              );
+                            }),
+                        )}
+                      </div>
+                    </>
+                  )}
+                  <small>
+                    {sagaFinaleProblem(
+                      game.campaign,
+                      game.table!.seats.length,
+                      {
+                        teams: [0, 1].map((team) =>
+                          finaleTeams.flatMap((t, seat) =>
+                            t === team ? [seat] : [],
+                          ),
+                        ),
+                        shared: finaleShared,
+                      },
+                    ) ??
+                      "Each team plays its scenario with its campaign card. If Mount Doom is defeated, both teams win and both resolutions are recorded; if either team loses, both do, and the finale is played again. The first player at The Black Gate Opens controls Aragorn, and the first player at Mount Doom the Ring-bearer."}
+                  </small>
+                </>
+              )}
+            </fieldset>
+          )}
           {((game.campaign.kind === "saga" &&
             nextChapter !== "the-ring-goes-south") ||
             game.campaign.kind === "angmar" ||
@@ -5882,7 +6019,22 @@ export default function App() {
                     ? "Fallen"
                     : forbiddenTitleOf(
                           game.campaign!,
-                          nextChapter ?? nextChapterOf(game.campaign!),
+                          // The grand finale: each player's scenario forbids
+                          // its own title (Frodo Baggins at The Black Gate
+                          // Opens, Aragorn at Mount Doom).
+                          finaleChosen(game, nextChapter, finaleOn)
+                            ? SAGA_FINALE[
+                                finaleTeams[
+                                  campaignSeatCounts(game).findIndex(
+                                    (_, seat) =>
+                                      i <
+                                      campaignSeatCounts(game)
+                                        .slice(0, seat + 1)
+                                        .reduce((n, x) => n + x, 0),
+                                  )
+                                ] ?? 0
+                              ]
+                            : (nextChapter ?? nextChapterOf(game.campaign!)),
                         ) === card(candidate).name
                       ? `No card titled ${card(candidate).name} in this chapter`
                       : nextHeroes.includes(candidate) && candidate !== code
@@ -6138,6 +6290,17 @@ export default function App() {
                   {scenario(nextChapterOf(game.campaign!)!).name}, is not
                   available in campaign mode yet.
                 </p>
+              ) : game.status === "lost" && game.campaign?.finale ? (
+                <>
+                  <p className="campaign-note">
+                    At the grand finale both teams lose together. The finale is
+                    played again with the same teams, Campaign Log and placement
+                    of the shared boons and burdens.
+                  </p>
+                  <button className="primary" onClick={retry}>
+                    Play the grand finale again <ArrowCounterClockwise />
+                  </button>
+                </>
               ) : game.status === "lost" ? (
                 <button className="primary" onClick={retry}>
                   Retry this quest <ArrowCounterClockwise />
@@ -6252,6 +6415,21 @@ function SagaResolution({
   );
 }
 
+/**
+ * The Lord of the Rings campaign's grand finale can replace The Black Gate
+ * Opens and Mount Doom: two to four players continue to The Black Gate Opens.
+ */
+const finaleOffered = (g: GameState, chosen?: ScenarioId) =>
+  g.campaign?.kind === "saga" &&
+  chosen === SAGA_FINALE[0] &&
+  !!g.table &&
+  g.table.seats.length >= 2 &&
+  g.table.seats.length <= 4;
+const finaleChosen = (
+  g: GameState,
+  chosen: ScenarioId | undefined,
+  on: boolean,
+) => on && finaleOffered(g, chosen);
 /** Does the next chapter's campaign card let each player change heroes without the +1 penalty? */
 const freeHeroChange = (g: GameState, chosen?: ScenarioId) => {
   const c = g.campaign;
@@ -6510,6 +6688,9 @@ function CampaignJournal({
           const result = c.completed.find((r) => r.scenarioId === q.id);
           // The Old Forest and Fog on the Barrow-downs are optional.
           const insert = c.kind === "saga" && SAGA_INSERTS.includes(id);
+          // The grand finale plays The Black Gate Opens and Mount Doom at once.
+          const finale = !!c.finale && SAGA_FINALE.includes(id);
+          const current = q.id === game.scenarioId || finale;
           const skipped =
             insert &&
             !result &&
@@ -6519,9 +6700,7 @@ function CampaignJournal({
           return (
             <li
               key={q.id}
-              className={
-                result ? "complete" : q.id === game.scenarioId ? "current" : ""
-              }
+              className={result ? "complete" : current ? "current" : ""}
             >
               <span>
                 {result ? (
@@ -6542,8 +6721,10 @@ function CampaignJournal({
               <small>
                 {result
                   ? `Score ${result.score}${result.xp !== undefined ? ` · ${result.xp} XP` : ""}`
-                  : q.id === game.scenarioId
-                    ? `Current chapter${game.nightmareMode ? " · Nightmare" : ""}`
+                  : current
+                    ? finale
+                      ? "Grand finale"
+                      : `Current chapter${game.nightmareMode ? " · Nightmare" : ""}`
                     : skipped
                       ? "Not included"
                       : insert

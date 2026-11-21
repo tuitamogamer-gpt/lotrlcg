@@ -461,6 +461,15 @@ export interface CampaignState {
   blackGateTokens?: number;
   /** Saga: the campaign's end, chosen at Mount Doom: the One Ring destroyed (won) or kept (lost). */
   outcome?: "won" | "lost";
+  /**
+   * Saga: The Mountain of Fire's epic multiplayer mode as the campaign's grand
+   * finale (The Black Gate Opens and Mount Doom at once). `teams` holds the
+   * campaign seats at The Black Gate Opens (team 0) and at Mount Doom (team
+   * 1), in each team's player order; `shared` the team each copy of a boon or
+   * burden that both campaign cards' setups would use joins, as the
+   * Ring-bearer's controller decides.
+   */
+  finale?: { teams: number[][]; shared: Record<string, number[]> };
 }
 export type Phase =
   | "setup"

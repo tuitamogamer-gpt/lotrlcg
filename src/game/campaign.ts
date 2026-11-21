@@ -19,7 +19,10 @@ import {
   LOS_CHAPTERS,
   nextSagaChapter,
   resolveSagaCampaign,
+  SAGA_FINALE,
   SAGA_FREE_CHANGES,
+  sagaFinaleDefaults,
+  sagaFinaleProblem,
   sagaChapterComplete,
   sagaChapterOptions,
   sagaForbiddenTitle,
@@ -157,6 +160,14 @@ export function continueCampaign(
     marks?: Record<string, number>;
     mode?: "hard" | "expert" | null;
   },
+  /**
+   * The Lord of the Rings campaign's grand finale: The Black Gate Opens and
+   * Mount Doom in epic multiplayer mode. `teams` lists the campaign seats at
+   * The Black Gate Opens and at Mount Doom; `shared` places each copy of a
+   * boon or burden both setups would use (src/game/saga-campaign.ts suggests
+   * a placement when it is left out).
+   */
+  finale?: { teams: number[][]; shared?: Record<string, number[]> },
 ): GameState {
   const saga = isSagaCampaign(s.campaign);
   const angmar = isAngmarCampaign(s.campaign);
@@ -455,9 +466,34 @@ export function continueCampaign(
   }
   if (s.table) c.seatPenalties = s.table.seats.map(() => c.threatPenalty);
   c.heroes = [...heroes];
+  // The grand finale: two teams of the campaign's players, the Ring-bearer's
+  // controller placing each shared boon or burden at one scenario.
+  if (finale) {
+    requireRule(
+      saga && next === SAGA_FINALE[0] && !!s.table && !!seats,
+      "The grand finale is played instead of The Black Gate Opens and Mount Doom, by two to four players.",
+    );
+    c.finale = {
+      teams: finale.teams.map((team) => [...team]),
+      shared: structuredClone(finale.shared ?? sagaFinaleDefaults(c)),
+    };
+    const problem = sagaFinaleProblem(c, s.table!.seats.length, c.finale);
+    requireRule(!problem, problem ?? "");
+  }
   const d = BUILT_IN_DECKS.find((d) => d.id === deckId);
   const cards = d?.cards ?? (deckId === "custom" ? s.customDeck : undefined);
   requireRule(cards, "Choose a preconstructed deck or keep the custom deck.");
+  if (c.finale)
+    return createGame(seed, cards, seats![0].heroes, d?.id ?? "custom", {
+      epic: c.finale.teams.map((team) => team.map((i) => seats![i])),
+      scenarioId: SAGA_FINALE[0],
+      playMode: "campaign",
+      campaign: c,
+      includeSupport,
+      guided: !!s.flow,
+      reviewMode: s.flow?.mode,
+      easy: s.easyMode,
+    });
   return createGame(
     seed,
     cards,

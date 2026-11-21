@@ -5,7 +5,9 @@ import { chromium } from "playwright";
 import { win } from "../src/game/board.ts";
 import { flush } from "../src/game/effects.ts";
 import { draw, fx, make } from "../src/game/core.ts";
-import { applyAction, validateSave } from "../src/game/engine.ts";
+import { applyAction, createGame, validateSave } from "../src/game/engine.ts";
+import { epicTeams, selectTeam } from "../src/game/epic.ts";
+import { lose } from "../src/game/nightmare-core.ts";
 import { forOwner, syncSeat } from "../src/game/table.ts";
 import { fellowshipAragorn, ringBearer } from "../src/game/lotr-saga.ts";
 import {
@@ -13,11 +15,12 @@ import {
   OLD_MAN_WILLOW_DAMAGE,
   RING_BEARER_KEY,
   SAGA,
+  SAGA_CAMPAIGN_ORDER,
   sagaItemBoons,
   sagaResolutionQuestions,
   SOUTH_BOONS,
 } from "../src/game/saga-campaign.ts";
-import { card } from "../src/game/cards.ts";
+import { card, STARTERS } from "../src/game/cards.ts";
 import { OF } from "../src/game/old-forest-support.ts";
 import { CU } from "../src/game/cirith-ungol.ts";
 import { reviewedState } from "./browser-review-helpers.mjs";
@@ -149,6 +152,50 @@ async function continueCampaign(chapter, width, before, pick) {
   await page.getByRole("button", { name: /^Begin next chapter/ }).click();
   await reviewedState(page);
   return opening(pick);
+}
+/**
+ * Two players have won The Tower of Cirith Ungol with Grievous Wound, two
+ * copies of Wraith on Wings and Ho! Tom Bombadil! in the Campaign Pool: the
+ * grand finale may follow.
+ */
+function finaleFixture() {
+  const decks = ["tactics", "spirit"].map((id) =>
+    STARTERS.find((d) => d.id === id),
+  );
+  const done = SAGA_CAMPAIGN_ORDER.slice(
+    0,
+    SAGA_CAMPAIGN_ORDER.indexOf("the-tower-of-cirith-ungol"),
+  );
+  let s = createGame(11, decks[0].cards, decks[0].heroes, decks[0].id, {
+    scenarioId: "the-tower-of-cirith-ungol",
+    playMode: "campaign",
+    campaign: {
+      kind: "saga",
+      heroes: decks.flatMap((d) => d.heroes),
+      seatHeroes: [3, 3],
+      fallen: [],
+      threatPenalty: 0,
+      boons: [SAGA.tom],
+      burdens: [SAGA.wound, SAGA.wraith],
+      burdenCopies: { [SAGA.wraith]: 2 },
+      permanent: {},
+      prisoner: null,
+      completed: done.map((scenarioId) => ({
+        scenarioId,
+        score: 0,
+        rounds: 1,
+      })),
+      mendorSaved: false,
+      resolution: null,
+    },
+    seats: decks.map((d) => ({ heroes: [...d.heroes], deckId: d.id })),
+  });
+  for (let i = 0; i < 20 && s.choice; i++)
+    s = applyAction(s, { type: "CHOOSE", id: s.choice.options[0].id });
+  Object.assign(s, { phase: "planning", choice: null, queue: [] });
+  if (s.flow) s.flow.pending = null;
+  win(s);
+  return s;
 }
 /** A table state at a calm planning window. */
 function calmState(s) {
@@ -846,6 +893,117 @@ try {
       0,
     );
     await checkpoint("doom-complete", width);
+    // The grand finale: two players continue to The Black Gate Opens and
+    // Mount Doom at once, one team each, and the Ring-bearer's controller
+    // places the boons and burdens both setups would use.
+    s = await load(finaleFixture());
+    await page.getByRole("button", { name: /^Continue campaign/ }).click();
+    const finale = page.locator("[data-saga-finale]");
+    await finale.getByRole("checkbox").check();
+    assert.equal(
+      await page.getByLabel("Player 2: scenario", { exact: true }).inputValue(),
+      "1",
+    );
+    await page
+      .getByLabel("Wraith on Wings (copy 2): scenario", { exact: true })
+      .selectOption("1");
+    assert.equal(
+      await page
+        .getByLabel("Ho! Tom Bombadil!: scenario", { exact: true })
+        .inputValue(),
+      "1",
+    );
+    await page
+      .getByText(/^The Black Gate Opens and Mount Doom \(the grand finale\)$/)
+      .waitFor();
+    await finale.scrollIntoViewIfNeeded();
+    await checkpoint("finale-interlude", width);
+    await page.getByRole("button", { name: /^Begin next chapter/ }).click();
+    await reviewedState(page);
+    s = await campaign();
+    assert.equal(s.epic.kind, "mountain-of-fire");
+    assert.deepEqual(s.campaign.finale, {
+      teams: [[0], [1]],
+      shared: {
+        [SAGA.wound]: [0],
+        [SAGA.wraith]: [0, 1],
+        [SAGA.tom]: [1],
+      },
+    });
+    {
+      const [gate, doom] = epicTeams(s);
+      const staged = (t, code) =>
+        t.staging.filter((u) => u.code === code).length;
+      assert.deepEqual(
+        [SAGA.wound, SAGA.wraith].map((code) => [
+          staged(gate, code),
+          staged(doom, code),
+        ]),
+        [
+          [1, 0],
+          [1, 1],
+        ],
+      );
+      assert.ok(fellowshipAragorn(gate), "Aragorn at The Black Gate Opens");
+      assert.ok(ringBearer(doom), "the Ring-bearer at Mount Doom");
+      assert.equal(doom.sagaCards?.doomTokens, undefined);
+    }
+    await page
+      .getByText(/grand finale: the campaign's Player 1 play/)
+      .first()
+      .waitFor({ state: "attached" });
+    await checkpoint("finale-setup", width);
+    // A defeat at either scenario is both teams': the finale is played again.
+    const lost = structuredClone(s);
+    selectTeam(lost, 1);
+    lose(lost, "The Ring-bearer is lost.");
+    flush(lost);
+    s = await load(lost);
+    assert.deepEqual(
+      epicTeams(s).map((t) => t.status),
+      ["lost", "lost"],
+    );
+    await page
+      .getByText(/At the grand finale both teams lose together/)
+      .waitFor();
+    await checkpoint("finale-lost", width);
+    await page
+      .getByRole("button", { name: /^Play the grand finale again/ })
+      .click();
+    await reviewedState(page);
+    s = await campaign();
+    assert.equal(s.status, "playing");
+    assert.equal(s.epic.kind, "mountain-of-fire");
+    assert.deepEqual(s.campaign.finale.teams, [[0], [1]]);
+    // Mount Doom is defeated: both teams win, both campaign cards resolve,
+    // and the first player destroys The One Ring.
+    const won = structuredClone(s);
+    epicTeams(won)[0].staging.find((u) => u.code === SAGA.blackGate).resources =
+      2;
+    selectTeam(won, 1);
+    Object.assign(won, { phase: "quest", choice: null, queue: [] });
+    if (won.flow) won.flow.pending = null;
+    win(won, "The Ring-bearer completes the quest at the Crack of Doom.");
+    flush(won);
+    s = await load(won);
+    assert.deepEqual(
+      s.campaign.completed.slice(-2).map((q) => q.scenarioId),
+      ["the-black-gate-opens", "mount-doom"],
+    );
+    assert.equal(s.campaign.blackGateTokens, 2);
+    await page.locator("[data-saga-resolution='mount-doom']").waitFor();
+    await checkpoint("finale-resolution", width);
+    s = await record([
+      [/^Mount Doom · The first player must choose/, "destroy"],
+    ]);
+    assert.deepEqual(
+      epicTeams(s).map((t) => t.campaign.outcome),
+      ["won", "won"],
+    );
+    await page
+      .getByText(/the players win The Lord of the Rings campaign/)
+      .waitFor();
+    await checkpoint("finale-complete", width);
     await view.c.close();
   }
   const p = await browser.newPage();

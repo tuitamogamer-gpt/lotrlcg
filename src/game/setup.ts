@@ -160,7 +160,10 @@ import {
 import {
   isSagaCampaign,
   newSagaCampaign,
-  sagaChapterOptions,
+  SAGA_FINALE,
+  sagaCampaignSeat,
+  sagaChapterPlayable,
+  sagaFinaleProblem,
   sagaCampaignDeckSetup,
   sagaCampaignSetup,
   sagaChapterSupported,
@@ -469,9 +472,15 @@ export function createGame(
   requireRule(
     !sagaCampaign ||
       (sagaChapterSupported(scenarioId) &&
-        sagaChapterOptions(options.campaign ?? newSagaCampaign([])).includes(
+        sagaChapterPlayable(
+          options.campaign ?? newSagaCampaign([]),
           scenarioId,
-        )),
+        ) &&
+        // The grand finale's scenarios are played at once, one per team.
+        (!options.campaign?.finale ||
+          (options.epicTeam !== undefined &&
+            SAGA_FINALE[options.epicTeam] === scenarioId)) &&
+        (options.epicTeam === undefined || !!options.campaign?.finale)),
     "The Lord of the Rings campaign follows its chapters in order, beginning with A Shadow of the Past.",
   );
   // The campaign's box rules: no card titled "Frodo Baggins" in The Treason
@@ -728,7 +737,10 @@ export function createGame(
       s.threat = Math.max(
         0,
         startingThreat(heroes) +
-          sagaPlayerPenalty(campaign, i) -
+          sagaPlayerPenalty(
+            campaign,
+            sagaCampaignSeat(campaign, options.epicTeam, i),
+          ) -
           angmarThreatReduction(campaign),
       );
       s.startingThreat = s.threat;
@@ -836,11 +848,30 @@ function createEpicGame(
   const kind = options.competitive
     ? "competitive"
     : epicKindOf(options.scenarioId ?? "");
+  // The Lord of the Rings campaign's grand finale: The Black Gate Opens and
+  // Mount Doom in epic multiplayer mode, two to four players, each team's game
+  // with the Campaign Log (src/game/saga-campaign.ts).
+  const finale = options.campaign?.finale;
+  const sagaFinale =
+    kind === "mountain-of-fire" &&
+    isSagaCampaign(options.campaign) &&
+    options.playMode === "campaign" &&
+    SAGA_FINALE.includes(options.scenarioId ?? "the-black-gate-opens") &&
+    !!finale &&
+    !sagaFinaleProblem(
+      options.campaign!,
+      teams.reduce((n, seats) => n + seats.length, 0),
+      finale,
+    ) &&
+    finale.teams.every((seats, i) => seats.length === teams[i]?.length);
+  requireRule(
+    (!options.campaign && (options.playMode ?? "normal") === "normal") ||
+      sagaFinale,
+    "The grand finale of The Lord of the Rings campaign plays The Black Gate Opens and Mount Doom in epic multiplayer mode with two to four players, in two teams.",
+  );
   requireRule(
     !!kind &&
-      (options.playMode ?? "normal") === "normal" &&
       !options.nightmare &&
-      !options.campaign &&
       options.epicTeam === undefined &&
       teams.length >= epicTeamRange(kind)[0] &&
       teams.length <= epicTeamRange(kind)[1] &&
@@ -934,6 +965,17 @@ function createEpicGame(
             : `Epic multiplayer mode: two teams (The Black Gate Opens: ${players(teams[0])}; Mount Doom: ${players(teams[1])}) play The Black Gate Opens and Mount Doom at once. Within each round the teams take turns: The Black Gate Opens' team plays the round, then Mount Doom's, and the end of the round resolves in the same order.`,
     "chapter",
   );
+  if (sagaFinale) {
+    const names = (seats: number[]) =>
+      `${seats.length === 1 ? "Player" : "Players"} ${seats
+        .map((p) => p + 1)
+        .join(seats.length === 2 ? " and " : ", ")}`;
+    log(
+      s,
+      `The Lord of the Rings campaign · grand finale: the campaign's ${names(finale!.teams[0])} play The Black Gate Opens, and ${names(finale!.teams[1])} Mount Doom, each team with its campaign card. If Mount Doom is defeated, both teams win and both campaign cards' resolutions are recorded; if either team loses, both do, and the finale is played again.`,
+      "chapter",
+    );
+  }
   return s;
 }
 

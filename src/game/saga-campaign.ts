@@ -16,6 +16,7 @@ import {
   seatView,
 } from "./table";
 import { score } from "./actions";
+import { epicTeams, otherTeams } from "./epic";
 import { OF } from "./old-forest-support";
 
 /** The campaign's scenarios in order (The Old Forest and Fog on the Barrow-downs follow A Shadow of the Past when included). */
@@ -405,6 +406,52 @@ export const ARAGORN_KEY = "aragorn";
 
 export const isSagaCampaign = (c?: CampaignState | null) => c?.kind === "saga";
 export const sagaCampaignGame = (s: GameState) => isSagaCampaign(s.campaign);
+/**
+ * The grand finale (The Mountain of Fire's epic multiplayer mode): The Black
+ * Gate Opens and Mount Doom at once, one team each, in team order.
+ */
+export const SAGA_FINALE: readonly ScenarioId[] = [
+  "the-black-gate-opens",
+  "mount-doom",
+];
+export const SAGA_FINALE_NAMES = ["The Black Gate Opens", "Mount Doom"];
+/** This game's team at the grand finale (The Black Gate Opens 0, Mount Doom 1), if any. */
+export const sagaFinaleTeam = (s: GameState): number | undefined =>
+  isSagaCampaign(s.campaign) &&
+  s.campaign!.finale &&
+  s.epicTeam !== undefined &&
+  SAGA_FINALE[s.epicTeam] === s.scenarioId
+    ? s.epicTeam
+    : undefined;
+/**
+ * A campaign seat's player in this game: the same seat, or at the grand
+ * finale its place in this team (undefined when it plays the other scenario).
+ */
+export function sagaLocalSeat(s: GameState, seat: number): number | undefined {
+  const team = sagaFinaleTeam(s);
+  if (team === undefined) return seat;
+  const i = s.campaign!.finale!.teams[team]?.indexOf(seat) ?? -1;
+  return i >= 0 ? i : undefined;
+}
+/** A player's campaign seat: the same seat, or at the grand finale the team's seat. */
+export const sagaCampaignSeat = (
+  c: CampaignState | null | undefined,
+  team: number | undefined,
+  player: number,
+) =>
+  isSagaCampaign(c) && c!.finale && team !== undefined
+    ? (c!.finale.teams[team]?.[player] ?? player)
+    : player;
+/**
+ * The grand finale: is this copy of a boon or burden that both campaign cards'
+ * setups would use placed at the other scenario?
+ */
+export function sagaFinaleElsewhere(s: GameState, code: string, copy = 0) {
+  const team = sagaFinaleTeam(s);
+  if (team === undefined) return false;
+  const teams = s.campaign!.finale!.shared[code];
+  return teams?.[copy] !== undefined && teams[copy] !== team;
+}
 export function newSagaCampaign(
   heroes: string[],
   seatHeroes?: number[],
@@ -448,6 +495,121 @@ export function sagaChapterOptions(
 /** The main chapter that follows (the inserts are chosen explicitly). */
 export const nextSagaChapter = (c: CampaignState) =>
   sagaChapterOptions(c).at(-1);
+/**
+ * A chapter a game of the campaign may play: one that comes next, or at the
+ * grand finale either of its scenarios (Mount Doom is played with The Black
+ * Gate Opens).
+ */
+export const sagaChapterPlayable = (
+  c: Pick<CampaignState, "completed" | "finale">,
+  id: ScenarioId,
+) =>
+  sagaChapterOptions(c).includes(id) ||
+  (!!c.finale &&
+    SAGA_FINALE.includes(id) &&
+    sagaChapterOptions(c).includes(SAGA_FINALE[0]));
+/**
+ * The grand finale: the Campaign Pool's boons and burdens both campaign
+ * cards' setups would use. Neither card leaves them out, and no player, deck
+ * or hero holds them (the Ring-bearer's A Heavy Burden, recorded threat
+ * dials, earned decks and Permanent cards follow their players): the
+ * Ring-bearer's controller places each copy at one scenario. Wraith on Wings
+ * counts each earned copy.
+ */
+export function sagaFinaleShared(
+  c: CampaignState,
+): { code: string; copies: number }[] {
+  const both = (code: string) =>
+    SAGA_FINALE.every((id) => !sagaBurdenLeftOut(id, code));
+  return [
+    ...c.burdens
+      .filter(
+        (code) =>
+          both(code) &&
+          !DECK_BURDENS.includes(code) &&
+          code !== SAGA.heavy &&
+          code !== SAGA.fear,
+      )
+      .map((code) => ({
+        code,
+        copies: code === SAGA.wraith ? (c.burdenCopies?.[code] ?? 1) : 1,
+      })),
+    ...c.boons
+      .filter(
+        (code) =>
+          FINALE_SETUP_BOONS.includes(code) || GIFT_BOONS.includes(code),
+      )
+      .map((code) => ({ code, copies: 1 })),
+  ];
+}
+/**
+ * Boons a chapter's setup places without a player or hero to follow: Gildor
+ * Inglorion and Gwaihir (encounter card backs), Army of the Dead, Ho! Tom
+ * Bombadil! and Old Bogey-stories (the Gifts of Lórien too).
+ */
+const FINALE_SETUP_BOONS: readonly string[] = [
+  SAGA.gildor,
+  SAGA.gwaihir,
+  SAGA.army,
+  SAGA.tom,
+  SAGA.bogey,
+];
+/**
+ * The grand finale's suggested placement: each burden at The Black Gate
+ * Opens, away from the Ring-bearer, and each boon at Mount Doom.
+ */
+export const sagaFinaleDefaults = (c: CampaignState) =>
+  Object.fromEntries(
+    sagaFinaleShared(c).map(({ code, copies }) => [
+      code,
+      Array<number>(copies).fill(SAGA_BURDENS.includes(code) ? 0 : 1),
+    ]),
+  );
+/**
+ * Why these teams cannot play the grand finale, if they cannot: two teams
+ * share the campaign's two to four players (one to four at each scenario, no
+ * more at Mount Doom than at The Black Gate Opens), and each copy of a shared
+ * boon or burden is placed at one of the two scenarios.
+ */
+export function sagaFinaleProblem(
+  c: CampaignState,
+  seats: number,
+  finale: CampaignState["finale"],
+): string | undefined {
+  if (
+    !finale ||
+    !Array.isArray(finale.teams) ||
+    finale.teams.length !== 2 ||
+    !finale.teams.every(
+      (team) =>
+        Array.isArray(team) &&
+        team.length >= 1 &&
+        team.length <= 4 &&
+        team.every((x) => Number.isSafeInteger(x) && x >= 0 && x < seats),
+    ) ||
+    seats < 2 ||
+    seats > 4 ||
+    new Set(finale.teams.flat()).size !== seats ||
+    finale.teams.flat().length !== seats ||
+    finale.teams[1].length > finale.teams[0].length
+  )
+    return "The grand finale needs two to four players in two teams: at least one at each scenario, and no more at Mount Doom than at The Black Gate Opens.";
+  const shared = sagaFinaleShared(c);
+  if (
+    !finale.shared ||
+    typeof finale.shared !== "object" ||
+    Array.isArray(finale.shared) ||
+    Object.keys(finale.shared).length !== shared.length ||
+    !shared.every(
+      ({ code, copies }) =>
+        Array.isArray(finale.shared[code]) &&
+        finale.shared[code].length === copies &&
+        finale.shared[code].every((t) => t === 0 || t === 1),
+    )
+  )
+    return "Place each boon and burden that both setups would use at The Black Gate Opens or at Mount Doom.";
+  return undefined;
+}
 export const sagaChapterSupported = (id: ScenarioId | undefined) =>
   !!id && SAGA_CAMPAIGN_SUPPORTED.includes(id);
 export const sagaCampaignCard = (s: GameState) =>
@@ -468,7 +630,8 @@ export const sagaStartingHandPenalty = (s: GameState) =>
   sagaCampaignGame(s) &&
   (s.scenarioId === "a-shadow-of-the-past" ||
     (s.campaign!.burdens.includes(SAGA.delay) &&
-      !sagaBurdenLeftOut(s.scenarioId, SAGA.delay)))
+      !sagaBurdenLeftOut(s.scenarioId, SAGA.delay) &&
+      !sagaFinaleElsewhere(s, SAGA.delay)))
     ? 1
     : 0;
 
@@ -518,19 +681,27 @@ export function sagaCampaignDeckSetup(s: GameState) {
       });
   if (s.scenarioId === "the-ring-goes-south") return;
   const seats = playerOrder(s);
-  for (const [code, seat] of Object.entries(c!.deckBoons ?? {}))
+  // The Campaign Log's seats (at the grand finale, each team holds some).
+  const local = (seat: number | null) => {
+    const p = seat === null ? undefined : sagaLocalSeat(s, seat);
+    return p !== undefined && seats.includes(p) ? p : undefined;
+  };
+  for (const [code, seat] of Object.entries(c!.deckBoons ?? {})) {
+    const p = local(seat);
     if (
       c!.boons.includes(code) &&
       SAGA_DECK_BOONS.includes(code) &&
-      seats.includes(seat)
+      p !== undefined
     )
-      forOwner(s, seat, () => s.deck.push(code));
+      forOwner(s, p, () => s.deck.push(code));
+  }
   // Each earned copy of Brace of Coneys joins the deck the log assigns it to.
   for (const [code, decks] of Object.entries(c!.boonCopies ?? {}))
     if (c!.boons.includes(code) && COPY_BOONS.includes(code))
-      for (const seat of decks)
-        if (seat !== null && seats.includes(seat))
-          forOwner(s, seat, () => s.deck.push(code));
+      for (const seat of decks) {
+        const p = local(seat);
+        if (p !== undefined) forOwner(s, p, () => s.deck.push(code));
+      }
 }
 /**
  * A mulligan redraws the starting hand before the campaign card's Setup: the
@@ -651,6 +822,15 @@ export function sagaCampaignSetup(s: GameState) {
   // Goes South; The Land of Shadow those of Helm's Deep and The Road to
   // Isengard; The Flame of the West Frodo's and the Land of Shadow's.
   const left = (code: string) => sagaBurdenLeftOut(s.scenarioId, code);
+  // The grand finale: a boon or burden both campaign cards' setups would use
+  // is placed at the scenario the Ring-bearer's controller chose.
+  const finale = sagaFinaleTeam(s);
+  const elsewhere = (code: string, copy = 0) =>
+    sagaFinaleElsewhere(s, code, copy);
+  const placedHere = (code: string) =>
+    finale === undefined ||
+    !c!.finale!.shared[code] ||
+    c!.finale!.shared[code].includes(finale);
   // The Uruk-hai's campaign card: "Remove Gildor Inglorion and Mr. Underhill
   // from the Campaign Pool."
   if (s.scenarioId === "the-uruk-hai") {
@@ -680,18 +860,22 @@ export function sagaCampaignSetup(s: GameState) {
       attachBoon(s, aragorn, code);
   const encounter = [
     // Boons with an encounter card back: Gildor Inglorion and Gwaihir.
-    ...c!.boons.filter((code) => code === SAGA.gildor || code === SAGA.gwaihir),
+    ...c!.boons.filter(
+      (code) =>
+        (code === SAGA.gildor || code === SAGA.gwaihir) && !elsewhere(code),
+    ),
     ...c!.burdens.filter(
       (code) =>
         !SETUP_BURDENS.includes(code) &&
         !STAGED_BURDENS.includes(code) &&
         !DECK_BURDENS.includes(code) &&
-        !left(code),
+        !left(code) &&
+        !elsewhere(code),
     ),
   ];
   if (s.scenarioId === "the-road-to-isengard") encounter.push(SAGA.voice);
   const staged = c!.burdens.filter(
-    (code) => STAGED_BURDENS.includes(code) && !left(code),
+    (code) => STAGED_BURDENS.includes(code) && !left(code) && !elsewhere(code),
   );
   // Journey in the Dark's campaign card.
   if (s.scenarioId === "journey-in-the-dark") {
@@ -720,9 +904,11 @@ export function sagaCampaignSetup(s: GameState) {
     !left(SAGA.fear) &&
     s.scenarioId !== "the-passing-of-the-grey-company"
   )
-    for (const seat of (c!.threatDials ?? []).filter((x) =>
-      playerOrder(s).includes(x),
-    ))
+    for (const seat of (c!.threatDials ?? [])
+      .map((x) => sagaLocalSeat(s, x))
+      .filter(
+        (x): x is number => x !== undefined && playerOrder(s).includes(x),
+      ))
       forOwner(s, seat, () => {
         if (!(s.threatAttachments ?? []).some((a) => a.code === SAGA.fear))
           (s.threatAttachments ??= []).push({
@@ -739,19 +925,21 @@ export function sagaCampaignSetup(s: GameState) {
     s.scenarioId !== "the-battle-of-the-pelennor-fields"
   )
     for (let i = 0; i < (c!.burdenCopies?.[SAGA.wraith] ?? 1); i++)
-      s.staging.push(make(s, SAGA.wraith));
+      if (!elsewhere(SAGA.wraith, i)) s.staging.push(make(s, SAGA.wraith));
   // The Tower of Cirith Ungol: each player sets an Item boon aside.
   if (s.scenarioId === "the-tower-of-cirith-ungol")
     for (const player of playerOrder(s))
       enqueue(s, fx("sagaItemAside", { player }));
   // Mount Doom: "Place X resource tokens on this card, where X is the number
   // of resource tokens on The Black Gate, as recorded in the campaign log."
-  if (s.scenarioId === "mount-doom")
+  // The grand finale's Epic Multiplayer Mode card: "Ignore the Forced effect
+  // on the Mount Doom campaign card" (The Black Gate Opens is still played).
+  if (s.scenarioId === "mount-doom" && finale === undefined)
     (s.sagaCards ??= { ringDraws: 0, underhill: [] }).doomTokens =
       c!.blackGateTokens ?? 0;
   // Army of the Dead: "Setup: The first player takes control of Army of the
   // Dead."
-  if (c!.boons.includes(SAGA.army))
+  if (c!.boons.includes(SAGA.army) && !elsewhere(SAGA.army))
     forOwner(s, first, () => {
       if (s.allies.some((u) => u.code === SAGA.army)) return;
       const army = make(s, SAGA.army);
@@ -787,9 +975,14 @@ export function sagaCampaignSetup(s: GameState) {
       enqueue(s, fx("sagaGiftChoice", { player }));
   } else
     // An earned Gift: "Setup: Attach to a hero in play."
-    for (const code of GIFT_BOONS.filter((g) => c!.boons.includes(g)))
+    for (const code of GIFT_BOONS.filter(
+      (g) => c!.boons.includes(g) && !elsewhere(g),
+    ))
       enqueue(s, fx("sagaGiftSetup", { code, player: s.table?.first ?? 0 }));
-  let delay = c!.burdens.includes(SAGA.delay) && !left(SAGA.delay);
+  let delay =
+    c!.burdens.includes(SAGA.delay) &&
+    !left(SAGA.delay) &&
+    !elsewhere(SAGA.delay);
   if (s.scenarioId === "a-shadow-of-the-past") {
     // A Shadow of the Past's campaign card.
     if (bearer) attachBoon(s, bearer, SAGA.underhill);
@@ -800,10 +993,13 @@ export function sagaCampaignSetup(s: GameState) {
     s.staging.push(make(s, SAGA.delay));
   // Old Bogey-stories: the first player attaches it to a hero in play (the
   // Old Forest's campaign card, or its own Setup once earned).
-  if (s.scenarioId === "the-old-forest" || c!.boons.includes(SAGA.bogey))
+  if (
+    s.scenarioId === "the-old-forest" ||
+    (c!.boons.includes(SAGA.bogey) && !elsewhere(SAGA.bogey))
+  )
     enqueue(s, fx("sagaBogeySetup", { player: s.table?.first ?? 0 }));
   // Ho! Tom Bombadil!: the first player adds it to their hand.
-  if (c!.boons.includes(SAGA.tom)) {
+  if (c!.boons.includes(SAGA.tom) && !elsewhere(SAGA.tom)) {
     forOwner(s, s.table?.first ?? 0, () => {
       const tom = make(s, SAGA.tom);
       tom.owner = s.table?.first ?? 0;
@@ -839,7 +1035,11 @@ export function sagaCampaignSetup(s: GameState) {
   // Passage of the Marshes' campaign card gives each player The Searching Eye.
   for (const [code, seats] of Object.entries(c!.deckBurdens ?? {}))
     if (c!.burdens.includes(code) && !left(code))
-      for (const seat of seats.filter((x) => playerOrder(s).includes(x)))
+      for (const seat of seats
+        .map((x) => sagaLocalSeat(s, x))
+        .filter(
+          (x): x is number => x !== undefined && playerOrder(s).includes(x),
+        ))
         sagaLateDeckCard(s, code, seat);
   if (s.scenarioId === "the-passage-of-the-marshes")
     for (const seat of playerOrder(s))
@@ -873,11 +1073,29 @@ export function sagaCampaignSetup(s: GameState) {
             `Aragorn is set aside with Andúril and Banner of Elendil, The Corsair Fleet enters the staging area with ${c!.corsairFleet ?? 0} resources${s.sagaCards?.haradAside?.length ? `, and ${blackGateNote(s.sagaCards.haradAside)} ${s.sagaCards.haradAside.length === 1 ? "waits" : "wait"} for stage 5B` : ""}`,
           ]
         : []),
-      ...(c!.boons.length || c!.burdens.some((code) => !left(code))
+      ...(finale === 1
+        ? [
+            "the Epic Multiplayer Mode card has the players ignore this campaign card's Forced effect, so no resource tokens are placed on it",
+          ]
+        : []),
+      ...(finale !== undefined && Object.keys(c!.finale!.shared).length
+        ? [
+            `the Ring-bearer's controller placed the boons and burdens both setups would use: ${Object.entries(
+              c!.finale!.shared,
+            )
+              .map(
+                ([code, teams]) =>
+                  `${card(code).name}${teams.length > 1 ? ` (${teams.filter((t) => t === finale).length} of ${teams.length})` : ""} ${teams.includes(finale) ? "here" : `at ${SAGA_FINALE_NAMES[1 - finale]}`}`,
+              )
+              .join(", ")}`,
+          ]
+        : []),
+      ...(c!.boons.some(placedHere) ||
+      c!.burdens.some((code) => !left(code) && placedHere(code))
         ? [
             `the Campaign Pool adds ${[
-              ...c!.boons,
-              ...c!.burdens.filter((code) => !left(code)),
+              ...c!.boons.filter(placedHere),
+              ...c!.burdens.filter((code) => !left(code) && placedHere(code)),
             ]
               .map((code) => card(code).name)
               .join(", ")}`,
@@ -888,21 +1106,28 @@ export function sagaCampaignSetup(s: GameState) {
   );
 }
 
-/** Is the current chapter over for the campaign: won, or The Black Gate Opens ended? */
+/**
+ * Is the current chapter over for the campaign: won, or The Black Gate Opens
+ * ended? At the grand finale The Black Gate Opens ends with Mount Doom: both
+ * teams win or lose together.
+ */
 export const sagaChapterComplete = (s: GameState) =>
   s.status === "won" ||
   (s.status === "lost" &&
     isSagaCampaign(s.campaign) &&
+    !s.campaign!.finale &&
     SAGA_LOSS_CHAPTERS.includes(s.scenarioId) &&
     s.campaign!.completed.at(-1)?.scenarioId === s.scenarioId);
 /**
  * The Black Gate Opens in the campaign: the players' defeat ends the chapter
- * and records its resolution (called after each action).
+ * and records its resolution (called after each action). At the grand finale
+ * a defeat at either scenario is both teams', and the finale is replayed.
  */
 export function sagaCampaignLossCompletion(s: GameState) {
   if (
     s.status === "lost" &&
     isSagaCampaign(s.campaign) &&
+    !s.campaign!.finale &&
     SAGA_LOSS_CHAPTERS.includes(s.scenarioId) &&
     !s.campaign!.completed.some((q) => q.scenarioId === s.scenarioId)
   )
@@ -933,6 +1158,37 @@ function burdensInPlay(s: GameState) {
  * resolution either resolves at once or waits for the players' choices.
  */
 export function resolveSagaCampaign(s: GameState) {
+  if (s.campaign!.finale && s.epic) resolveSagaFinale(s);
+  else resolveSagaChapter(s);
+}
+/**
+ * The grand finale: "If the Mount Doom scenario is defeated, both teams win
+ * the game." Each campaign card's resolution follows, The Black Gate Opens'
+ * first (read from its team's game), and both teams' games keep the same
+ * Campaign Log.
+ */
+function resolveSagaFinale(s: GameState) {
+  const c = s.campaign!;
+  const teams = epicTeams(s);
+  for (const id of SAGA_FINALE) {
+    const g = teams.find((t) => t.scenarioId === id);
+    if (!g) continue;
+    if (g === s) {
+      resolveSagaChapter(s);
+      continue;
+    }
+    g.campaign = c;
+    const from = g.nextId;
+    resolveSagaChapter(g);
+    for (const entry of g.log.filter(
+      (l) => l.id >= from && l.text !== CAMPAIGN_LOG_UPDATED,
+    ))
+      log(s, entry.text, entry.kind);
+  }
+  for (const t of teams) if (t !== s) t.campaign = structuredClone(c);
+}
+const CAMPAIGN_LOG_UPDATED = "The Campaign Log has been updated.";
+function resolveSagaChapter(s: GameState) {
   const c = s.campaign!;
   if (c.completed.some((q) => q.scenarioId === s.scenarioId)) return;
   // The Black Gate Opens: "If a hero is in its controller's discard pile, do
@@ -1238,7 +1494,7 @@ export function resolveSagaCampaign(s: GameState) {
       "good",
     );
   } else if (sagaResolutionQuestions(s).length) c.resolution = s.scenarioId;
-  log(s, "The Campaign Log has been updated.", "good");
+  log(s, CAMPAIGN_LOG_UPDATED, "good");
 }
 
 /** The Campaign Log's note of the enemies under The Black Gate: "Name ×2, …". */
@@ -1259,6 +1515,12 @@ export function sagaCampaignStatus(s: GameState): string[] {
   if (!isSagaCampaign(s.campaign)) return [];
   const q = s.sagaCards;
   const out: string[] = [];
+  // The grand finale: each team plays its scenario with its campaign card.
+  const finale = sagaFinaleTeam(s);
+  if (finale !== undefined)
+    out.push(
+      `The grand finale: this team plays ${SAGA_FINALE_NAMES[finale]} while the other plays ${SAGA_FINALE_NAMES[1 - finale]}. If Mount Doom is defeated, both teams win and both resolutions are recorded; a defeat at either scenario is both teams'.${finale === 1 ? " The Epic Multiplayer Mode card has the players ignore this campaign card's Forced effect." : ""}`,
+    );
   if (s.scenarioId === "mount-doom" && q?.doomTokens !== undefined)
     out.push(
       `${q.doomTokens} resource ${q.doomTokens === 1 ? "token remains" : "tokens remain"} on the campaign card: 1 is removed at the end of each round, and the players lose when none remain.`,
@@ -1421,7 +1683,11 @@ export function sagaResolutionQuestions(s: GameState): SagaQuestion[] {
         })),
       },
     ];
-  if (s.scenarioId === "mount-doom")
+  // The grand finale: Mount Doom's resolution waits in either team's game.
+  if (
+    s.scenarioId === "mount-doom" ||
+    (c!.finale && c!.resolution === "mount-doom")
+  )
     return [
       {
         id: "ring",
@@ -1531,8 +1797,13 @@ export function applySagaResolution(
 ): GameState {
   const s = structuredClone(input);
   const c = s.campaign;
+  // The grand finale: Mount Doom's resolution waits in both teams' games.
+  const finale = !!c?.finale && SAGA_FINALE.includes(s.scenarioId);
   requireRule(
-    isSagaCampaign(c) && s.status === "won" && c!.resolution === s.scenarioId,
+    isSagaCampaign(c) &&
+      s.status === "won" &&
+      (c!.resolution === s.scenarioId ||
+        (finale && c!.resolution === "mount-doom")),
     "This campaign card has no resolution waiting.",
   );
   const questions = sagaResolutionQuestions(s);
@@ -1622,7 +1893,7 @@ export function applySagaResolution(
       );
     }
   }
-  if (s.scenarioId === "mount-doom") {
+  if (s.scenarioId === "mount-doom" || c!.resolution === "mount-doom") {
     c!.outcome = answers.ring === "destroy" ? "won" : "lost";
     log(
       s,
@@ -1683,6 +1954,9 @@ export function applySagaResolution(
     );
   }
   c!.resolution = null;
+  // The grand finale: the other team's game keeps the same Campaign Log.
+  if (finale && s.epic)
+    for (const t of otherTeams(s)) t.campaign = structuredClone(c);
   return s;
 }
 
@@ -1704,8 +1978,42 @@ export function validateSagaCampaign(s: GameState): boolean {
   const chapter = [...SAGA_CAMPAIGN_ORDER, ...SAGA_INSERTS].includes(
     s.scenarioId,
   );
+  // The grand finale: the Campaign Log counts every player of both teams.
+  const f = c.finale;
+  const seatCount = f
+    ? Array.isArray(f.teams)
+      ? f.teams.flat().length
+      : 0
+    : (s.table?.seats.length ?? 1);
+  const finaleDone = c.completed.at(-1)?.scenarioId === "mount-doom";
   return (
     chapter &&
+    (f === undefined ||
+      (!!f &&
+        typeof f === "object" &&
+        s.epicTeam !== undefined &&
+        SAGA_FINALE[s.epicTeam] === s.scenarioId &&
+        Array.isArray(f.teams) &&
+        Array.isArray(f.teams[s.epicTeam]) &&
+        f.teams[s.epicTeam].length === (s.table?.seats.length ?? 1) &&
+        !!f.shared &&
+        typeof f.shared === "object" &&
+        !Array.isArray(f.shared) &&
+        Object.entries(f.shared).every(
+          ([code, teams]) =>
+            (SAGA_BOONS.includes(code) || SAGA_BURDENS.includes(code)) &&
+            Array.isArray(teams) &&
+            teams.length >= 1 &&
+            teams.length <= 8 &&
+            teams.every((t) => t === 0 || t === 1),
+        ) &&
+        // Once the finale is won, its resolutions may change the pool.
+        (finaleDone
+          ? sagaFinaleProblem({ ...c, boons: [], burdens: [] }, seatCount, {
+              teams: f.teams,
+              shared: {},
+            }) === undefined
+          : sagaFinaleProblem(c, seatCount, f) === undefined))) &&
     codes(c.heroes) &&
     c.heroes.length >= 1 &&
     c.heroes.length <= (s.table ? 12 : 3) &&
@@ -1733,14 +2041,14 @@ export function validateSagaCampaign(s: GameState): boolean {
     typeof c.mendorSaved === "boolean" &&
     (c.seatHeroes === undefined ||
       (Array.isArray(c.seatHeroes) &&
-        c.seatHeroes.length === (s.table?.seats.length ?? 1) &&
+        c.seatHeroes.length === seatCount &&
         c.seatHeroes.every((n) => Number.isSafeInteger(n) && n >= 1) &&
         c.seatHeroes.reduce((n, x) => n + x, 0) === c.heroes.length)) &&
     (c.captives === undefined ||
       (codes(c.captives) && c.captives.every(hero))) &&
     (c.playerPenalty === undefined ||
       (Array.isArray(c.playerPenalty) &&
-        c.playerPenalty.length === (s.table?.seats.length ?? 1) &&
+        c.playerPenalty.length === seatCount &&
         c.playerPenalty.every(integer))) &&
     (c.boonCopies === undefined ||
       (!!c.boonCopies &&
@@ -1756,9 +2064,7 @@ export function validateSagaCampaign(s: GameState): boolean {
             decks.every(
               (seat) =>
                 seat === null ||
-                (Number.isSafeInteger(seat) &&
-                  seat >= 0 &&
-                  seat < (s.table?.seats.length ?? 1)),
+                (Number.isSafeInteger(seat) && seat >= 0 && seat < seatCount),
             ),
         ))) &&
     (c.threatDials === undefined ||
@@ -1766,10 +2072,7 @@ export function validateSagaCampaign(s: GameState): boolean {
         new Set(c.threatDials).size === c.threatDials.length &&
         c.burdens.includes(SAGA.fear) &&
         c.threatDials.every(
-          (seat) =>
-            Number.isSafeInteger(seat) &&
-            seat >= 0 &&
-            seat < (s.table?.seats.length ?? 1),
+          (seat) => Number.isSafeInteger(seat) && seat >= 0 && seat < seatCount,
         ))) &&
     (c.corsairFleet === undefined || integer(c.corsairFleet)) &&
     (c.blackGateTokens === undefined || integer(c.blackGateTokens)) &&
@@ -1809,9 +2112,7 @@ export function validateSagaCampaign(s: GameState): boolean {
             new Set(seats).size === seats.length &&
             seats.every(
               (seat) =>
-                Number.isSafeInteger(seat) &&
-                seat >= 0 &&
-                seat < (s.table?.seats.length ?? 1),
+                Number.isSafeInteger(seat) && seat >= 0 && seat < seatCount,
             ),
         ))) &&
     (c.deckBoons === undefined ||
@@ -1824,7 +2125,7 @@ export function validateSagaCampaign(s: GameState): boolean {
             c.boons.includes(code) &&
             Number.isSafeInteger(seat) &&
             seat >= 0 &&
-            seat < (s.table?.seats.length ?? 1),
+            seat < seatCount,
         ))) &&
     Array.isArray(c.completed) &&
     c.completed.every(
@@ -1836,14 +2137,23 @@ export function validateSagaCampaign(s: GameState): boolean {
         Number.isSafeInteger(q.score) &&
         integer(q.rounds),
     ) &&
-    (s.status === "won" ||
-    (s.status === "lost" &&
-      SAGA_LOSS_CHAPTERS.includes(s.scenarioId) &&
-      c.completed.at(-1)?.scenarioId === s.scenarioId)
-      ? c.completed.at(-1)?.scenarioId === s.scenarioId
-      : sagaChapterOptions(c).includes(s.scenarioId)) &&
+    (f
+      ? // The grand finale: both scenarios are recorded when Mount Doom is
+        // defeated; a lost finale is replayed.
+        s.status === "won"
+        ? finaleDone &&
+          c.completed.at(-2)?.scenarioId === "the-black-gate-opens"
+        : sagaChapterPlayable(c, s.scenarioId)
+      : s.status === "won" ||
+          (s.status === "lost" &&
+            SAGA_LOSS_CHAPTERS.includes(s.scenarioId) &&
+            c.completed.at(-1)?.scenarioId === s.scenarioId)
+        ? c.completed.at(-1)?.scenarioId === s.scenarioId
+        : sagaChapterOptions(c).includes(s.scenarioId)) &&
     (c.resolution === undefined ||
       c.resolution === null ||
-      (s.status === "won" && c.resolution === s.scenarioId))
+      (s.status === "won" &&
+        (c.resolution === s.scenarioId ||
+          (!!f && c.resolution === "mount-doom"))))
   );
 }

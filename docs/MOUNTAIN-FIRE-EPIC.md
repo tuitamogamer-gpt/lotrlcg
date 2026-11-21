@@ -82,11 +82,12 @@ Interpretations:
 - **In Darkness Bind Them** marks the round in which characters cannot be
   readied by player card effects; encounter and quest effects still ready
   them.
-- **Campaign mode**: the rulebook offers the epic mode as the saga
-  campaign's grand finale (with the campaign cards' setups, the Ring-bearer's
-  controller placing a boon or burden that both setups name, and the Mount
-  Doom campaign card's Forced effect ignored). That finale is not offered
-  yet; the epic mode is played as a standalone adventure.
+- **Campaign mode**: the epic mode is also the saga campaign's grand finale
+  for two to four players, offered when a hot-seat campaign continues to The
+  Black Gate Opens: the campaign cards' setups, the Ring-bearer's controller
+  placing each boon or burden that both setups would use, the Mount Doom
+  campaign card's Forced effect ignored, and both resolutions when Mount Doom
+  is defeated ([SAGA-CAMPAIGN.md](SAGA-CAMPAIGN.md#the-grand-finale)).
 
 ## Verification
 
