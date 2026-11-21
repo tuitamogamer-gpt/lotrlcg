@@ -1,4 +1,5 @@
 import { stormcallerEffectiveThreat as effectiveThreat } from "./threat-read";
+import { hasText } from "./text-alias";
 import { choosePlayerResponse } from "./player-ability-triggers";
 import { reduceThreat } from "./threat-reduction";
 import { canGainResources } from "./core";
@@ -46,7 +47,7 @@ const livingDefenders = (s: GameState) =>
 const readyImrahils = (s: GameState) =>
   allHeroes(s).filter(
     (u) =>
-      u.code === "02050" &&
+      hasText(u, "02050") &&
       !u.blanked &&
       u.exhausted &&
       !isSacked(u) &&
@@ -429,11 +430,11 @@ export function handleGondorPlayerEffect(s: GameState, e: Effect): boolean {
     case "gondorImrahilResponse": {
       const hero = readyImrahils(s).find((h) => h.id === e.target);
       if (hero)
-        choosePlayerResponse(s, hero.id, hero.code, "Prince Imrahil", [
+        choosePlayerResponse(s, hero.id, "02050", "Prince Imrahil", [
           {
             id: "ready-imrahil",
             label: "Ready Prince Imrahil",
-            code: hero.code,
+            code: "02050",
             effects: [fx("gondorImrahilReady", { target: hero.id })],
           },
           skip,

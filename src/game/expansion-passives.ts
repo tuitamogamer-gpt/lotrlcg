@@ -27,6 +27,7 @@ import { mountainFireCaptainsNoQuestExhaust } from "./mountain-fire-player-suppo
 
 /** Explicit rules registrations. Unregistered reference text never grants support. */
 import { elfNoQuestExhaust } from "./elf-player-cards";
+import { THORONGIL, gainedHeroText, hasText } from "./text-alias";
 
 export const PASSIVE_PLAYER_CARDS = definitions as Card[];
 const SPHERES: Record<string, string> = {
@@ -430,6 +431,7 @@ export function effectiveKeyword(u: Unit, keyword: string): boolean {
     (u.flipped ? (c.back_text ?? c.text) : c.text) ?? ""
   ).replace(/<[^>]*>/g, "");
   const exact = new RegExp(`(?:^|[.\\n]\\s*)${keyword}(?:[.\\s]|$)`, "i");
+  const gained = gainedHeroText(u);
   return (
     WildsSupport.wildsPlayerKeyword(u, keyword) ||
     (keyword.toLowerCase() === "sentinel" && flameWestAragornArmed(u)) ||
@@ -438,6 +440,10 @@ export function effectiveKeyword(u: Unit, keyword: string): boolean {
     ) ||
     !!u.roundKeywords?.some((k) => k.toLowerCase() === keyword.toLowerCase()) ||
     ((!u.blanked || u.printedKeywordsPreserved) && exact.test(printed)) ||
+    // Thorongil: the keywords of the gained hero card's game text.
+    (gained !== undefined &&
+      (!u.blanked || u.printedKeywordsPreserved) &&
+      exact.test((card(gained).text ?? "").replace(/<[^>]*>/g, ""))) ||
     u.attachments.some(
       (a) =>
         !a.blanked &&
@@ -460,6 +466,10 @@ export function hasResourceIcon(u: Unit, sphere: string) {
       (a) =>
         !a.blanked &&
         (SPHERES[a.code] === sphere ||
+          // Thorongil: the attached hero card's resource icon.
+          (a.code === THORONGIL &&
+            !!a.heroCard &&
+            card(a.heroCard).sphere_code === sphere) ||
           (a.code === "04137" && sphere === "spirit") ||
           (a.code === "04055" && sphere === "leadership") ||
           (a.code === "11015" && !a.facedown && sphere === "leadership") ||
@@ -724,7 +734,7 @@ export function expansionStats(s: GameState, u: Unit) {
   }
   for (const host of allCharacters(s)) {
     if (
-      host.code === "05002" &&
+      hasText(host, "05002") &&
       !host.blanked &&
       host.resources > 0 &&
       isAlly(u) &&

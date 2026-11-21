@@ -1,4 +1,5 @@
 import { stormcallerEffectiveThreat as effectiveThreat } from "./threat-read";
+import { textAbility } from "./text-alias";
 import { choosePlayerResponse } from "./player-ability-triggers";
 import { reduceThreat } from "./threat-reduction";
 import { playerCardImmune } from "./card-immunity";
@@ -106,8 +107,9 @@ const startingThreat = (s: GameState) =>
 export function watcherPlayerAbilityProblem(
   s: GameState,
   u: Unit,
+  attachmentId?: string,
 ): string | undefined {
-  if (u.code !== "04053") return undefined;
+  if (!textAbility(u, attachmentId, "04053")) return undefined;
   if (s.phase !== "refresh")
     return "Aragorn's action requires the refresh phase.";
   if (s.used.includes("game:aragorn-refresh"))
@@ -116,12 +118,14 @@ export function watcherPlayerAbilityProblem(
     return "Current threat must be above the starting level to reduce it.";
   return undefined;
 }
-export function useWatcherPlayerAbility(s: GameState, u: Unit): boolean {
-  if (u.code !== "04053") return false;
-  requireRule(
-    !watcherPlayerAbilityProblem(s, u),
-    watcherPlayerAbilityProblem(s, u) ?? "",
-  );
+export function useWatcherPlayerAbility(
+  s: GameState,
+  u: Unit,
+  attachmentId?: string,
+): boolean {
+  if (!textAbility(u, attachmentId, "04053")) return false;
+  const problem = watcherPlayerAbilityProblem(s, u, attachmentId);
+  requireRule(!problem, problem ?? "");
   reduceThreat(s, s.threat - startingThreat(s), u.id);
   s.used.push("game:aragorn-refresh");
   return true;

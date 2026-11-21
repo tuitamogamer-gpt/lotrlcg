@@ -1,4 +1,5 @@
 import type { Card, Effect, GameState, Option, Unit } from "./types";
+import { abilityCode, hasText } from "./text-alias";
 import { card, name } from "./cards";
 import {
   canPay,
@@ -135,17 +136,19 @@ function grimboldTargets(s: GameState) {
 export function flameWestPlayerAbilityProblem(
   s: GameState,
   u: Unit,
+  attachmentId?: string,
 ): string | undefined {
-  if (![P.eowyn, P.grimbold, P.ghan].includes(u.code as typeof P.eowyn))
-    return undefined;
+  // The printed text, or (the activation names Thorongil) the gained one.
+  const code = abilityCode(u, attachmentId, [P.eowyn, P.grimbold, P.ghan]);
+  if (!code) return undefined;
   const title = card(u.code).name;
   if (!live(u)) return `${title}'s printed text is blank.`;
   if (ownerOf(s, u) !== activeSeat(s)) return `You do not control ${title}.`;
-  if (u.code === P.eowyn)
+  if (code === P.eowyn)
     return usedByGroup(s, EOWYN_KEY)
       ? "Éowyn's Action is limited to once per game for the group."
       : undefined;
-  if (u.code === P.grimbold) {
+  if (code === P.grimbold) {
     if (s.phase !== "defense" && s.phase !== "attack")
       return "Grimbold's ability is a Combat Action.";
     return grimboldTargets(s).length
@@ -168,13 +171,17 @@ function ghanTargets(s: GameState) {
       !canTravel(s, u),
   );
 }
-export function useFlameWestPlayerAbility(s: GameState, u: Unit): boolean {
-  if (![P.eowyn, P.grimbold, P.ghan].includes(u.code as typeof P.eowyn))
-    return false;
-  const problem = flameWestPlayerAbilityProblem(s, u);
+export function useFlameWestPlayerAbility(
+  s: GameState,
+  u: Unit,
+  attachmentId?: string,
+): boolean {
+  const code = abilityCode(u, attachmentId, [P.eowyn, P.grimbold, P.ghan]);
+  if (!code) return false;
+  const problem = flameWestPlayerAbilityProblem(s, u, attachmentId);
   requireRule(!problem, problem ?? "");
   const p = activeSeat(s);
-  if (u.code === P.eowyn) {
+  if (code === P.eowyn) {
     s.used.push(EOWYN_KEY);
     raiseThreat(s, 3, "cost");
     readyCharacter(s, u);
@@ -186,7 +193,7 @@ export function useFlameWestPlayerAbility(s: GameState, u: Unit): boolean {
     );
     return true;
   }
-  if (u.code === P.grimbold) {
+  if (code === P.grimbold) {
     const targets = grimboldTargets(s);
     choose(
       s,
@@ -334,7 +341,7 @@ export function flameWestPlayerDefendersDeclared(
 ): Effect[] {
   const c = s.combat;
   if (c)
-    for (const d of defenders.filter((d) => d.code === P.beregond && live(d)))
+    for (const d of defenders.filter((d) => hasText(d, P.beregond) && live(d)))
       (c.fwpBeregond ??= {})[d.id] = d.damage;
   return defenders.flatMap((d) =>
     d.attachments
@@ -362,7 +369,7 @@ export function flameWestPlayerAfterDefense(
   const offers: Effect[] = [];
   for (const id of defenderIds) {
     const u = get(s, id);
-    if (!u || u.code !== P.beregond || !live(u) || !(id in before)) continue;
+    if (!hasText(u, P.beregond) || !live(u) || !(id in before)) continue;
     if (u.damage > before[id]) continue;
     const p = ownerOf(s, u);
     if (seatView(s, p).used.includes(beregondKey(u.id))) continue;

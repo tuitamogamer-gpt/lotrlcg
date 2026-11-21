@@ -246,6 +246,45 @@
     "nightmare": false
   },
   {
+    "code": "22146",
+    "name": "Thorongil",
+    "type_code": "attachment",
+    "type_name": "Attachment",
+    "sphere_code": "neutral",
+    "sphere_name": "Neutral",
+    "cost": "3",
+    "text": "Attach to a non-[fellowship], non-[baggins] hero you control.\n<b>Response:</b> After you attach Thorongil to a hero, search your collection for a different non-[fellowship], non-[baggins] version of that hero and attach it to Thorongil. While Thorongil is in play, attached hero gains the game text and resource icon of the attached hero card. If Thorongil leaves play, remove the hero card attached to it from the game.",
+    "is_unique": true,
+    "deck_limit": 3,
+    "pack_name": "The Fortress of Nurn",
+    "pack_code": "TFoN",
+    "position": 146,
+    "illustrator": "Chris Grun",
+    "imagesrc": "/cards/22146.jpg",
+    "url": "https://ringsdb.com/card/22146",
+    "quantity": 3,
+    "octgnid": "d03cfbbc-4bc5-4d9b-bcd4-6c64c8ca7abc",
+    "has_errata": false,
+    "packs": [
+      {
+        "pack_code": "TFoN",
+        "pack_name": "The Fortress of Nurn",
+        "position": 146,
+        "quantity": 3,
+        "image_code": "22146",
+        "illustrator": "Chris Grun",
+        "octgnid": "d03cfbbc-4bc5-4d9b-bcd4-6c64c8ca7abc",
+        "imagesrc": "/bundles/cards/22146.png",
+        "date_release": "2020-10-01"
+      }
+    ],
+    "source": "ringsdb",
+    "source_url": "https://ringsdb.com/card/22146",
+    "official": true,
+    "nightmare": false,
+    "traits": "Title."
+  },
+  {
     "code": "22147",
     "name": "Bond of Friendship",
     "type_code": "contract",

@@ -2,9 +2,9 @@
   "schema": "lotr-script-coverage/v1",
   "catalogSha256": "cc2f96ffac0b8baad068321c61d28bad2beffdb346e0d3ec486977714268ad63",
   "runtime": {
-    "playerCards": 861,
+    "playerCards": 862,
     "heroes": 112,
-    "deckCards": 745,
+    "deckCards": 746,
     "encounterCards": 2961,
     "scenarios": 123,
     "scenarioIds": [
@@ -135,8 +135,8 @@
   },
   "catalog": {
     "total": 4183,
-    "scripted": 4182,
-    "pending": 1
+    "scripted": 4183,
+    "pending": 0
   },
   "scenarioRecipes": {
     "total": 355,
@@ -1217,6 +1217,7 @@
     "22143",
     "22144",
     "22145",
+    "22146",
     "22147",
     "40047",
     "41041",
@@ -4965,9 +4966,9 @@
     {
       "product": "the-fortress-of-nurn",
       "total": 28,
-      "scripted": 27,
+      "scripted": 28,
       "player": 11,
-      "playerScripted": 10
+      "playerScripted": 11
     },
     {
       "product": "the-ghost-of-framsburg",
@@ -14008,7 +14009,7 @@
       "name": "Thorongil",
       "type": "attachment",
       "pack": "The Fortress of Nurn",
-      "state": "pending",
+      "state": "scripted",
       "originalProduct": "the-fortress-of-nurn"
     },
     {

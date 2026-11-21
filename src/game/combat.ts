@@ -1,4 +1,5 @@
 import * as DreamCards from "./dreamchaser-campaign-cards";
+import { hasText } from "./text-alias";
 import * as EredCards from "./ered-campaign-cards";
 import {
   angmarClueUndeadBonus,
@@ -506,7 +507,7 @@ export function playerAttack(
  */
 export function eomerCanAttack(s: GameState, enemy: Unit, u: Unit) {
   return (
-    u.code === "146003" &&
+    hasText(u, "146003") &&
     !u.blanked &&
     canFight(u) &&
     !batch4Scenario(s).cannotAttack?.(s, u, enemy) &&
@@ -677,7 +678,7 @@ export function playerAttackKilled(
 ) {
   const attackers = ids.map((id) => get(s, id)).filter((u): u is Unit => !!u);
   const responses = attackers.flatMap((u) => [
-    ...(u.code === "01005" ? [`01005:${u.id}`] : []),
+    ...(hasText(u, "01005") ? [`01005:${u.id}`] : []),
     ...u.attachments
       .filter((a) => !a.blanked && a.code === "01039")
       .map((a) => `01039:${a.id}`),

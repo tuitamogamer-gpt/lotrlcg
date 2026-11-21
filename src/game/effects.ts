@@ -3,6 +3,7 @@ import {
   darkMirkwoodEncounter,
   darkMirkwoodRoundEnd,
 } from "./dark-mirkwood-campaign";
+import { hasText } from "./text-alias";
 import * as DreamCards from "./dreamchaser-campaign-cards";
 import { epicBarrier, epicSettle } from "./epic";
 import { competitiveBarrier, competitiveSettle } from "./competitive";
@@ -1534,7 +1535,7 @@ function handleEffect(s: GameState, e: Effect) {
       const h = s.hand.find((x) => x.id === e.target);
       if (h) {
         discardHandCard(s, h.id);
-        const eowyn = allHeroes(s).find((x) => x.code === "01007");
+        const eowyn = allHeroes(s).find((x) => hasText(x, "01007"));
         if (eowyn) eowyn.boost++;
         s.eowynUsed = true;
         log(s, "Éowyn gains +1 willpower this phase.", "good");
@@ -1926,7 +1927,9 @@ function handleEffect(s: GameState, e: Effect) {
       break;
     }
     case "aragorn": {
-      const a = s.heroes.find((h) => h.code === "01001");
+      const a =
+        s.heroes.find((h) => h.id === e.target && hasText(h, "01001")) ??
+        s.heroes.find((h) => hasText(h, "01001"));
       if (
         a?.committed &&
         a.exhausted &&
@@ -1934,17 +1937,18 @@ function handleEffect(s: GameState, e: Effect) {
         !isSacked(a) &&
         heirsCanSpendResources(s, a)
       )
-        choosePlayerResponse(s, a.id, a.code, "Aragorn’s response", [
+        // The printed or gained (Thorongil) Leadership Aragorn's text.
+        choosePlayerResponse(s, a.id, "01001", "Aragorn’s response", [
           {
             id: "ready",
             label: "Spend 1 resource to ready Aragorn",
-            code: a.code,
+            code: "01001",
             effects: [
               fx("resource", {
                 target: a.id,
                 value: -1,
                 source: a.id,
-                code: a.code,
+                code: "01001",
                 flag: true,
               }),
               fx("ready", { target: a.id }),

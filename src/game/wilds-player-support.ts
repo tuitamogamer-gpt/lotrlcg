@@ -1,4 +1,5 @@
 import definitions from "../data/wilds-rhovanion-player-cards.json";
+import { hasText } from "./text-alias";
 import type { Attachment, Card, GameState, Unit } from "./types";
 import { card } from "./cards";
 import { allCharacters, ownerOf, playerOrder, seatView } from "./table";
@@ -44,7 +45,7 @@ export function wildsPlayerStats(s: GameState, u: Unit) {
   if (hasTrait(u, "Dale") && u.attachments.some(wildsPlayerAttachment))
     result.will += allCharacters(s).filter(
       (h) =>
-        h.code === WILDS_PLAYER.brand &&
+        hasText(h, WILDS_PLAYER.brand) &&
         !h.blanked &&
         ownerOf(s, h) === ownerOf(s, u),
     ).length;

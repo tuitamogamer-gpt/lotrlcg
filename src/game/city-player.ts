@@ -1,4 +1,5 @@
 import type { Effect, GameState, Option, Unit } from "./types";
+import { abilityCode } from "./text-alias";
 import { card, name } from "./cards";
 import {
   choose,
@@ -120,8 +121,14 @@ export function cityPlayerAbilityLabel(code: string) {
   return undefined;
 }
 export const cityPlayerAbilityAnyPlayer = (code: string) => code === P.sulien;
-export function cityPlayerAbilityProblem(s: GameState, u: Unit) {
-  if (u.code === P.imrahil) {
+export function cityPlayerAbilityProblem(
+  s: GameState,
+  u: Unit,
+  attachmentId?: string,
+) {
+  // The printed text, or (the activation names Thorongil) the gained one.
+  const code = abilityCode(u, attachmentId, [P.imrahil, P.sulien]);
+  if (code === P.imrahil) {
     if (ownerOf(s, u) !== activeSeat(s) || !usable(u))
       return "Only Prince Imrahil's controller can trigger his active text.";
     if (!["defense", "attack"].includes(s.phase))
@@ -135,7 +142,7 @@ export function cityPlayerAbilityProblem(s: GameState, u: Unit) {
     if (!s.deck.length) return "Your deck is empty.";
     return null;
   }
-  if (u.code === P.sulien) {
+  if (code === P.sulien) {
     if (!usable(u) || !exhaustible(u))
       return "Súlien must be ready and able to exhaust.";
     if (!lorePayers(s).length)
@@ -149,13 +156,16 @@ export function cityPlayerAbilityProblem(s: GameState, u: Unit) {
   }
   return null;
 }
-export function useCityPlayerAbility(s: GameState, u: Unit) {
-  if (!cityPlayerAbilityLabel(u.code)) return false;
-  requireRule(
-    !cityPlayerAbilityProblem(s, u),
-    cityPlayerAbilityProblem(s, u) ?? "",
-  );
-  if (u.code === P.imrahil) {
+export function useCityPlayerAbility(
+  s: GameState,
+  u: Unit,
+  attachmentId?: string,
+) {
+  const code = abilityCode(u, attachmentId, [P.imrahil, P.sulien]);
+  if (!code) return false;
+  const problem = cityPlayerAbilityProblem(s, u, attachmentId);
+  requireRule(!problem, problem ?? "");
+  if (code === P.imrahil) {
     s.used.push(IMRAHIL + s.round + ":" + u.id);
     payThen(s, () => spendResources(s, u, 1), [
       fx("cityPlayerImrahilSearch", {

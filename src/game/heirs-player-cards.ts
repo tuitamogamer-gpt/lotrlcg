@@ -1,4 +1,5 @@
 import { isEnemy as playerUnitIsEnemy } from "./ships";
+import { hasText } from "./text-alias";
 import { choosePlayerResponse } from "./player-ability-triggers";
 import { reduceThreat } from "./threat-reduction";
 import { playerCardImmune } from "./card-immunity";
@@ -83,7 +84,7 @@ export function heirsPlayerCost(
 ): number {
   let value = cost;
   if (
-    target?.code === "05001" &&
+    hasText(target, "05001") &&
     !target.blanked &&
     c.type_code === "attachment" &&
     rawTraits(c).some((t) => t === "Weapon" || t === "Armor")

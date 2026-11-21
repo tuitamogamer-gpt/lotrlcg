@@ -1,4 +1,5 @@
 import * as DreamCards from "./dreamchaser-campaign-cards";
+import { hasText } from "./text-alias";
 import {
   eredCampaignCostReduction,
   eredCampaignCardsDrawn,
@@ -757,7 +758,7 @@ export function stats(s: GameState, u: Unit) {
           u.tempWill ?? 0,
           u.roundWill ?? 0,
           -Nin.ninStatPenalty(s, u),
-          u.code === "01007" ? u.boost : 0,
+          hasText(u, "01007") ? u.boost : 0,
           -(u.committed ? s.questDebuff : 0),
         ].reduce((sum, value) => {
           const v = willProtected ? Math.max(0, value) : value;
@@ -838,7 +839,7 @@ export function stats(s: GameState, u: Unit) {
         Nin.ninStatPenalty(s, u) +
         Nin.ninAttackBonus(u) +
         (u.roundAttack ?? 0) +
-        (u.code === "01004" && !u.blanked ? u.damage : 0) +
+        (hasText(u, "01004") && !u.blanked ? u.damage : 0) +
         u.attachments.filter((a) => !a.blanked && a.code === "01041").length *
           (c.traits?.includes("Dwarf") ? 2 : 1) +
         (["enemy", "ship-enemy"].includes(unitType(u))

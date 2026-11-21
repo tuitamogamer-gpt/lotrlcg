@@ -1,9 +1,10 @@
 # The Fortress of Nurn
 
 The original MEC83 Adventure Pack adds its normal/easy adventure for classic
-solo and one to four local players. Seven of its player designs are new
-runtime definitions; Shining Shield, Westfold Lancer and Tireless Thoroughbred
-were already implemented, and **Thorongil remains unsupported** (see below).
+solo and one to four local players. Eight of its player designs are new
+runtime definitions, Thorongil and its text-alias layer included (see below);
+Shining Shield, Westfold Lancer and Tireless Thoroughbred were already
+implemented.
 The encounter deck reuses the complete Ulchor's Guard and Under Guard sets and
 builds the separate Power of Mordor deck from A Shadow in the East. The
 Fortress of Nurn completes The Vengeance of Mordor cycle.
@@ -27,8 +28,7 @@ Fortress of Nurn completes The Vengeance of Mordor cycle.
 - `tests/fortress-nurn-art.json` pins source URLs, byte lengths and SHA-256 for
   **43 visually reviewed original faces**: 23 Fortress of Nurn scenario faces
   (the four Castle reverses and both quest reverses included), 12 reused
-  A Shadow in the East faces and eight player faces (Thorongil's face is kept
-  for the catalog).
+  A Shadow in the East faces and eight player faces, Thorongil's included.
 - The immutable preparation snapshot is
   `src/data/pending/the-fortress-of-nurn-import.json`, SHA-256
   `5c560a819b859160877be8efdb96064594f816ad8d6f3173547c683610743d19`.
@@ -119,11 +119,45 @@ from all cards of the set; stage 2B is not defeated by progress.
 | Misty Mountain Journeyman | Cannot be played from hand unless its player is engaged with an enemy. |
 | A Desperate Path | Offered at the end of each staging step. Discards to the next treachery and resolves its When Revealed through the normal placement pipeline; then each of the player's questing characters readies and gets +1 willpower until the end of the phase. |
 | Bond of Friendship | Contract: exactly 50 player cards, exactly 10 from each of the four spheres, at most 2 copies by title, up to four starting heroes of different spheres. The deck builder, RingsDB import, stored decks, game creation and saves accept the fourth hero only with this contract. |
-| Thorongil | **Unsupported.** Copying the complete game text of another hero version would need a generic text-alias layer; every hero ability in the engine is keyed to its own card. It stays in the catalog, is reported as unsupported by RingsDB import and cannot be added to a deck. |
+| Thorongil | Attaches to a non-[fellowship], non-[baggins] hero you control. Its Response offers every different non-[fellowship], non-[baggins] version of that hero, or none; the attached hero gains the chosen card's game text and resource icon (see below). Decks, the deck builder and RingsDB import accept it. |
 
 The No End in Sight economy block and Guard Tower share one predicate, so the
 framework draw, resource bonuses, hero draw abilities and Dunland options all
 respect either source.
+
+### Thorongil's hero card
+
+- **The collection.** The search covers every hero card the engine registers.
+  Objective heroes are not hero cards, and [fellowship] and [baggins] versions
+  never qualify, as host or as hero card. Eighteen titles have more than one
+  such version (38 hero cards): Aragorn (four), Gimli, Legolas, Éowyn,
+  Denethor, Glorfindel, Éomer, Merry, Bilbo Baggins, Frodo Baggins, Prince
+  Imrahil, Boromir, Brand son of Bain, Dáin Ironfoot, Beregond, Pippin,
+  Théoden and Faramir. The Response may be declined. A hero without another
+  version gets a log line and gains nothing.
+- **What the hero gains.** Every hero ability in the engine is keyed to the
+  card that prints it, so each check reads "the character has this card's
+  game text": printed, or gained from the hero card on its Thorongil
+  (`src/game/text-alias.ts`). That covers keywords, constant effects,
+  Responses and Forced effects. The hero card's sphere becomes an extra
+  resource icon, but not a printed one, so it never counts for printed-icon
+  checks such as Tactics Théoden's. The hero keeps its own title, Traits,
+  printed stats and threat cost. Setup abilities are not gained, because
+  Thorongil enters play after setup.
+- **Gained Actions.** The ten hero Actions (Spirit and Tactics Éowyn, Lore
+  Denethor, Leadership Denethor, Lore Glorfindel, Tactics Boromir, Lore Aragorn,
+  Spirit Aragorn, Tactics Prince Imrahil and Spirit Dáin Ironfoot) appear as
+  buttons named "Thorongil (Name) · …". The activation names Thorongil and
+  resolves on the hero, with the printed conditions and limits. Only the hero's
+  controller can use them, except Spirit Éowyn's, which any player can.
+- **Blanking and leaving play.** Gained text is blank whenever the hero's
+  text box is blank. A blank or facedown Thorongil grants nothing. The hero
+  card belongs to no player zone, so it leaves the game with Thorongil.
+- **Saves and the table.** The hero card is stored on its Thorongil. Save
+  validation accepts only a hero card from the collection, and only on
+  Thorongil. An effect that moves Thorongil or replaces its hero keeps the
+  card, and the new hero gains its text. The card shows beside Thorongil on
+  the hero and opens in the card inspector.
 
 ## Verification
 
@@ -139,8 +173,11 @@ The focused suites cover native one-to-four-player normal/easy setup and
 physical inventory, deck trimming and buried piles, the closed main quest,
 every Castle reverse, Castle defeat returns, the round-end transition, stage 2
 damage cap, cancellation lock and victory, every encounter and shadow effect,
-the shared sets, Power of Mordor, elimination, save validation and the seven
-player designs including native Bond of Friendship setup. The complete-game
+the shared sets, Power of Mordor, elimination, save validation and the eight
+player designs including native Bond of Friendship setup.
+`tests/thorongil.test.ts` covers the collection for all 18 titles, play,
+skip and save validation. It also checks the gained keywords and icons, twelve
+constant effects, four Responses and every gained Action. The complete-game
 matrix plays fourteen games with exact save restoration after every action,
 physical conservation (Castle reverses fold back to their fronts) and
 private-view checks at every boundary, and six exact review-mode comparisons.

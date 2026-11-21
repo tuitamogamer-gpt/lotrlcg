@@ -1,4 +1,5 @@
 import { isSacked } from "./carrock";
+import { hasText } from "./text-alias";
 import { beneathSandsPlayerAttackResolved } from "./beneath-sands-player";
 import type { Attachment, Card, Effect, GameState, Unit } from "./types";
 import { card, name } from "./cards";
@@ -332,7 +333,7 @@ export function wildsPlayerAttachmentPlayed(
     ...allHeroes(s)
       .filter(
         (h) =>
-          h.code === P.brand &&
+          hasText(h, P.brand) &&
           !h.blanked &&
           !isSacked(h) &&
           ownerOf(s, h) === player,
@@ -497,7 +498,7 @@ export function handleWildsPlayerEffect(s: GameState, e: Effect): boolean {
         choosePlayerResponse(
           s,
           h.id,
-          h.code,
+          P.brand,
           "Brand son of Bain · Draw a card?",
           [
             {

@@ -1,4 +1,5 @@
 import type { Card, Effect, GameState, Option, Unit } from "./types";
+import { hasText } from "./text-alias";
 import { card, name } from "./cards";
 import {
   canGainResources,
@@ -499,7 +500,7 @@ export function eredFinalPlayerCharactersCommitted(
   units: Unit[],
 ) {
   for (const u of units.filter(
-    (u) => u.code === P.bilbo && live(u) && u.committed,
+    (u) => hasText(u, P.bilbo) && live(u) && u.committed,
   ))
     if (s.staging.some((t) => enemy(t) && !barred(s, t, P.bilbo)))
       prepend(
@@ -860,7 +861,7 @@ export function handleEredFinalPlayerEffect(s: GameState, e: Effect): boolean {
         live(u) &&
         s.staging.some((t) => enemy(t) && !barred(s, t, P.bilbo))
       )
-        response(s, u.id, u.code, "Bilbo Baggins · Committed to the quest", [
+        response(s, u.id, P.bilbo, "Bilbo Baggins · Committed to the quest", [
           fx("eredFinalBilboChoose", { source: u.id }),
         ]);
       return true;

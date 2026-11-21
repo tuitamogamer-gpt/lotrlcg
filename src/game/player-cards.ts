@@ -427,6 +427,83 @@ export function choosePlayer(s: GameState, title: string, effects: Effect[]) {
   );
 }
 
+/**
+ * The Core Set heroes' Actions (Éowyn, Denethor, Glorfindel; Henamarth
+ * Riversong's shares Denethor's), printed or gained from Thorongil: `code` is
+ * the card whose text the character uses. False when it has no such Action.
+ */
+export function coreHeroAction(s: GameState, u: Unit, code: string): boolean {
+  switch (code) {
+    case "01007":
+      requireRule(
+        !s.eowynUsed && discardableHand(s).length > 0,
+        "Éowyn requires a card to discard and can act once per round.",
+      );
+      choose(
+        s,
+        "Éowyn · Strength of spirit",
+        discardableHand(s).map((h) => ({
+          id: h.id,
+          label: name(h),
+          code: h.code,
+          effects: [fx("eowynDiscard", { target: h.id })],
+        })),
+        "Discard a card to gain +1 willpower until the end of this phase.",
+      );
+      return true;
+    case "01010":
+    case "01060": {
+      requireRule(!u.exhausted, "This character is exhausted.");
+      requireRule(s.encounterDeck.length, "The encounter deck is empty.");
+      requireRule(exhaustCharacter(s, u), "This character cannot exhaust.");
+      const top = s.encounterDeck[0];
+      s.peek = top;
+      choose(
+        s,
+        `${name(u)} sees ${card(top).name}`,
+        [
+          { id: "keep", label: "Leave it on top", code: top, effects: [] },
+          ...(code === "01010"
+            ? [
+                {
+                  id: "bottom",
+                  label: "Move it to the bottom",
+                  code: top,
+                  effects: [fx("encounterBottom")],
+                },
+              ]
+            : []),
+        ],
+        plain(card(top).text),
+      );
+      return true;
+    }
+    case "01011":
+      requireRule(
+        allCharacters(s).some((h) => rhosgobelHealingAllowed(s, h)),
+        "There is no damaged character to heal.",
+      );
+      requireRule(
+        !s.used.includes(u.id) && u.resources >= 1,
+        "Glorfindel can heal once per round for 1 of his resources.",
+      );
+      choose(
+        s,
+        "Glorfindel · Healing touch",
+        opts(
+          allCharacters(s).filter((h) => rhosgobelHealingAllowed(s, h)),
+          (h) => [
+            fx("resource", { target: u.id, value: -1, flag: true }),
+            fx("heal", { target: h.id, value: 1, source: u.id, code }),
+            fx("used", { text: u.id }),
+          ],
+        ),
+        "Pay 1 resource from Glorfindel to heal 1 damage.",
+      );
+      return true;
+  }
+  return false;
+}
 export function useAbility(s: GameState, u: Unit, attachmentId?: string) {
   if (!attachmentId && CityPlayers.useCityPlayerAbility(s, u)) return;
   if (TemplePlayers.useTemplePlayerAbility(s, u, attachmentId)) return;
@@ -556,24 +633,8 @@ export function useAbility(s: GameState, u: Unit, attachmentId?: string) {
         throw new RuleError("This attachment has a passive ability.");
     }
   }
+  if (coreHeroAction(s, u, u.code)) return;
   switch (u.code) {
-    case "01007":
-      requireRule(
-        !s.eowynUsed && discardableHand(s).length > 0,
-        "Éowyn requires a card to discard and can act once per round.",
-      );
-      choose(
-        s,
-        "Éowyn · Strength of spirit",
-        discardableHand(s).map((h) => ({
-          id: h.id,
-          label: name(h),
-          code: h.code,
-          effects: [fx("eowynDiscard", { target: h.id })],
-        })),
-        "Discard a card to gain +1 willpower until the end of this phase.",
-      );
-      break;
     case "01014":
       requireRule(!u.exhausted, "Faramir is exhausted.");
       requireRule(exhaustCharacter(s, u), "This character cannot exhaust.");
@@ -582,56 +643,6 @@ export function useAbility(s: GameState, u: Unit, attachmentId?: string) {
         s,
         "Faramir grants the chosen fellowship +1 willpower this phase.",
         "good",
-      );
-      break;
-    case "01010":
-    case "01060": {
-      requireRule(!u.exhausted, "This character is exhausted.");
-      requireRule(s.encounterDeck.length, "The encounter deck is empty.");
-      requireRule(exhaustCharacter(s, u), "This character cannot exhaust.");
-      const code = s.encounterDeck[0];
-      s.peek = code;
-      choose(
-        s,
-        `${name(u)} sees ${card(code).name}`,
-        [
-          { id: "keep", label: "Leave it on top", code, effects: [] },
-          ...(u.code === "01010"
-            ? [
-                {
-                  id: "bottom",
-                  label: "Move it to the bottom",
-                  code,
-                  effects: [fx("encounterBottom")],
-                },
-              ]
-            : []),
-        ],
-        plain(card(code).text),
-      );
-      break;
-    }
-    case "01011":
-      requireRule(
-        allCharacters(s).some((h) => rhosgobelHealingAllowed(s, h)),
-        "There is no damaged character to heal.",
-      );
-      requireRule(
-        !s.used.includes(u.id) && u.resources >= 1,
-        "Glorfindel can heal once per round for 1 of his resources.",
-      );
-      choose(
-        s,
-        "Glorfindel · Healing touch",
-        opts(
-          allCharacters(s).filter((h) => rhosgobelHealingAllowed(s, h)),
-          (h) => [
-            fx("resource", { target: u.id, value: -1, flag: true }),
-            fx("heal", { target: h.id, value: 1, source: u.id, code: u.code }),
-            fx("used", { text: u.id }),
-          ],
-        ),
-        "Pay 1 resource from Glorfindel to heal 1 damage.",
       );
       break;
     case "01012":

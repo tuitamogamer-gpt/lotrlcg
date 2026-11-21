@@ -72,17 +72,17 @@ test("The Fortress of Nurn keeps the exact normal/easy inventory and an immutabl
   ])
     assert.equal(hash(p), h);
 });
-test("All 43 Fortress of Nurn faces are pinned; the pack adds seven scripted designs beside three already supported", () => {
+test("All 43 Fortress of Nurn faces are pinned; the pack adds eight scripted designs, Thorongil included, beside three already supported", () => {
   assert.equal(art.length, 43);
   for (const a of art) {
     assert.equal(readFileSync(`public${a.localPath}`).length, a.bytes);
     assert.equal(hash(`public${a.localPath}`), a.sha256);
   }
-  assert.equal(players.length, 7);
+  assert.equal(players.length, 8);
   const pack = playerCards.filter((c) =>
     c.packs?.some((p) => (typeof p === "string" ? p : p.pack_code) === "TFoN"),
   );
-  assert.equal(pack.length, 10);
+  assert.equal(pack.length, 11);
   assert.ok(pack.every((c) => SCRIPTED.has(c.code)));
   assert.equal(
     pack.reduce(
@@ -95,8 +95,8 @@ test("All 43 Fortress of Nurn faces are pinned; the pack adds seven scripted des
         ).quantity ?? 0),
       0,
     ),
-    26,
-    "29 player cards less the three copies of the unsupported Thorongil",
+    29,
+    "all 29 player cards, the three copies of Thorongil included",
   );
   assert.equal(
     [...FORTRESS_NURN_ENCOUNTERS, ...FORTRESS_NURN_QUESTS].reduce(

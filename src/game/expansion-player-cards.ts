@@ -1,4 +1,5 @@
 import { cobasCannotTravel } from "./cobas";
+import { hasText } from "./text-alias";
 import { drownedCannotEnterStaging } from "./drowned";
 import { cobasReactiveAttachmentEntered } from "./cobas-reactive";
 import { isEnemy as playerUnitIsEnemy } from "./ships";
@@ -316,7 +317,7 @@ export function huntResourceDrawBonus(s: GameState, player: number): number {
   const first = playerOrder(s)[0] ?? 0;
   return player === first &&
     livingSeats(s).some((i) =>
-      seatView(s, i).heroes.some((h) => h.code === "02001" && !h.blanked),
+      seatView(s, i).heroes.some((h) => hasText(h, "02001") && !h.blanked),
     )
     ? 1
     : 0;
@@ -392,7 +393,7 @@ export function offerFrodoDamage(
   const controller = ownerOf(s, target),
     p = seatView(s, controller);
   if (
-    target.code !== "02025" ||
+    !hasText(target, "02025") ||
     target.blanked ||
     value <= 0 ||
     isSacked(target) ||
@@ -560,7 +561,7 @@ export function handleExpansionPlayerEffect(s: GameState, e: Effect): boolean {
         s,
         "Frodo Baggins · Damage response",
         [
-          ...responseOptions(s, target.id, target.code, [
+          ...responseOptions(s, target.id, "02025", [
             {
               id: "cancel-damage",
               label: `Raise threat by ${e.value ?? 0} to cancel all this damage`,
@@ -584,7 +585,7 @@ export function handleExpansionPlayerEffect(s: GameState, e: Effect): boolean {
     case "huntFrodoCancel": {
       const target = get(s, e.target);
       requireRule(
-        target?.code === "02025" &&
+        hasText(target, "02025") &&
           !target.blanked &&
           !isSacked(target) &&
           !s.used.includes(`phase:frodo:${target.id}`),

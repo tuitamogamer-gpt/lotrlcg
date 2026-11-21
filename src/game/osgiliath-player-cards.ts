@@ -1,4 +1,5 @@
 import { isEnemy as playerUnitIsEnemy } from "./ships";
+import { hasText } from "./text-alias";
 import { choosePlayerResponse } from "./player-ability-triggers";
 import { dikeCannotLeaveDiscard } from "./deadmens-discard";
 import { playerCardImmune } from "./card-immunity";
@@ -119,7 +120,7 @@ export function osgiliathPlayerStats(s: GameState, u: Unit) {
           ).length
         : 0,
     attack:
-      u.code === "06081" && !u.blanked
+      hasText(u, "06081") && !u.blanked
         ? s.staging.filter((enemy) => playerUnitIsEnemy(enemy)).length
         : 0,
     defense: 0,

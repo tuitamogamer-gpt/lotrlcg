@@ -1,4 +1,5 @@
 import { isEnemy as playerUnitIsEnemy } from "./ships";
+import { hasText } from "./text-alias";
 import { choosePlayerResponse } from "./player-ability-triggers";
 import { playerCardImmune } from "./card-immunity";
 import { discardableHand } from "./hand-rules";
@@ -83,7 +84,7 @@ export function foundationsPlayerCharactersCommitted(
     s,
     ...committed
       .filter(
-        (u) => u.code === "04101" && !u.blanked && exhaustedIds.includes(u.id),
+        (u) => hasText(u, "04101") && !u.blanked && exhaustedIds.includes(u.id),
       )
       .map((u) =>
         fx("foundationsGlorfindelForced", {
@@ -216,7 +217,7 @@ export function handleFoundationsPlayerEffect(
   switch (e.kind) {
     case "foundationsGlorfindelForced": {
       const hero = get(s, e.source);
-      if (hero?.code === "04101" && !hero.blanked)
+      if (hasText(hero, "04101") && !hero.blanked)
         raiseThreat(s, 1, "player-card");
       return true;
     }

@@ -6,6 +6,7 @@ import type {
   Option,
   Unit,
 } from "./types";
+import { abilityCode } from "./text-alias";
 import { card, name } from "./cards";
 import {
   canGainResources,
@@ -316,12 +317,18 @@ export function eredMithrinPlayerAbilityProblem(
   u: Unit,
   id?: string,
 ) {
-  const a = id ? u.attachments.find((a) => a.id === id && aLive(a)) : undefined,
-    code = a?.code ?? u.code;
+  // Thorongil: the gained Dáin Ironfoot's text (the activation names it) is
+  // the character's own active text.
+  const gained = id ? abilityCode(u, id, [P.dain]) : undefined;
+  const a =
+      id && !gained
+        ? u.attachments.find((a) => a.id === id && aLive(a))
+        : undefined,
+    code = gained ?? a?.code ?? u.code;
   if (!eredMithrinPlayerAbilityLabel(code)) return null;
-  if (id && (!a || attachmentController(s, u, a) !== activeSeat(s)))
+  if (id && !gained && (!a || attachmentController(s, u, a) !== activeSeat(s)))
     return "Only this attachment's controller can use it.";
-  if (!id && (ownerOf(s, u) !== activeSeat(s) || !live(u)))
+  if ((!id || gained) && (ownerOf(s, u) !== activeSeat(s) || !live(u)))
     return "Only the character's controller can use its active text.";
   if (code === P.skin) {
     if (!["defense", "attack"].includes(s.phase))
@@ -417,8 +424,9 @@ export function useEredMithrinPlayerAbility(
   u: Unit,
   id?: string,
 ) {
-  const a = id ? u.attachments.find((a) => a.id === id) : undefined,
-    code = a?.code ?? u.code;
+  const gained = id ? abilityCode(u, id, [P.dain]) : undefined;
+  const a = id && !gained ? u.attachments.find((a) => a.id === id) : undefined,
+    code = gained ?? a?.code ?? u.code;
   if (!eredMithrinPlayerAbilityLabel(code)) return false;
   const problem = eredMithrinPlayerAbilityProblem(s, u, id);
   requireRule(!problem, problem ?? "");

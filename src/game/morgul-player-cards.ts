@@ -1,4 +1,5 @@
 import { choosePlayerResponse } from "./player-ability-triggers";
+import { hasText } from "./text-alias";
 import { playerCardImmune } from "./card-immunity";
 import { cannotReady } from "./core";
 import { heirsCanSpendResources } from "./heirs-numenor";
@@ -51,7 +52,7 @@ export function morgulPlayerStats(s: GameState, u: Unit) {
     will:
       tacticsHero && !immune(u)
         ? allCharacters(s).filter(
-            (source) => source.code === "06134" && !source.blanked,
+            (source) => hasText(source, "06134") && !source.blanked,
           ).length
         : 0,
     attack: !immune(u)

@@ -1,4 +1,5 @@
 import { isEnemy as playerUnitIsEnemy } from "./ships";
+import { hasText } from "./text-alias";
 import { isAlly as playerUnitIsAlly } from "./card-types";
 import { choosePlayerResponse } from "./player-ability-triggers";
 import { playerCardImmune } from "./card-immunity";
@@ -300,8 +301,7 @@ export function emynPlayerAttackKilled(
     .map((id) => get(s, id))
     .filter(
       (u): u is Unit =>
-        !!u &&
-        u.code === "02072" &&
+        hasText(u, "02072") &&
         !u.blanked &&
         !isSacked(u) &&
         ownerOf(s, u) !== engagedPlayer,
@@ -390,7 +390,7 @@ export function handleEmynPlayerEffect(s: GameState, e: Effect): boolean {
       const brand = get(s, e.target),
         player = e.value ?? 0;
       if (
-        brand?.code !== "02072" ||
+        !hasText(brand, "02072") ||
         brand.blanked ||
         isSacked(brand) ||
         ownerOf(s, brand) === player
@@ -404,11 +404,11 @@ export function handleEmynPlayerEffect(s: GameState, e: Effect): boolean {
         choosePlayerResponse(
           s,
           brand.id,
-          brand.code,
+          "02072",
           "Brand son of Bain · Defeated enemy",
           [
             ...opts(targets, (u) => [
-              fx("ready", { target: u.id, source: brand.id, code: brand.code }),
+              fx("ready", { target: u.id, source: brand.id, code: "02072" }),
             ]),
             skip,
           ],

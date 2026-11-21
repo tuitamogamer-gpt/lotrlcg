@@ -269,6 +269,71 @@ try {
     s = await saved(page);
     assert.match(s.choice.title, /A Desperate Path/);
     await checkpoint("desperate-path-offer", width);
+    // Thorongil: its Response offers the collection's other versions of the
+    // hero; the chosen card shows beside Thorongil, and its Action is listed
+    // and triggered through Thorongil.
+    const th = base();
+    const host = th.heroes[0];
+    host.code = "01001";
+    host.exhausted = false;
+    const thorongil = {
+      id: `thorongil-${th.nextId++}`,
+      code: P.thorongil,
+      exhausted: false,
+    };
+    host.attachments.push(thorongil);
+    const ruin = make(th, N.plaza);
+    th.staging.push(ruin);
+    handle(
+      th,
+      fx("nurnPlayerThorongil", {
+        target: host.id,
+        source: thorongil.id,
+        player: 0,
+      }),
+    );
+    flush(th);
+    await load(page, th);
+    s = await saved(page);
+    assert.match(
+      s.choice.title,
+      /^Thorongil · After you attach Thorongil to Aragorn/,
+    );
+    assert.deepEqual(
+      s.choice.options.map((o) => o.id),
+      ["04053", "09001", "22137", "skip"],
+    );
+    await checkpoint("thorongil-offer", width);
+    s = await choose(page, "22137");
+    assert.equal(
+      get(s, host.id).attachments.find((a) => a.id === thorongil.id).heroCard,
+      "22137",
+    );
+    await page.locator('[data-hero-card="22137"]').first().waitFor();
+    const gained = availableAbilities(s, get(s, host.id)).find(
+      (a) => a.id === thorongil.id,
+    );
+    assert.ok(gained && !gained.disabled, "Thorongil's gained Action");
+    assert.match(gained.label, /^Thorongil \(Aragorn\) · /);
+    await checkpoint("thorongil-hero-card", width);
+    let gainedButton = page.getByRole("button", {
+      name: gained.label,
+      exact: true,
+    });
+    if (!(await gainedButton.count()))
+      gainedButton = page.getByRole("button", {
+        name: `${card(host.code).name} · ${gained.label}`,
+        exact: true,
+      });
+    await gainedButton.first().click();
+    await reviewedState(page);
+    s = await choose(page, ruin.id);
+    assert.equal(get(s, host.id).exhausted, true);
+    assert.ok(
+      (get(s, ruin.id)?.tempThreat ?? 0) < 0 || get(s, ruin.id)?.progress,
+      "Spirit Aragorn's gained Action lowers the location's threat",
+    );
+    await checkpoint("thorongil-gained-action", width);
     await view.c.close();
   }
   const p = await browser.newPage();

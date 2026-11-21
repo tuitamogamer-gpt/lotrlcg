@@ -1,4 +1,5 @@
 import { drownedCannotEnterStaging } from "./drowned";
+import { hasText } from "./text-alias";
 import { mumakilPlayerDeckDiscarded } from "./mumakil-player";
 import {
   choosePlayerResponse,
@@ -130,7 +131,7 @@ export function dwarfStats(s: GameState, u: Unit) {
     ["hero", "ally", "objective-ally", "ship-objective"].includes(
       card(u.code).type_code,
     ) &&
-    allHeroes(s).some((h) => h.code === "02116" && !h.blanked && !h.exhausted)
+    allHeroes(s).some((h) => hasText(h, "02116") && !h.blanked && !h.exhausted)
       ? 1
       : 0;
   const songs =

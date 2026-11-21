@@ -107,6 +107,11 @@ export interface Attachment {
   facedown?: boolean;
   /** Flies and Spiders: a facedown player card attached as poison. */
   poison?: boolean;
+  /**
+   * Thorongil: the hero card attached to it (another version of its host),
+   * whose game text and resource icon the host gains (src/game/text-alias.ts).
+   */
+  heroCard?: string;
   owner?: number;
   id: string;
   code: string;

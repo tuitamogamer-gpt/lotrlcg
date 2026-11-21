@@ -507,9 +507,35 @@ export function AttachmentStack({
           </motion.button>
         ),
       )}
+      {/* Thorongil: the hero card attached to it, whose game text and
+          resource icon the hero gains. */}
+      {u.attachments
+        .filter((a) => a.heroCard && !a.facedown)
+        .map((a) => (
+          <button
+            key={`${a.id}-hero-card`}
+            className="attachment-hero-card"
+            data-hero-card={a.heroCard}
+            onClick={() => inspect(card(a.heroCard!))}
+            aria-label={`Inspect the hero card on ${card(a.code).name}: ${heroCardLabel(a.heroCard!)}`}
+            title={`On ${card(a.code).name}: ${heroCardLabel(a.heroCard!)} (its game text and resource icon)`}
+          >
+            <img
+              src={imageUrl(card(a.heroCard!))}
+              data-card-code={a.heroCard}
+              alt={card(a.heroCard!).name}
+            />
+            <span>{heroCardLabel(a.heroCard!)}</span>
+          </button>
+        ))}
     </div>
   );
 }
+/** A hero card's title and sphere (Thorongil's attached version). */
+const heroCardLabel = (code: string) => {
+  const sphere = card(code).sphere_code ?? "";
+  return `${card(code).name} (${sphere.charAt(0).toUpperCase()}${sphere.slice(1)})`;
+};
 
 export function ShadowCards({ count }: { count: number }) {
   if (!count) return null;

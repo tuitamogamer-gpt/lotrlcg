@@ -3,7 +3,9 @@ import { validateLandSorrowPlayers } from "./land-sorrow-player";
 import {
   fortressNurnBondPlayers,
   validateFortressNurnPlayers,
+  thorongilHeroCard,
 } from "./fortress-nurn-player";
+import { THORONGIL } from "./text-alias";
 import {
   fortressNurnUnits,
   validateFortressNurn,
@@ -647,6 +649,7 @@ export function validateSave(
         (integer(a.resourceTokens) && a.resourceTokens >= 0)) &&
       (a.facedown === undefined || typeof a.facedown === "boolean") &&
       a.namelessCard === undefined &&
+      a.heroCard === undefined &&
       (a.blanked === undefined || typeof a.blanked === "boolean") &&
       (a.owner === undefined ||
         (integer(a.owner) && a.owner >= 0 && a.owner < seatCount));
@@ -1113,6 +1116,9 @@ export function validateSave(
               (card(u.code).traits ?? "")
                 .split(".")
                 .some((t) => t.trim() === "Nameless"))) &&
+          // Thorongil's hero card: a hero card of the collection.
+          (a.heroCard === undefined ||
+            (a.code === THORONGIL && thorongilHeroCard(a.heroCard))) &&
           (a.blanked === undefined || typeof a.blanked === "boolean") &&
           (a.owner === undefined ||
             (integer(a.owner) && a.owner >= 0 && a.owner < seatCount)),

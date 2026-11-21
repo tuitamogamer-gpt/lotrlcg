@@ -68,8 +68,8 @@ const BOND_DECK: Record<string, number> = {
   [P.bond]: 1,
 };
 const BOND_HEROES = ["01001", "01005", "01007", "01010"];
-test("The Fortress of Nurn player designs are registered; Thorongil stays unsupported", () => {
-  assert.equal(players.length, 7);
+test("The Fortress of Nurn player designs are registered, Thorongil included", () => {
+  assert.equal(players.length, 8);
   const pack = playerCards.filter((c) =>
     c.packs?.some((p) => (typeof p === "string" ? p : p.pack_code) === "TFoN"),
   );
@@ -83,10 +83,10 @@ test("The Fortress of Nurn player designs are registered; Thorongil stays unsupp
     "22143",
     "22144",
     "22145",
+    "22146",
     "22147",
   ]);
   assert.ok(pack.every((c) => SCRIPTED.has(c.code)));
-  assert.ok(!SCRIPTED.has("22146"));
   assert.equal(card(P.bond).type_code, "contract");
 });
 test("Aragorn exhausts to lower a staging location's threat by his willpower and explores it at 0", () => {

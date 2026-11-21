@@ -287,6 +287,8 @@ test("deckbuilding rules explain every problem and RingsDB lists import with a r
         "21003": 1,
         "22004": 1,
         "22146": 1,
+        // A card the catalog does not know is listed as unsupported.
+        "99146": 1,
       },
     },
     "https://ringsdb.com/decklist/view/1",
@@ -306,8 +308,9 @@ test("deckbuilding rules explain every problem and RingsDB lists import with a r
     "19113": 1,
     "21003": 1,
     "22004": 1,
+    "22146": 1,
   });
   assert.equal(report.unsupported.length, 1);
-  assert.equal(report.unsupported[0].code, "22146");
+  assert.equal(report.unsupported[0].code, "99146");
   assert.deepEqual(report.heroesDropped, ["99001"]);
 });

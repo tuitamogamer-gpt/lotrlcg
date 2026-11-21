@@ -1,4 +1,5 @@
 import { sagaCampaignOneRingExhausted } from "./saga-campaign-cards";
+import { hasText } from "./text-alias";
 import type { Card, Effect, GameState, Option, Unit } from "./types";
 import { card, name } from "./cards";
 import {
@@ -284,7 +285,7 @@ export function landShadowPlayerEnemyEngaged(s: GameState, _enemy: Unit) {
   const offers = s.heroes
     .filter(
       (u) =>
-        u.code === P.faramir && live(u) && !s.used.includes(faramirKey(u.id)),
+        hasText(u, P.faramir) && live(u) && !s.used.includes(faramirKey(u.id)),
     )
     .map((u) => fx("lspFaramirOffer", { source: u.id, player: p }));
   if (offers.length) prepend(s, ...offers);
@@ -575,14 +576,14 @@ export function landShadowPlayerEffect(s: GameState, e: Effect): boolean {
     : undefined;
   switch (e.kind) {
     case "lspFaramirOffer": {
-      if (!source || source.code !== P.faramir || !live(source)) return true;
+      if (!hasText(source, P.faramir) || !live(source)) return true;
       if (s.used.includes(faramirKey(source.id))) return true;
       const allies = faramirAllies(s);
       if (!allies.length) return true;
       choosePlayerResponse(
         s,
         source.id,
-        source.code,
+        P.faramir,
         `Faramir · You engaged an enemy${seatLabel(s, p)}`,
         [
           ...allies.map((u) => ({

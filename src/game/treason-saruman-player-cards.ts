@@ -6,6 +6,7 @@ import type {
   Option,
   Unit,
 } from "./types";
+import { hasText } from "./text-alias";
 import { card, name } from "./cards";
 import {
   cannotReady,
@@ -104,7 +105,7 @@ export function treasonPlayerCostReduction(
     c.playOrigin !== "discard" &&
     c.playOrigin !== "deck" &&
     !s.used.includes(THEODEN_KEY) &&
-    s.heroes.some((h) => h.code === P.theoden && live(h))
+    s.heroes.some((h) => hasText(h, P.theoden) && live(h))
   )
     discount++;
   if (c.code === P.herugrim && target && card(target.code).name === "Théoden")
@@ -122,7 +123,7 @@ export function treasonPlayerCardPlayed(
     fromHand &&
     c.type_code === "ally" &&
     traits(c).includes("Rohan") &&
-    s.heroes.some((h) => h.code === P.theoden) &&
+    s.heroes.some((h) => hasText(h, P.theoden)) &&
     !s.used.includes(THEODEN_KEY)
   )
     s.used.push(THEODEN_KEY);

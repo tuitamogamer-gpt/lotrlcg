@@ -414,6 +414,11 @@
   transform: rotate(15deg);
   filter: saturate(0.65);
 }
+/* Thorongil's hero card, tucked beside the attachment that holds it. */
+.table-attachments > .attachment-hero-card {
+  border-color: #e1ce94;
+  transform: rotate(-4deg);
+}
 .table-shadows {
   position: absolute;
   left: 15px;

@@ -6,6 +6,7 @@ import type {
   Option,
   Unit,
 } from "./types";
+import { hasText } from "./text-alias";
 import { card, name } from "./cards";
 import { isEnemy } from "./ships";
 import {
@@ -108,11 +109,12 @@ function offer(
   title: string,
   effects: Effect[],
   player = activeSeat(s),
+  code = source.code,
 ) {
   choosePlayerResponse(
     s,
     source.id,
-    source.code,
+    code,
     title,
     [{ id: "use", label: "Use the response", effects }, skip()],
     undefined,
@@ -380,7 +382,7 @@ export function shadowEastPlayerCharactersCommitted(
   units: Unit[],
 ) {
   for (const u of units.filter(
-    (u) => u.code === P.frodo && live(u) && u.committed,
+    (u) => hasText(u, P.frodo) && live(u) && u.committed,
   ))
     if (
       u.resources > 0 &&
@@ -883,6 +885,8 @@ export function handleShadowEastPlayerEffect(s: GameState, e: Effect): boolean {
           source,
           "Frodo Baggins · Ready another unique questing character",
           [fx("eastPlayerFrodoChoose", { source: source.id })],
+          undefined,
+          P.frodo,
         );
       break;
     case "eastPlayerFrodoChoose":

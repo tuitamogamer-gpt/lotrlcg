@@ -1,4 +1,5 @@
 import { isEnemy as playerUnitIsEnemy } from "./ships";
+import { hasText } from "./text-alias";
 import { choosePlayerResponse } from "./player-ability-triggers";
 import type {
   Attachment,
@@ -115,7 +116,7 @@ export function realmDefensePenalty(s: GameState, u: Unit) {
   if (!playerUnitIsEnemy(u) || playerCardImmune(u)) return 0;
   return allHeroes(s).filter(
     (h) =>
-      h.code === "09001" &&
+      hasText(h, "09001") &&
       !h.blanked &&
       engagedEnemies(s, ownerOf(s, h)).some((e) => e.id === u.id),
   ).length;
@@ -240,7 +241,7 @@ export function realmAllyEntered(s: GameState, u: Unit) {
 export function realmAttackKilled(s: GameState, ids: string[]) {
   for (const u of ids
     .map((id) => get(s, id))
-    .filter((u): u is Unit => !!u && u.code === "09001" && !u.blanked))
+    .filter((u): u is Unit => !!u && hasText(u, "09001") && !u.blanked))
     prepend(
       s,
       fx("realmAragornOffer", { target: u.id, player: ownerOf(s, u) }),
@@ -473,7 +474,7 @@ export function realmEffect(s: GameState, e: Effect) {
         choosePlayerResponse(
           s,
           u.id,
-          u.code,
+          "09001",
           "Aragorn · Engage another enemy",
           [
             ...movableEnemies(s).map((enemy) => ({

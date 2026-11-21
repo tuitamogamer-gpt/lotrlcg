@@ -1,4 +1,9 @@
 import {
+  thorongilAbilityEntries,
+  useThorongilAbility,
+} from "./thorongil-abilities";
+import { thorongilOf } from "./text-alias";
+import {
   darkMirkwoodPlayerEvent,
   darkMirkwoodPlayProblem,
   darkMirkwoodSetupHandIds,
@@ -566,6 +571,15 @@ import {
   elfEventEffect,
 } from "./elf-player-cards";
 
+/** Hero Actions whose own effects report The Steward's Fear's hero trigger. */
+const STEWARD_OWN_TRIGGERS = [
+  "01007",
+  "01011",
+  "03002",
+  "02095",
+  "08056",
+  "06107",
+];
 export function commitCharacters(s: GameState) {
   requireRule(
     !s.sailing?.test,
@@ -1687,6 +1701,7 @@ export function resolvePlayerCard(
       forOwner(s, player, () => (s.threatAttachments ??= []).push(attachment));
     } else host.attachments.push(attachment);
     UlfastPlayers.huntersAttachmentPlayed(s, host, u.code, played);
+    FortressPlayers.fortressNurnPlayerAttachmentPlayed(s, host, attachment);
     LandSorrowPlayers.landSorrowPlayerAttachmentPlayed(
       s,
       host,
@@ -2674,6 +2689,8 @@ function printedAbilities(s: GameState, u: Unit) {
                   !allHeroes(s).some((h) => rhosgobelHealingAllowed(s, h))
                 : s.used.includes(u.id) || u.exhausted),
     });
+  // Thorongil: the gained hero card's Actions, triggered through Thorongil.
+  results.push(...thorongilAbilityEntries(s, u));
   for (const a of u.attachments) {
     for (const [label, problem] of [
       [
@@ -3423,12 +3440,17 @@ function applyActionCore(input: GameState, action: Action): GameState {
         ? origin?.attachments.find((a) => a.id === action.attachmentId)
         : origin;
       requireRule(abilityCard, "Choose an actual card ability.");
+      // Thorongil: a gained hero Action is the hero's own ability.
+      const gainedText =
+        origin && action.attachmentId
+          ? thorongilOf(origin, action.attachmentId)
+          : undefined;
       resolvePlayerAbility(
         s,
         {
           player: activeSeat(s),
-          source: abilityCard.id,
-          code: abilityCard.code,
+          source: gainedText ? origin!.id : abilityCard.id,
+          code: gainedText?.heroCard ?? abilityCard.code,
           type: "action",
         },
         () => {
@@ -3568,6 +3590,20 @@ function applyActionCore(input: GameState, action: Action): GameState {
             Temple.templeAbility(s, u, action.attachmentId)
           )
             return;
+          if (
+            u &&
+            action.attachmentId &&
+            thorongilOf(u, action.attachmentId) &&
+            useThorongilAbility(s, u, action.attachmentId)
+          ) {
+            if (
+              !STEWARD_OWN_TRIGGERS.includes(
+                thorongilOf(u, action.attachmentId)!.heroCard!,
+              )
+            )
+              stewardFearHeroAbilityTriggered(s, u);
+            return;
+          }
           requireRule(
             u &&
               (action.attachmentId
@@ -3677,9 +3713,7 @@ function applyActionCore(input: GameState, action: Action): GameState {
           if (
             !action.attachmentId &&
             isHero(u) &&
-            !["01007", "01011", "03002", "02095", "08056", "06107"].includes(
-              u.code,
-            )
+            !STEWARD_OWN_TRIGGERS.includes(u.code)
           )
             stewardFearHeroAbilityTriggered(s, u);
           return;

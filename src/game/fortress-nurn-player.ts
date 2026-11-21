@@ -1,11 +1,20 @@
-import type { Card, Effect, GameState, Option, Unit } from "./types";
-import { card, name } from "./cards";
+import type {
+  Attachment,
+  Card,
+  Effect,
+  GameState,
+  Option,
+  Unit,
+} from "./types";
+import { SCRIPTED, card, name } from "./cards";
+import { THORONGIL, textAbility } from "./text-alias";
 import {
   canGainResources,
   canPay,
   choose,
   fx,
   get,
+  log,
   make,
   prepend,
   requireRule,
@@ -41,6 +50,7 @@ export const NURN_PLAYER = {
   lore: "22141",
   journeyman: "22144",
   path: "22145",
+  thorongil: THORONGIL,
   bond: "22147",
 } as const;
 const P = NURN_PLAYER;
@@ -172,8 +182,8 @@ const aragornTargets = (s: GameState) =>
       !playerEffectImmune(s, l, P.aragorn),
   );
 const aragornKey = (u: Unit) => `round:${P.aragorn}:${u.id}`;
-const aragornProblem = (s: GameState, u: Unit) =>
-  u.code !== P.aragorn || !live(u)
+const aragornProblem = (s: GameState, u: Unit, attachmentId?: string) =>
+  !textAbility(u, attachmentId, P.aragorn) || !live(u)
     ? "Aragorn's ability is not active."
     : u.exhausted || khazadCannotExhaust(u) || watcherWaterCannotExhaust(u)
       ? "Exhaust Aragorn to use his ability."
@@ -186,15 +196,22 @@ export const fortressNurnPlayerAbilityLabel = (code: string) =>
   code === P.aragorn
     ? "Aragorn · Exhaust to lower a location's threat"
     : undefined;
-export const fortressNurnPlayerAbilityProblem = (s: GameState, u: Unit) =>
-  u.code === P.aragorn ? aragornProblem(s, u) : "No ability.";
+export const fortressNurnPlayerAbilityProblem = (
+  s: GameState,
+  u: Unit,
+  attachmentId?: string,
+) =>
+  textAbility(u, attachmentId, P.aragorn)
+    ? aragornProblem(s, u, attachmentId)
+    : "No ability.";
 export function useFortressNurnPlayerAbility(
   s: GameState,
   u: Unit,
   attachmentId?: string,
 ) {
-  if (attachmentId || u.code !== P.aragorn) return false;
-  const problem = aragornProblem(s, u);
+  // The printed text, or (the activation names Thorongil) the gained one.
+  if (!textAbility(u, attachmentId, P.aragorn)) return false;
+  const problem = aragornProblem(s, u, attachmentId);
   requireRule(!problem, problem ?? "");
   requireRule(exhaustCharacter(s, u), "Exhaust Aragorn to use his ability.");
   s.used.push(aragornKey(u));
@@ -239,9 +256,75 @@ export function fortressNurnPlayerPlayProblem(
   return null;
 }
 export function fortressNurnPlayerTargets(s: GameState, code: string) {
+  // Thorongil: a non-[fellowship], non-[baggins] hero you control.
+  if (code === P.thorongil)
+    return allHeroes(s).filter(
+      (h) =>
+        ownerOf(s, h) === activeSeat(s) &&
+        !THORONGIL_EXCLUDED.includes(card(h.code).sphere_code ?? "") &&
+        !playerCardImmune(h),
+    );
   if (code !== P.knowledge) return undefined;
   return allHeroes(s).filter(
     (h) => ownerOf(s, h) === activeSeat(s) && live(h) && canGainResources(s, h),
+  );
+}
+/** Thorongil's hosts and hero cards are neither [fellowship] nor [baggins]. */
+const THORONGIL_EXCLUDED = ["fellowship", "baggins"];
+/**
+ * Thorongil's search of the collection (every hero the engine registers): the
+ * different non-[fellowship], non-[baggins] versions of the host, by title.
+ */
+export function thorongilVersions(host: string) {
+  const title = card(host).name;
+  return [...SCRIPTED]
+    .filter((c) => {
+      const x = card(c);
+      return (
+        c !== host &&
+        x.type_code === "hero" &&
+        x.name === title &&
+        !THORONGIL_EXCLUDED.includes(x.sphere_code ?? "")
+      );
+    })
+    .sort();
+}
+/** Thorongil's Response: the chosen hero card is a different version of its host. */
+export const validThorongilCard = (host: string, code: unknown) =>
+  typeof code === "string" && thorongilVersions(host).includes(code);
+/**
+ * A saved Thorongil's hero card: a hero card of the collection (never
+ * [fellowship] or [baggins]). An effect that moves Thorongil or replaces its
+ * hero keeps the card, and the new host gains its game text.
+ */
+export const thorongilHeroCard = (code: unknown) => {
+  if (typeof code !== "string" || !SCRIPTED.has(code)) return false;
+  const c = card(code);
+  return (
+    c.type_code === "hero" && !THORONGIL_EXCLUDED.includes(c.sphere_code ?? "")
+  );
+};
+/** A sphere's name, for Thorongil's choices and logs. */
+const sphereName = (code: string) => {
+  const sphere = card(code).sphere_code ?? "";
+  return sphere.charAt(0).toUpperCase() + sphere.slice(1);
+};
+/** A hero card's version, for Thorongil's choices and logs. */
+const version = (code: string) => `${card(code).name} (${sphereName(code)})`;
+/** After an attachment enters play: Thorongil's response searches the collection. */
+export function fortressNurnPlayerAttachmentPlayed(
+  s: GameState,
+  host: Unit,
+  attachment: Attachment,
+) {
+  if (attachment.code !== P.thorongil) return;
+  prepend(
+    s,
+    fx("nurnPlayerThorongil", {
+      target: host.id,
+      source: attachment.id,
+      player: activeSeat(s),
+    }),
   );
 }
 export function fortressNurnPlayerCardPlayed(s: GameState, c: Card) {
@@ -412,6 +495,60 @@ export function fortressNurnPlayerEffect(s: GameState, e: Effect): boolean {
         s,
         fx("placeEncounter", { text: "revealed", code: found, player: p }),
         fx("nurnPlayerPathReady", { player: p }),
+      );
+      break;
+    }
+    // Thorongil: after it is attached, search the collection for a
+    // different version of the host and attach it to Thorongil.
+    case "nurnPlayerThorongil": {
+      const a = u?.attachments.find(
+        (x) => x.id === e.source && x.code === P.thorongil,
+      );
+      if (!u || !a || a.heroCard) break;
+      const versions = thorongilVersions(u.code);
+      if (!versions.length) {
+        log(
+          s,
+          `Thorongil: the collection holds no other version of ${name(u)}; ${name(u)} gains no game text.`,
+        );
+        break;
+      }
+      choosePlayerResponse(
+        s,
+        a.id,
+        P.thorongil,
+        `Thorongil · After you attach Thorongil to ${name(u)}`,
+        [
+          ...versions.map((code) => ({
+            id: code,
+            code,
+            label: `Attach ${version(code)} to Thorongil`,
+            effects: [
+              fx("nurnPlayerThorongilCard", {
+                target: u.id,
+                source: a.id,
+                code,
+                player: p,
+              }),
+            ],
+          })),
+          skip,
+        ],
+        `Search your collection for a different version of ${name(u)}: while Thorongil is in play, ${name(u)} gains its game text and resource icon.`,
+        p,
+      );
+      break;
+    }
+    case "nurnPlayerThorongilCard": {
+      const a = u?.attachments.find(
+        (x) => x.id === e.source && x.code === P.thorongil,
+      );
+      if (!u || !a || a.heroCard || !validThorongilCard(u.code, e.code)) break;
+      a.heroCard = e.code;
+      log(
+        s,
+        `Thorongil: ${version(e.code!)} is attached to Thorongil; ${name(u)} gains its game text and its ${sphereName(e.code!)} resource icon.`,
+        "good",
       );
       break;
     }

@@ -1,4 +1,5 @@
 import { stormcallerEffectiveThreat as effectiveThreat } from "./threat-read";
+import { hasText } from "./text-alias";
 import { isEnemy as playerUnitIsEnemy } from "./ships";
 import { isAlly as playerUnitIsAlly } from "./card-types";
 import {
@@ -685,7 +686,7 @@ export function angmarRevealed(
     attachments: [],
   };
   for (const hero of allHeroes(s).filter(
-    (h) => h.code === A.merry && !h.blanked && canExhaust(h),
+    (h) => hasText(h, A.merry) && !h.blanked && canExhaust(h),
   ))
     prepend(
       s,
@@ -1497,7 +1498,7 @@ export function angmarEffect(s: GameState, e: Effect): boolean {
     }
     case "angmarMerryOffer":
       if (source && canExhaust(source) && !source.blanked)
-        response(s, source.id, source.code, "Merry · Enemy revealed", [
+        response(s, source.id, A.merry, "Merry · Enemy revealed", [
           fx("angmarMerry", { source: source.id, value: e.value }),
         ]);
       break;

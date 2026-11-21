@@ -1,4 +1,5 @@
 import { spendResourcePayment } from "./core";
+import { abilityCode, textSource } from "./text-alias";
 import { STORMCALLER_PLAYER as P } from "./stormcaller-player-support";
 import type {
   Action,
@@ -159,7 +160,11 @@ export function stormcallerAbilityProblem(
   u: Unit,
   attachmentId?: string,
 ) {
-  if (attachmentId) {
+  // Thorongil: the gained Denethor's Action (the activation names it).
+  const gained = attachmentId
+    ? abilityCode(u, attachmentId, [P.denethor])
+    : undefined;
+  if (attachmentId && !gained) {
     const a = rod(u, attachmentId);
     if (!a) return "Choose an active Rod of the Steward.";
     if (
@@ -172,17 +177,18 @@ export function stormcallerAbilityProblem(
   }
   if (u.blanked || !affected(u))
     return "This character's ability is unavailable.";
-  if (u.code === P.denethor) {
+  const code = gained ?? u.code;
+  if (code === P.denethor) {
     if (marked(s, `${ROUND}denethor:${u.id}`))
       return "Denethor has already moved a resource this round.";
     if (u.resources < 1 || !denethorTargets(s, u).length)
       return "Choose another Gondor hero that can receive a resource.";
-  } else if (u.code === P.glorfindel) {
+  } else if (code === P.glorfindel) {
     if (marked(s, `${PHASE}glorfindel:${u.id}`))
       return "Glorfindel has already used this Action this phase.";
     if (!u.exhausted || cannotReady(u, s) || !discardableHand(s).length)
       return "Glorfindel must be able to ready, with a card available to discard.";
-  } else if (u.code === P.caregiver) {
+  } else if (code === P.caregiver) {
     if (
       playerOrder(s).reduce(
         (n, p) =>
@@ -204,19 +210,23 @@ export function useStormcallerAbility(
   u: Unit,
   attachmentId?: string,
 ) {
+  const gained = attachmentId
+    ? abilityCode(u, attachmentId, [P.denethor])
+    : undefined;
   if (
     attachmentId
-      ? !rod(u, attachmentId)
+      ? !gained && !rod(u, attachmentId)
       : ![P.denethor, P.glorfindel, P.caregiver].some((code) => code === u.code)
   )
     return false;
   const problem = stormcallerAbilityProblem(s, u, attachmentId);
   requireRule(!problem, problem ?? "");
-  if (attachmentId) {
+  const code = gained ?? u.code;
+  if (attachmentId && !gained) {
     const player = activeSeat(s);
     forOwner(s, ownerOf(s, u), () => spendResources(s, u, 2));
     s.queue.push(fx("draw", { value: 1, player }));
-  } else if (u.code === P.denethor) {
+  } else if (code === P.denethor) {
     choose(
       s,
       "Denethor · Move 1 resource to another Gondor hero",
@@ -226,7 +236,7 @@ export function useStormcallerAbility(
         ]),
       ),
     );
-  } else if (u.code === P.glorfindel) {
+  } else if (code === P.glorfindel) {
     choose(
       s,
       "Glorfindel · Discard a card to ready",
@@ -510,9 +520,11 @@ export function stormcallerEffect(s: GameState, e: Effect): boolean {
     source = get(s, e.source);
   switch (e.kind) {
     case "stormcallerDenethorMove": {
+      const via = textSource(source, P.denethor);
       requireRule(
-        source?.code === P.denethor &&
-          !stormcallerAbilityProblem(s, source) &&
+        source &&
+          via &&
+          !stormcallerAbilityProblem(s, source, via.attachmentId) &&
           u &&
           denethorTargets(s, source).some((h) => h.id === u.id),
         "Move Denethor's resource to another eligible Gondor hero.",

@@ -1,4 +1,5 @@
 import { choosePlayerResponse } from "./player-ability-triggers";
+import { abilityCode, hasText } from "./text-alias";
 import { reduceThreat } from "./threat-reduction";
 import {
   encodeDamageContext,
@@ -66,7 +67,11 @@ export function marshPlayerAbilityProblem(
   u: Unit,
   attachmentId?: string,
 ): string | undefined {
-  if (attachmentId) {
+  // Thorongil: the gained Boromir's Actions (the activation names it).
+  const gained = attachmentId
+    ? abilityCode(u, attachmentId, ["02095"])
+    : undefined;
+  if (attachmentId && !gained) {
     const a = u.attachments.find((a) => a.id === attachmentId);
     if (a?.code === "02103" && (a.blanked || a.exhausted || !u.exhausted))
       return "Fast Hitch must be ready and its attached character exhausted.";
@@ -77,10 +82,11 @@ export function marshPlayerAbilityProblem(
       return "Song of Mocking must be ready and needs another hero.";
     return undefined;
   }
-  if (u.code === "02095" && u.blanked)
+  const boromir = gained ?? (u.code === "02095" ? u.code : undefined);
+  if (boromir && u.blanked)
     return "Boromir has no printed ability while blanked.";
   if (
-    u.code === "02095" &&
+    boromir &&
     !(u.exhausted && !s.used.includes(`phase:boromir:${u.id}`)) &&
     !playerOrder(s).some((player) => engagedEnemies(s, player).length)
   )
@@ -92,7 +98,10 @@ export function useMarshPlayerAbility(
   u: Unit,
   attachmentId?: string,
 ): boolean {
-  if (attachmentId) {
+  const gained = attachmentId
+    ? abilityCode(u, attachmentId, ["02095"])
+    : undefined;
+  if (attachmentId && !gained) {
     const a = u.attachments.find((a) => a.id === attachmentId);
     if (!a || !["02099", "02103"].includes(a.code)) return false;
     requireRule(
@@ -117,17 +126,15 @@ export function useMarshPlayerAbility(
     );
     return true;
   }
-  if (u.code !== "02095") return false;
-  requireRule(
-    !marshPlayerAbilityProblem(s, u),
-    marshPlayerAbilityProblem(s, u) ?? "",
-  );
+  if (!gained && u.code !== "02095") return false;
+  const problem = marshPlayerAbilityProblem(s, u, attachmentId);
+  requireRule(!problem, problem ?? "");
   const options: Option[] = [];
   if (u.exhausted && !s.used.includes(`phase:boromir:${u.id}`))
     options.push({
       id: "ready",
       label: "Raise your threat by 1 to ready Boromir",
-      code: u.code,
+      code: "02095",
       effects: [fx("marshBoromirReady", { target: u.id })],
     });
   for (const player of playerOrder(s).filter(
@@ -136,7 +143,7 @@ export function useMarshPlayerAbility(
     options.push({
       id: `discard-${player}`,
       label: `Discard Boromir · deal 2 to every enemy engaged with ${seatName(s, player)}`,
-      code: u.code,
+      code: "02095",
       effects: [fx("marshBoromirDiscard", { target: u.id, value: player })],
     });
   choose(s, "Boromir · Action", options);
@@ -267,7 +274,7 @@ export function handleMarshPlayerEffect(s: GameState, e: Effect): boolean {
   switch (e.kind) {
     case "marshBoromirReady": {
       const boromir = s.heroes.find(
-        (u) => u.id === e.target && u.code === "02095",
+        (u) => u.id === e.target && hasText(u, "02095"),
       );
       requireRule(
         boromir &&
@@ -284,7 +291,7 @@ export function handleMarshPlayerEffect(s: GameState, e: Effect): boolean {
     }
     case "marshBoromirDiscard": {
       const boromir = s.heroes.find(
-          (u) => u.id === e.target && u.code === "02095",
+          (u) => u.id === e.target && hasText(u, "02095"),
         ),
         player = e.value ?? 0;
       requireRule(

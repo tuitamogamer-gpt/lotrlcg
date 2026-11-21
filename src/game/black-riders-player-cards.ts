@@ -6,6 +6,7 @@ import type {
   Option,
   Unit,
 } from "./types";
+import { hasText } from "./text-alias";
 import { reduceThreat, type ThreatSource } from "./threat-reduction";
 import { card, cards, name } from "./cards";
 import {
@@ -110,14 +111,14 @@ export function blackRidersPlayerEngagementBonus(s: GameState, u: Unit) {
   if (!isEnemy(u)) return 0;
   let bonus = 0;
   for (const pippin of globalCharacters(s))
-    if (pippin.code === P.pippin && live(pippin))
+    if (hasText(pippin, P.pippin) && live(pippin))
       bonus += hobbitHeroes(s, ownerOf(s, pippin)).length;
   return bonus && !playerEffectImmune(s, u, P.pippin) ? bonus : 0;
 }
 /** Merry's attack and Bill the Pony's hit points, for characters in play. */
 export function blackRidersPlayerStats(s: GameState, u: Unit) {
   const result = { attack: 0, health: 0 };
-  if (u.code === P.merry && live(u))
+  if (hasText(u, P.merry) && live(u))
     result.attack += hobbitHeroes(s, ownerOf(s, u)).length;
   if (isCharacter(u) && hasTrait(u, "Hobbit")) {
     const inPlay = globalCharacters(s);
@@ -369,7 +370,7 @@ export function blackRidersPlayerEnemyEngaged(s: GameState, enemy: Unit) {
         fx("brpSamOffer", { source: u.id, target: enemy.id, player: p }),
       ),
     ...own
-      .filter((u) => u.code === P.pippin && live(u))
+      .filter((u) => hasText(u, P.pippin) && live(u))
       .map((u) =>
         fx("brpPippinOffer", { source: u.id, target: enemy.id, player: p }),
       ),
@@ -396,7 +397,7 @@ export function blackRidersPlayerAttackKilled(
 ) {
   for (const merry of ids
     .map((id) => get(s, id))
-    .filter((u): u is Unit => !!u && u.code === P.merry && live(u)))
+    .filter((u): u is Unit => !!u && hasText(u, P.merry) && live(u)))
     if (merryTargets(s, merry, ids).length)
       prepend(
         s,
@@ -514,7 +515,7 @@ export function blackRidersPlayerEffect(s: GameState, e: Effect): boolean {
       choosePlayerResponse(
         s,
         source.id,
-        source.code,
+        P.pippin,
         "Pippin · Draw a card",
         [use("Draw 1 card", [fx("brpPippinDraw", { player: p })]), skip],
         target
@@ -534,7 +535,7 @@ export function blackRidersPlayerEffect(s: GameState, e: Effect): boolean {
       choosePlayerResponse(
         s,
         source.id,
-        source.code,
+        P.merry,
         "Merry · Ready another character that participated in the attack",
         [
           ...targets.map((u) => ({

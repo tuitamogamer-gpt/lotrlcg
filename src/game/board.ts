@@ -5,6 +5,7 @@ import {
   darkMirkwoodShadow,
   mendorLossChapter,
 } from "./dark-mirkwood-campaign";
+import { hasText } from "./text-alias";
 import { epicEliminationReason } from "./epic";
 import * as DreamCards from "./dreamchaser-campaign-cards";
 import * as EredCards from "./ered-campaign-cards";
@@ -681,8 +682,8 @@ export function charactersCommitted(
     const player = ownerOf(s, u);
     if (u.code === "01002" && !isSacked(u))
       enqueue(s, fx("theodred", { player }));
-    if (u.code === "01001" && !isSacked(u))
-      enqueue(s, fx("aragorn", { player }));
+    if (hasText(u, "01001") && !isSacked(u))
+      enqueue(s, fx("aragorn", { target: u.id, player }));
     if (u.code === "01044" && allActiveLocations(s).length)
       enqueue(
         s,
@@ -2910,7 +2911,7 @@ export function phaseEndPlayer(s: GameState) {
     delete x.phaseResourceIcons;
   }
   for (const u of [...characters(s)]) {
-    if (u.code === "01007") u.boost = 0;
+    if (hasText(u, "01007")) u.boost = 0;
   }
 }
 

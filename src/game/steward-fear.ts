@@ -1,4 +1,5 @@
 import { selectedSideQuest } from "./side-quest-support";
+import { hasText } from "./text-alias";
 import { surgeEffects } from "./surge";
 import { removeCurrentQuestProgress } from "./side-quests";
 import { mainQuestCode } from "./quest-state";
@@ -335,9 +336,9 @@ export function stewardHeroResponseEffect(s: GameState, e: Effect) {
   if (sourceKinds[e.kind]) hero = get(s, e.source ?? e.target);
   if (targetKinds[e.kind]) hero = get(s, e.target);
   if (controlledKinds[e.kind])
-    hero = s.heroes.find((h) => h.code === controlledKinds[e.kind]);
+    hero = s.heroes.find((h) => hasText(h, controlledKinds[e.kind]));
   if (e.kind === "eowynDiscard" && s.hand.some((u) => u.id === e.target))
-    hero = allHeroes(s).find((h) => h.code === "01007");
+    hero = allHeroes(s).find((h) => hasText(h, "01007"));
   // Core and older generic response effects carry an explicit printed hero source.
   if (
     ["resource", "ready", "exhaust", "threat", "questProgress"].includes(
@@ -352,7 +353,7 @@ export function stewardHeroResponseEffect(s: GameState, e: Effect) {
     e.kind === "resource" &&
     (e.value ?? 0) < 0 &&
     e.flag === true &&
-    get(s, e.target)?.code === "01011"
+    hasText(get(s, e.target), "01011")
   )
     hero = get(s, e.target);
   const expected =
@@ -364,7 +365,7 @@ export function stewardHeroResponseEffect(s: GameState, e: Effect) {
   if (
     hero &&
     expected &&
-    hero.code === expected &&
+    hasText(hero, expected) &&
     !hero.blanked &&
     !isSacked(hero)
   )

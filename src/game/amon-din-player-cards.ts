@@ -1,4 +1,5 @@
 import { isEnemy as playerUnitIsEnemy } from "./ships";
+import { hasText } from "./text-alias";
 import {
   afterPlayerAbility,
   choosePlayerResponse,
@@ -226,7 +227,7 @@ export function amonPlayerEnemyEngaged(s: GameState, enemy: Unit) {
   prepend(
     s,
     ...p.heroes
-      .filter((h) => h.code === "06056" && !h.blanked && !isSacked(h))
+      .filter((h) => hasText(h, "06056") && !h.blanked && !isSacked(h))
       .map((h) =>
         fx("amonPippinResponse", { source: h.id, target: enemy.id, player }),
       ),
@@ -600,7 +601,7 @@ export function handleAmonPlayerEffect(s: GameState, e: Effect): boolean {
       choosePlayerResponse(
         s,
         pippin.id,
-        pippin.code,
+        "06056",
         "Pippin · Return engaged enemy",
         [
           {

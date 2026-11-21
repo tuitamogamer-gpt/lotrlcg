@@ -1,4 +1,5 @@
 import { valourThreat } from "./dire";
+import { hasText } from "./text-alias";
 import { stormcallerEffectiveThreat as effectiveThreat } from "./threat-read";
 import { isEnemy as playerUnitIsEnemy } from "./ships";
 import { isAlly as playerUnitIsAlly } from "./card-types";
@@ -352,7 +353,7 @@ export function rohanCharactersLeft(
     ...new Set(units.flatMap(effectiveTraits)),
   ];
   for (const hero of allHeroes(s).filter(
-    (u) => u.code === rohanCode.eomer && !u.blanked && !isSacked(u),
+    (u) => hasText(u, rohanCode.eomer) && !u.blanked && !isSacked(u),
   ))
     if (
       !seatView(s, ownerOf(s, hero)).used.includes(
@@ -515,7 +516,7 @@ export function handleRohanPlayerEffect(s: GameState, e: Effect): boolean {
         optional(
           s,
           "Éomer · A character left play",
-          u.code,
+          rohanCode.eomer,
           fx("rohanEomerBoost", { target: u.id }),
           "Gain +2 attack this round",
         );

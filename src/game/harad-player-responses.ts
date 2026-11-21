@@ -1,4 +1,5 @@
 import { HARAD_PLAYER as P } from "./harad-player-support";
+import { hasText } from "./text-alias";
 import type { Attachment, Effect, GameState, Option, Unit } from "./types";
 import type { DamageContext } from "./damage-context";
 import { card, name } from "./cards";
@@ -45,7 +46,7 @@ const shield = (hero: Unit | undefined, id: string | undefined) =>
     (a) => a.id === id && a.code === P.shield && enabled(a),
   );
 const partner = (source: Unit) =>
-  source.code === P.gimli ? "Legolas" : "Gimli";
+  card(source.code).name === "Gimli" ? "Legolas" : "Gimli";
 /** The identity bonus is a separate sentence, without a successful-ready Then. */
 const targets = (s: GameState, source: Unit) =>
   allHeroes(s).filter(
@@ -56,7 +57,7 @@ const targets = (s: GameState, source: Unit) =>
         card(hero.code).name === partner(source)),
   );
 const gimliAvailable = (s: GameState, source: Unit) =>
-  source.code === P.gimli &&
+  hasText(source, P.gimli) &&
   isHero(source) &&
   !source.blanked &&
   source.resources > 0 &&
@@ -64,7 +65,7 @@ const gimliAvailable = (s: GameState, source: Unit) =>
   !used(s, limit(source)) &&
   targets(s, source).length > 0;
 const legolasAvailable = (s: GameState, source: Unit) =>
-  source.code === P.legolas &&
+  hasText(source, P.legolas) &&
   isHero(source) &&
   !source.blanked &&
   !used(s, limit(source)) &&
@@ -221,7 +222,7 @@ export function handleHaradResponseEffect(s: GameState, e: Effect): boolean {
         choosePlayerResponse(
           s,
           source.id,
-          source.code,
+          P.gimli,
           "Gimli · Spend 1 resource to ready another hero?",
           [
             ...targets(s, source).map((hero) => ({
@@ -257,7 +258,7 @@ export function handleHaradResponseEffect(s: GameState, e: Effect): boolean {
         choosePlayerResponse(
           s,
           source.id,
-          source.code,
+          P.legolas,
           "Legolas · Discard a card to ready another hero?",
           [
             ...targets(s, source).map((hero) => ({

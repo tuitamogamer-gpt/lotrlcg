@@ -1,4 +1,5 @@
 import { sagaCampaignOneRingExhausted } from "./saga-campaign-cards";
+import { hasText } from "./text-alias";
 import type { Card, Effect, GameState, Unit } from "./types";
 import { card, name } from "./cards";
 import {
@@ -389,7 +390,7 @@ const eomerTargets = (s: GameState, u: Unit) =>
       !batch4Scenario(s).attackProblem?.(s, enemy, [u.id]),
   );
 const eomerUsable = (s: GameState, u: Unit) =>
-  u.code === P.eomer &&
+  hasText(u, P.eomer) &&
   live(u) &&
   !isSacked(u) &&
   u.committed === true &&
