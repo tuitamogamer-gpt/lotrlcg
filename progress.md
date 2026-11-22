@@ -2570,3 +2570,13 @@ The Mountain of Fire's epic multiplayer mode is now playable as the grand finale
 - Saves check both teams' games, the log's teams and the placement, the campaign seat count and the finale's place in the chapter order.
 
 Validation on Node 22: the engine suite passes all 7,787 tests, including the five new grand finale tests (tests/saga-finale.test.ts): shared cards and suggested placement, team rules, each team's setup with its players' records, the win with both resolutions, and a replayed defeat. The saga campaign browser suite passes 192 checkpoints at 1280, 390 and 320 pixels, now ending with a two-player grand finale: the interlude, both teams' setups, a defeat replayed, both resolutions and the won campaign. npm run build, npm run check and npm run audit:rules pass.
+
+## Minimize a choice to look over the table
+
+A pending choice can now be minimized, so the player can look over the table before deciding, as the guided event review already allowed.
+
+- The choice dialog's header has an **Inspect table** button. It closes the dialog and uncovers the table, the scenario's map (such as Temple of the Deceived's Island Map) and the quest. The rules accept nothing but that choice meanwhile, so cards, piles and the quest can be inspected safely.
+- The turn panel shows "A choice is waiting" with the choice's title and **Return to the decision**; on a phone the action bar shows a compact version. Focus moves to that button when the choice is minimized, and N also returns to the choice without choosing. A new choice always opens.
+- docs/PLAYER-CONTROL.md and README.md describe the control.
+
+Validation: npm run test:decisions now minimizes a damage assignment choice at 1440, 1280 and 390 pixels. The table and a card inspector open with the state unchanged, and both Return to the decision and N reopen the choice. The pacing, motion, ui, hotseat and rules browser suites pass. npm run build and npm run check pass.

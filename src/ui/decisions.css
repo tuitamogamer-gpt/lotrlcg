@@ -42,6 +42,37 @@
 .decision-header .icon-button {
   color: #654628;
 }
+/* Minimize a decision to inspect the table; the turn panel brings it back. */
+.decision-minimize {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 14px;
+  border: 1px solid #ac8b5566;
+  border-radius: 999px;
+  background: none;
+  color: #654628;
+  font-size: 15px;
+  white-space: nowrap;
+}
+.decision-minimize:hover {
+  color: #3e2a17;
+  border-color: #ac8b55;
+}
+@media (max-width: 480px) {
+  .decision-minimize {
+    padding: 9px;
+  }
+  .decision-minimize > span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
 .decision-body {
   padding: 22px 26px;
   overflow: auto;

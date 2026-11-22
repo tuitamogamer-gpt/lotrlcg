@@ -129,6 +129,64 @@ try {
     );
     await fits(p, height);
     await p.screenshot({ path: `${dir}/damage-choice-${width}.png` });
+    // The choice can be minimized to inspect the table; the game waits for it.
+    const waiting = await state(p);
+    await p
+      .getByRole("button", {
+        name: "Inspect table while deciding",
+        exact: true,
+      })
+      .click();
+    assert.equal(
+      await p.locator(".decision-dialog").count(),
+      0,
+      "the minimized choice uncovers the table",
+    );
+    const restore = p.locator("[data-restore-decision]:visible");
+    await restore.waitFor();
+    assert.equal(await restore.count(), 1);
+    // Focus moves to the way back to the decision.
+    await p.waitForFunction(() =>
+      document.activeElement?.hasAttribute("data-restore-decision"),
+    );
+    assert.match(
+      await p.locator(".decision-paused:visible").innerText(),
+      /A CHOICE IS WAITING[\s\S]*Assign/,
+    );
+    // The table stays readable: a card opens in the inspector.
+    await p
+      .locator(".engaged-zone")
+      .getByRole("button", { name: /^Inspect / })
+      .first()
+      .click();
+    await p.keyboard.press("Escape");
+    assert.equal(await p.locator(".decision-dialog").count(), 0);
+    assert.deepEqual(
+      await state(p),
+      waiting,
+      "inspecting the table never advances rules",
+    );
+    await p.screenshot({ path: `${dir}/choice-minimized-${width}.png` });
+    await restore.click();
+    await p
+      .getByRole("dialog")
+      .getByRole("button", { name: "Aragorn", exact: true })
+      .waitFor();
+    assert.equal(await p.locator("[data-restore-decision]").count(), 0);
+    // N also returns to a minimized choice.
+    await p
+      .getByRole("button", {
+        name: "Inspect table while deciding",
+        exact: true,
+      })
+      .click();
+    await restore.waitFor();
+    await p.keyboard.press("n");
+    await p
+      .getByRole("dialog")
+      .getByRole("button", { name: "Aragorn", exact: true })
+      .waitFor();
+    assert.deepEqual(await state(p), waiting, "N never chooses an option");
     await p
       .getByRole("dialog")
       .getByRole("button", { name: "Aragorn", exact: true })
@@ -196,7 +254,7 @@ try {
     );
     await p.close();
     console.log(
-      `${width}×${height}: visual defense/attack/targets/damage choice, inspection, explicit undefended, animation pause, reduced motion passed`,
+      `${width}×${height}: visual defense/attack/targets/damage choice, a minimized choice, inspection, explicit undefended, animation pause, reduced motion passed`,
     );
   }
 } finally {

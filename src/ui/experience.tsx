@@ -250,10 +250,13 @@ export function TurnActions({
   s,
   dispatch,
   review,
+  decision,
 }: {
   s: GameState;
   dispatch: (a: Action) => unknown;
   review?: () => void;
+  /** The pending choice is minimized: this returns to it. */
+  decision?: () => void;
 }) {
   const action = nextAction(s);
   if (s.flow?.pending)
@@ -266,6 +269,20 @@ export function TurnActions({
         <p>The table is paused. Read the event before continuing.</p>
         <button className="primary" onClick={review}>
           Review current event <ArrowRight size={17} />
+        </button>
+      </div>
+    );
+  // A minimized choice: the table can be inspected, and the game waits for it.
+  if (s.choice && decision)
+    return (
+      <div className="turn-actions resolution-paused decision-paused">
+        <span>
+          <Pause size={13} weight="fill" /> A CHOICE IS WAITING
+        </span>
+        <strong>{s.choice.title}</strong>
+        <p>The decision is minimized while you look over the table.</p>
+        <button className="primary" onClick={decision} data-restore-decision>
+          Return to the decision <ArrowRight size={17} />
         </button>
       </div>
     );

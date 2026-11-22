@@ -1638,6 +1638,26 @@ export default function App() {
   useEffect(() => {
     setShowResolution(true);
   }, [game?.flow?.pending?.id]);
+  /**
+   * A pending choice can be minimized to inspect the table: the game waits
+   * for it, and a new choice opens again.
+   */
+  const [showChoice, setShowChoice] = useState(true);
+  const choiceKey = game?.choice
+    ? [game.choice.title, ...game.choice.options.map((o) => o.id)].join("\n")
+    : "";
+  useEffect(() => {
+    setShowChoice(true);
+  }, [choiceKey]);
+  const minimizeChoice = () => {
+    setShowChoice(false);
+    // Focus the visible "Return to the decision" button.
+    requestAnimationFrame(() =>
+      [...document.querySelectorAll<HTMLElement>("[data-restore-decision]")]
+        .find((button) => button.offsetParent !== null)
+        ?.focus({ preventScroll: true }),
+    );
+  };
   const [showSettings, setShowSettings] = useState(false);
   const [showPiles, setShowPiles] = useState(false);
   const [showQuest, setShowQuest] = useState(false);
@@ -2454,10 +2474,17 @@ export default function App() {
       if (
         page !== "table" ||
         !game ||
-        (game.status !== "playing" && !game.flow?.pending) ||
-        game.choice
+        (game.status !== "playing" && !game.flow?.pending)
       )
         return;
+      // A pending choice holds the shortcuts; N returns to a minimized one.
+      if (game.choice) {
+        if (!showChoice && e.key.toLowerCase() === "n") {
+          e.preventDefault();
+          setShowChoice(true);
+        }
+        return;
+      }
       if (
         game.table &&
         /^[1-4]$/.test(e.key) &&
@@ -4584,6 +4611,7 @@ export default function App() {
                   s={game}
                   dispatch={dispatch}
                   review={() => setShowResolution(true)}
+                  decision={showChoice ? undefined : () => setShowChoice(true)}
                 />
                 {coach === "on" &&
                   (() => {
@@ -4709,6 +4737,7 @@ export default function App() {
                   s={game}
                   dispatch={dispatch}
                   review={() => setShowResolution(true)}
+                  decision={showChoice ? undefined : () => setShowChoice(true)}
                 />
               </footer>
             )}
@@ -5399,25 +5428,30 @@ export default function App() {
           openLog={() => setShowLog(true)}
         />
       )}
-      {game && game.choice && !game.flow?.pending && page === "table" && (
-        <ChoiceDialog
-          s={
-            templePrivateLookVisible(game)
-              ? game
-              : {
-                  ...game,
-                  choice: {
-                    ...game.choice,
-                    options: game.choice.options.map(
-                      ({ code: _code, ...option }) => option,
-                    ),
-                  },
-                }
-          }
-          choose={(id) => dispatch({ type: "CHOOSE", id })}
-          inspect={setDetail}
-        />
-      )}
+      {game &&
+        game.choice &&
+        !game.flow?.pending &&
+        page === "table" &&
+        showChoice && (
+          <ChoiceDialog
+            onMinimize={minimizeChoice}
+            s={
+              templePrivateLookVisible(game)
+                ? game
+                : {
+                    ...game,
+                    choice: {
+                      ...game.choice,
+                      options: game.choice.options.map(
+                        ({ code: _code, ...option }) => option,
+                      ),
+                    },
+                  }
+            }
+            choose={(id) => dispatch({ type: "CHOOSE", id })}
+            inspect={setDetail}
+          />
+        )}
       {claimId && game && (
         <DecisionDialog
           title="Claim an objective"

@@ -44,12 +44,15 @@ export function DecisionDialog({
   children,
   footer,
   onClose,
+  onMinimize,
 }: {
   title: string;
   description?: string;
   children: ReactNode;
   footer?: ReactNode;
   onClose?: () => void;
+  /** Minimize the decision to inspect the table; it waits until it is restored. */
+  onMinimize?: () => void;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
@@ -89,6 +92,17 @@ export function DecisionDialog({
           </h2>
           {description && <p id={`${id}-description`}>{description}</p>}
         </div>
+        {onMinimize && (
+          <button
+            className="decision-minimize"
+            onClick={onMinimize}
+            aria-label="Inspect table while deciding"
+            title="Minimize this decision to inspect the table"
+          >
+            <Eye size={17} weight="light" />
+            <span>Inspect table</span>
+          </button>
+        )}
         {onClose && (
           <button
             className="icon-button"
@@ -227,10 +241,13 @@ export function ChoiceDialog({
   s,
   choose,
   inspect,
+  onMinimize,
 }: {
   s: GameState;
   choose: (id: string) => void;
   inspect: (c: Card) => void;
+  /** Minimize the choice to inspect the table (the game waits for it). */
+  onMinimize?: () => void;
 }) {
   const choice = s.choice!;
   const cards = choice.options.filter((o) => o.code);
@@ -244,6 +261,7 @@ export function ChoiceDialog({
   return (
     <DecisionDialog
       title={choice.title}
+      onMinimize={onMinimize}
       description={plain(choice.description) || "Choose an option to continue."}
       footer={
         <span className="decision-hint">

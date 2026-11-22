@@ -31,6 +31,14 @@ campaign chapters, and retries.
 - Inspect table closes only the review view. The rules queue remains paused;
   cards and hero seats can be inspected. Review current event reopens it. N also
   reopens the review without confirming it. Gameplay actions remain disabled.
+- A pending choice (a quest, encounter, event or card effect asking the player
+  to decide) has the same Inspect table button in its header. It minimizes the
+  choice so the table, the scenario's map and the quest can be examined; the
+  rules accept nothing but that choice meanwhile. The turn panel, or the action
+  bar on a phone, shows "A choice is waiting" with the choice's title, and
+  Return to the decision reopens it (focus moves there when the choice is
+  minimized). N also returns to it, without choosing. A new choice always
+  opens.
 - The chronicle keeps the last 80 event reviews, plus the existing bounded rules
   log. Autosave, reload, and exported games preserve the exact pending step and
   its event history.
@@ -66,6 +74,10 @@ modifiers, damage, automatic engagement order, quest and terminal reviews, pendi
 save restoration, malformed presentation data, and hidden shadows. Seventy-two
 pairs of complete guided and unpaced games produce identical final rules states.
 Thirty-six multi-seat simulations also exercise guided resolution.
+
+`npm run test:decisions` minimizes a damage assignment choice at 1440, 1280 and
+390 pixels: the table and a card inspector open while the state stays unchanged,
+and both Return to the decision and N reopen the choice.
 
 `npm run test:pacing` checks real UI confirmations, inspection without continuation,
 exact pending-state reload, drawn-card ownership, event history, input guards, and

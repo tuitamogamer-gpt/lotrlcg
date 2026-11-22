@@ -846,6 +846,15 @@ h4,
   border: 1px solid #c6c9a723;
   border-radius: 50%;
 }
+.redbook .decision-header .decision-minimize {
+  color: #e5dfc9;
+  background: #bfc9a312;
+  border-color: #c6c9a740;
+}
+.redbook .decision-header .decision-minimize:hover {
+  color: #f5d797;
+  border-color: #f5d79766;
+}
 .redbook .decision-body {
   padding: 26px 30px;
 }

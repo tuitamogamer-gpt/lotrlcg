@@ -2017,6 +2017,22 @@ kbd {
     min-width: 0;
     white-space: normal;
   }
+  /* A minimized choice keeps the bar short, leaving the table in view. */
+  .mobile-action-bar .decision-paused {
+    margin: 0;
+    padding: 10px 12px;
+    gap: 2px;
+  }
+  .mobile-action-bar .decision-paused > span {
+    font-size: 12px;
+  }
+  .mobile-action-bar .decision-paused > strong {
+    margin: 4px 0 6px;
+    font-size: 17px;
+  }
+  .mobile-action-bar .decision-paused > p {
+    display: none;
+  }
   .mobile-action-bar .mulligan-button {
     font-size: var(--text-small) !important;
   }
