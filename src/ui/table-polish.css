@@ -1,0 +1,203 @@
+/* The desktop table's finishing layer: a turn panel wide enough to read, a
+   hand worth looking at, and labels that never clip. Loaded last. */
+
+/* The compact masthead shows the game's whole name: on one line where the
+   bar has room, on two smaller lines beside a full navigation. */
+@media (min-width: 1100px) {
+  .redbook.playing .sidebar .brand > span {
+    height: auto;
+    font-size: 13px;
+    line-height: 14px;
+    letter-spacing: 0.04em;
+    white-space: nowrap;
+  }
+}
+@media (min-width: 1400px) {
+  .redbook.playing .sidebar .brand > span {
+    font-size: 17px;
+    line-height: 1;
+  }
+  .redbook.playing .sidebar .brand > span br {
+    display: none;
+  }
+}
+
+/* The seat banner: a quiet kicker above the company's names. */
+@media (min-width: 1100px) {
+  .redbook .table-page .seat-tab {
+    min-height: 64px;
+  }
+  .redbook .table-page .seat-tab .seat-information {
+    line-height: 1.2;
+  }
+  .redbook .table-page .seat-tab .seat-eyebrow {
+    line-height: 16px;
+    letter-spacing: 0.14em;
+    opacity: 0.8;
+  }
+  .redbook .table-page .seat-tab .seat-information > strong {
+    font-size: 17px;
+    line-height: 20px;
+    margin: 0 0 1px;
+    color: #f1ead0;
+  }
+  .redbook .table-page .seat-tab .seat-counts {
+    height: auto;
+    line-height: 18px;
+  }
+  .redbook .table-page .seat-tab .seat-threat strong {
+    font-size: 20px;
+  }
+}
+
+/* The turn panel reads as one column of text rather than a narrow strip. */
+@media (min-width: 1280px) {
+  .redbook .card-table .table-layout {
+    grid-template-columns: minmax(0, 1fr) clamp(240px, calc(25vw - 80px), 300px);
+  }
+  .redbook .card-table .turn-panel {
+    padding: 16px 18px;
+  }
+  .redbook .card-table .threat-faceplate {
+    max-width: 216px;
+    margin-inline: auto;
+  }
+  .redbook .card-table .threat-counter-heading {
+    justify-content: center;
+  }
+  .redbook .card-table .turn-panel .turn-panel-top {
+    margin-top: 4px;
+    color: #cdd6ae;
+  }
+  .redbook .card-table .turn-panel .phase-title {
+    font-size: 27px;
+    line-height: 1.15;
+    margin: 6px 0 12px;
+    text-wrap: balance;
+  }
+  .redbook .card-table .turn-panel .turn-actions .primary {
+    padding: 12px 14px;
+    justify-content: space-between;
+    text-align: left;
+    text-wrap: balance;
+  }
+  /* The coaching lamp: the lamp sits beside its title, the advice runs the
+     panel's full width. */
+  .redbook .card-table .turn-panel .coach-tip {
+    position: relative;
+    display: block;
+    padding: 12px 14px 13px;
+  }
+  .redbook .card-table .turn-panel .coach-tip > svg {
+    position: absolute;
+    top: 13px;
+    left: 13px;
+  }
+  .redbook .card-table .turn-panel .coach-tip strong {
+    display: block;
+    padding-left: 27px;
+    font-size: 16px;
+    line-height: 1.25;
+  }
+  .redbook .card-table .turn-panel .coach-tip p {
+    margin-top: 7px;
+    font-size: 16px;
+    line-height: 1.42;
+  }
+  .redbook .card-table .turn-panel .coach-tip em {
+    display: block;
+    margin-top: 6px;
+    font-size: 15px;
+  }
+}
+
+/* Deck and discard labels stay whole beside the play zones. */
+@media (min-width: 1100px) {
+  .redbook .table-page.card-table .gameboard {
+    grid-template-columns: clamp(148px, 12vw, 195px) minmax(0, 1fr) 94px;
+  }
+  .redbook .card-table .table-decks {
+    gap: 12px;
+    padding: 10px 4px;
+  }
+  .redbook
+    .card-table
+    :is(.deck-on-table, .discard-on-table)
+    > span:last-child {
+    max-width: none;
+    font-size: 12.5px;
+    line-height: 1.1;
+    white-space: nowrap;
+  }
+}
+
+/* The hand: full scans large enough to recognise, raised under the pointer,
+   with a one-line action below a playable card. */
+@media (min-width: 1100px) {
+  .redbook .table-page.card-table .gameboard .hand-play {
+    white-space: nowrap;
+    justify-content: center;
+    gap: 4px;
+  }
+  .redbook .table-page.card-table .gameboard .hand-play > svg:last-child {
+    display: none;
+  }
+  .redbook .table-page.card-table .gameboard .hand-card .hand-art {
+    border-radius: 5px;
+    transition:
+      transform 180ms cubic-bezier(0.22, 1, 0.36, 1),
+      box-shadow 180ms ease;
+  }
+  .redbook .table-page.card-table .gameboard .hand-card.playable .hand-art {
+    box-shadow:
+      0 0 0 2px #d9c27a,
+      0 0 14px 2px #d9c27a59,
+      2px 5px 8px #0009;
+  }
+}
+@media (min-width: 1100px) and (min-height: 800px) {
+  .redbook .table-page.card-table .gameboard .hand-zone:has(.hand-play) {
+    --hand-height: clamp(104px, 14dvh, 160px);
+  }
+  .redbook .table-page.card-table .gameboard .hand-cards {
+    padding-top: 12px;
+  }
+}
+@media (min-width: 1100px) and (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .redbook
+    .table-page.card-table
+    .gameboard
+    .hand-card
+    .hand-art:is(:hover, :focus-visible) {
+    transform: translateY(-7px) scale(1.03);
+    box-shadow:
+      0 0 0 1px #e9dcae8c,
+      0 14px 22px #000a;
+  }
+  .redbook
+    .table-page.card-table
+    .gameboard
+    .hand-card.playable
+    .hand-art:is(:hover, :focus-visible) {
+    box-shadow:
+      0 0 0 2px #ecd58a,
+      0 0 20px 4px #ecd58a73,
+      0 14px 22px #000a;
+  }
+}
+
+/* A short table keeps both piles and their labels inside each deck column. */
+@media (min-width: 1100px) and (max-height: 780px) {
+  .redbook .card-table .table-decks {
+    gap: 5px;
+    padding: 4px;
+  }
+  .redbook .card-table .table-decks .discard-card {
+    width: 30px;
+    height: 42px;
+  }
+  .redbook .card-table .turn-panel .phase-title {
+    font-size: 22px;
+    margin: 4px 0 9px;
+  }
+}

@@ -2584,3 +2584,14 @@ Validation: npm run test:decisions now minimizes a damage assignment choice at 1
 ## The import is complete
 
 Continued the user's "nastavi importe dok ne završiš sve pa push na main" from c016ddf. `npm run audit:rules` reports all 4,183 reference identities and all 355 setup recipes as scripted (862 player definitions with 112 heroes, 2,961 encounter definitions and 123 scenarios); nothing remains pending. A fresh check of RingsDB's public pack list (2026-11-26) finds every Fantasy Flight Games pack in the catalogue; the only packs not in it are the community ALeP packs (The Mirror of Galadriel 2 among them) and the virtual Messenger of the King allies, which the catalogue's scope excludes. README.md, docs/COVERAGE.md and docs/FULL-SCRIPTING-PLAN.md no longer describe the library's scripting as in progress.
+
+## The desktop table's finishing layer
+
+The user asked for the design to be brought up ("sredi dizajn da bude strava"). A screenshot review of the landing, the lobby, the library, the builder and the table at 1440×900, 1280×720, 1920×1080 and 390×844 found the menu pages consistent and the desktop table the weakest screen, so the work is there (src/ui/table-polish.css, loaded last; see DESIGN.md).
+
+- The compact masthead no longer clips the game's name: one line from 1400px, two smaller lines beside a full navigation below.
+- The seat banner's kicker no longer crowds the company's names, which are larger.
+- The turn panel is 240–300px wide from 1280px windows up (it was 216px): the phase title and the primary action fit on one line at 1440px, and the coaching lamp's advice runs the panel's full width.
+- "Encounter deck" and "Discard pile" stay whole in a wider pile column; a short table shrinks the discard slot rather than clipping its label.
+- Hand cards are larger beside a playable card (14% of the window height from 800px windows up, it was 12%), a playable card's edge glows, a card rises under the pointer, and "Play card" stays on one line.
+- The lobby's mode button and the library's summary count five campaigns.

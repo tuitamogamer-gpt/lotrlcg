@@ -2671,8 +2671,7 @@ export default function App() {
             <span className="brand-stars">· ✦ ·</span>
           </div>
           <span>
-            THE LORD
-            <br />
+            THE LORD <br />
             OF THE RINGS<small>THERE & BACK AGAIN · THE CARD GAME</small>
           </span>
         </a>

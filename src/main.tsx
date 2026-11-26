@@ -32,6 +32,7 @@ import "./ui/fellowship-gallery.css";
 import "./ui/adventure-atlas.css";
 import "./ui/guide.css";
 import "./ui/mobile.css";
+import "./ui/table-polish.css";
 ReactDOM.createRoot(document.getElementById("root")!).render(
   <React.StrictMode>
     <MotionConfig reducedMotion="user">
