@@ -3,19 +3,52 @@
   --landing-gutter: clamp(20px, 4vw, 64px);
   padding-top: 0;
 }
+/* Each scenery's light: registered so the colours cross-fade with the art. */
+@property --landing-accent {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #d9c18a;
+}
+@property --landing-accent-light {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #f6e9bd;
+}
+@property --landing-shade {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #081510;
+}
 .landing-hero {
+  --landing-accent: #d9c18a;
+  --landing-accent-light: #f6e9bd;
+  --landing-shade: #081510;
   grid-column: 1 / -1;
   position: relative;
   isolation: isolate;
   display: flex;
   flex-direction: column;
   justify-content: center;
-  min-height: clamp(610px, calc(100svh - 200px), 820px);
+  min-height: clamp(610px, calc(100svh - 176px), 900px);
   margin: 0 calc(-1 * var(--landing-gutter)) 20px;
   padding: 72px var(--landing-gutter) 106px;
   overflow: hidden;
   background: #111f1b;
   color: #f4ecd6;
+  transition:
+    --landing-accent 1.6s ease,
+    --landing-accent-light 1.6s ease,
+    --landing-shade 1.6s ease;
+}
+.landing-hero[data-tone="dawn"] {
+  --landing-accent: #f0c27e;
+  --landing-accent-light: #fff1cf;
+  --landing-shade: #0b1417;
+}
+.landing-hero[data-tone="ember"] {
+  --landing-accent: #ff8438;
+  --landing-accent-light: #ffd28c;
+  --landing-shade: #09090d;
 }
 .landing-scene,
 .landing-shade,
@@ -32,15 +65,49 @@
   position: absolute;
   inset: -100px -20px -30px;
 }
+.landing-landscape-drift {
+  position: absolute;
+  inset: 0;
+}
+/* Sceneries are stacked; the one in view fades in and drifts closer, and a
+   scenery that has left resets its zoom only once it is out of sight. */
 .landing-landscape-image {
+  position: absolute;
+  inset: 0;
   width: 100%;
   height: 100%;
   object-fit: cover;
-  object-position: 61% 48%;
+  opacity: 0;
+  transform: scale(1.02);
+  transition:
+    opacity 1.8s ease,
+    transform 0s linear 1.8s;
+}
+.landing-landscape-image.is-active {
+  opacity: 1;
+  transform: scale(1.1);
+  transition:
+    opacity 1.8s ease,
+    transform 15s cubic-bezier(0.25, 0.4, 0.45, 1);
 }
 .landing-shade {
   background:
-    linear-gradient(90deg, #081510c4 0%, #0a171158 42%, transparent 70%),
+    linear-gradient(
+      90deg,
+      color-mix(in srgb, var(--landing-shade) 80%, transparent) 0%,
+      color-mix(in srgb, var(--landing-shade) 38%, transparent) 42%,
+      transparent 72%
+    ),
+    radial-gradient(
+      ellipse 26% 34% at 100% 0%,
+      color-mix(in srgb, var(--landing-shade) 62%, transparent),
+      transparent 78%
+    ),
+    radial-gradient(
+      ellipse 34% 30% at 100% 92%,
+      color-mix(in srgb, var(--landing-shade) 58%, transparent),
+      transparent 80%
+    ),
     linear-gradient(
       0deg,
       #101d18 0%,
@@ -73,16 +140,51 @@
     radial-gradient(ellipse at 30% 80%, #b1c2a91c, transparent 50%);
   animation: landing-mist 18s cubic-bezier(0.45, 0, 0.55, 1) infinite alternate;
 }
+/* The scenery's own fire: a low sun over the river, the burning tower. */
+.landing-glow {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  transition: opacity 1.8s ease;
+}
+.landing-hero[data-tone="dawn"] .landing-glow {
+  opacity: 1;
+  background: radial-gradient(
+    ellipse 34% 30% at 80% 20%,
+    #ffd9903d,
+    transparent 70%
+  );
+}
+.landing-hero[data-tone="ember"] .landing-glow {
+  opacity: 1;
+  background:
+    radial-gradient(ellipse 22% 26% at 77% 27%, #ff7a2452, transparent 70%),
+    radial-gradient(ellipse 60% 40% at 70% 100%, #ff5a1429, transparent 72%);
+  animation: landing-flicker 4.6s ease-in-out infinite;
+}
 .landing-mote {
   position: absolute;
-  width: 3px;
-  height: 3px;
+  width: var(--drift-size, 3px);
+  height: var(--drift-size, 3px);
   border-radius: 50%;
-  background: #f4df9c;
-  box-shadow: 0 0 8px #f0d9958c;
+  background: var(--landing-accent-light);
+  box-shadow: 0 0 9px color-mix(in srgb, var(--landing-accent) 70%, transparent);
   opacity: 0;
   animation: landing-drift var(--drift-duration) var(--drift-delay)
     cubic-bezier(0.4, 0, 0.6, 1) infinite;
+}
+.landing-mote:nth-of-type(n + 13) {
+  display: none;
+}
+/* Over the Necromancer's hill the motes are sparks: more of them, rising. */
+.landing-hero[data-tone="ember"] .landing-mote {
+  display: block;
+  background: #ffc37a;
+  box-shadow:
+    0 0 6px #ff8a3c,
+    0 0 16px #ff5a1a9e;
+  animation-name: landing-ember;
+  animation-timing-function: cubic-bezier(0.3, 0, 0.7, 1);
 }
 .landing-foreground {
   position: absolute;
@@ -117,6 +219,9 @@
   pointer-events: none;
   text-shadow: 0 1px 6px #0b1813;
 }
+.landing-compass {
+  display: grid;
+}
 .landing-waymark span:first-child {
   font-family: var(--serif);
   font-size: 15px;
@@ -147,7 +252,7 @@
 }
 .landing-copy h1 {
   font-family: var(--serif);
-  font-size: clamp(72px, 7.5vw, 112px);
+  font-size: clamp(72px, 8.4vw, 132px);
   font-weight: 400;
   line-height: 0.97;
   letter-spacing: -2.5px;
@@ -155,9 +260,34 @@
   color: #f5efdd;
   text-shadow: 0 3px 22px #0b18193d;
 }
+/* Each line rises from behind its own edge. */
+.landing-title-line {
+  display: block;
+  overflow: hidden;
+  padding: 0.06em 0.04em 0.1em;
+  margin: -0.06em -0.04em -0.1em;
+}
+.landing-title-line > * {
+  display: block;
+}
 .landing-copy h1 em {
   font-style: normal;
-  color: #d9c18a;
+  color: var(--landing-accent);
+  background: linear-gradient(
+    100deg,
+    var(--landing-accent) 0%,
+    var(--landing-accent) 38%,
+    var(--landing-accent-light) 50%,
+    var(--landing-accent) 62%,
+    var(--landing-accent) 100%
+  );
+  background-size: 260% 100%;
+  background-position: 100% 0;
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  text-shadow: none;
+  animation: landing-sheen 7s ease-in-out 1.6s infinite;
 }
 .landing-vine {
   display: block;
@@ -201,6 +331,7 @@
   transition:
     transform 0.35s cubic-bezier(0.22, 1, 0.36, 1),
     background 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+  animation: landing-beacon 3.4s ease-out 2s infinite;
 }
 .landing-primary > span {
   display: grid;
@@ -255,14 +386,95 @@
   background: #d6bf86;
   flex-shrink: 0;
 }
-.landing-scene-caption {
+/* The fan of cards that belongs to the scenery in view. */
+.landing-fan {
+  --fan-card: clamp(140px, min(13.2vw, 24svh), 228px);
+  position: absolute;
+  right: clamp(64px, 8vw, 170px);
+  top: 45%;
+  width: calc(var(--fan-card) * 2.4);
+  height: calc(var(--fan-card) * 1.4 + 56px);
+  margin-top: calc((var(--fan-card) * 1.4 + 56px) / -2);
+  transform-style: preserve-3d;
+}
+.landing-fan-glow {
+  position: absolute;
+  inset: 4% -4% -8%;
+  background: radial-gradient(
+    closest-side,
+    color-mix(in srgb, var(--landing-accent) 42%, transparent),
+    transparent 74%
+  );
+  filter: blur(22px);
+  animation: landing-breathe 5.5s ease-in-out infinite alternate;
+}
+.landing-fan-cards {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  animation: landing-float 6.5s ease-in-out infinite alternate;
+}
+.landing-fan-cards img {
+  grid-area: 1 / 1;
+  width: var(--fan-card);
+  height: auto;
+  border-radius: 4.6% / 3.3%;
+  transform-origin: 50% 100%;
+  box-shadow:
+    0 0 0 1px #0000008c,
+    0 22px 44px #000000b3,
+    0 0 26px color-mix(in srgb, var(--landing-accent) 26%, transparent);
+  cursor: default;
+}
+.landing-fan-cards img.is-front {
+  z-index: 2;
+}
+.landing-scenes {
   position: absolute;
   right: 54px;
-  bottom: 124px;
+  bottom: 104px;
+  display: grid;
+  justify-items: end;
+  gap: 8px;
+}
+.landing-scene-caption {
   display: grid;
   gap: 7px;
   text-align: right;
   color: #ebe2c5;
+  text-shadow: 0 1px 10px #060c0a;
+}
+.landing-pips {
+  display: flex;
+  gap: 8px;
+}
+.landing-pips button {
+  width: 44px;
+  padding: 13px 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+.landing-pips i {
+  position: relative;
+  display: block;
+  height: 2px;
+  border-radius: 2px;
+  background: #ebe2c54d;
+  overflow: hidden;
+  transition: background 0.3s ease;
+}
+.landing-pips button:hover i {
+  background: #ebe2c599;
+}
+.landing-pips button.is-active i::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: var(--landing-accent-light);
+  transform-origin: left;
+  animation: landing-pip var(--scene-seconds, 9s) linear both;
 }
 .landing-scene-caption > span {
   font-size: 11px;
@@ -295,7 +507,8 @@
   font-size: 15px;
 }
 .landing-facts strong {
-  color: #dcc38a;
+  color: var(--landing-accent);
+  font-variant-numeric: tabular-nums;
   font-family: var(--serif);
   font-size: 25px;
   font-weight: 400;
@@ -322,7 +535,17 @@
   outline: 2px solid #fff1b7;
   outline-offset: 5px;
 }
-.landing-hero:not(.is-in-view) :is(.landing-mist, .landing-mote) {
+.landing-hero:not(.is-in-view)
+  :is(
+    .landing-mist,
+    .landing-mote,
+    .landing-glow,
+    .landing-fan-glow,
+    .landing-fan-cards,
+    .landing-primary,
+    .landing-copy h1 em,
+    .landing-pips i::after
+  ) {
   animation-play-state: paused;
 }
 #fellowship-setup {
@@ -367,6 +590,91 @@
     transform: translate3d(24px, -48px, 0);
   }
 }
+@keyframes landing-ember {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 40px, 0) scale(0.6);
+  }
+  20% {
+    opacity: 0.95;
+  }
+  60% {
+    opacity: 0.7;
+    transform: translate3d(-14px, -90px, 0) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(18px, -190px, 0) scale(0.4);
+  }
+}
+@keyframes landing-flicker {
+  0%,
+  100% {
+    opacity: 0.85;
+  }
+  22% {
+    opacity: 1;
+  }
+  41% {
+    opacity: 0.72;
+  }
+  63% {
+    opacity: 0.96;
+  }
+  80% {
+    opacity: 0.78;
+  }
+}
+@keyframes landing-sheen {
+  0%,
+  55% {
+    background-position: 100% 0;
+  }
+  100% {
+    background-position: 0% 0;
+  }
+}
+@keyframes landing-beacon {
+  0% {
+    box-shadow:
+      inset 0 0 0 3px #c6aa692e,
+      0 5px 24px #111b1326,
+      0 0 0 0 color-mix(in srgb, var(--landing-accent-light) 55%, transparent);
+  }
+  60%,
+  100% {
+    box-shadow:
+      inset 0 0 0 3px #c6aa692e,
+      0 5px 24px #111b1326,
+      0 0 0 18px transparent;
+  }
+}
+@keyframes landing-float {
+  from {
+    transform: translate3d(0, -5px, 0);
+  }
+  to {
+    transform: translate3d(0, 7px, 0);
+  }
+}
+@keyframes landing-breathe {
+  from {
+    opacity: 0.6;
+    transform: scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1.04);
+  }
+}
+@keyframes landing-pip {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
 @media (min-width: 1520px) {
   .redbook .lobby {
     max-width: 1800px;
@@ -380,8 +688,13 @@
   .landing-copy h1 {
     font-size: clamp(70px, 9vw, 96px);
   }
-  .landing-scene-caption {
+  .landing-scene-caption,
+  .landing-fact-extra {
     display: none;
+  }
+  .landing-scenes {
+    right: var(--landing-gutter);
+    bottom: 88px;
   }
   .landing-facts {
     gap: 22px;
@@ -409,8 +722,12 @@
   .landing-landscape {
     inset: -50px -20px -10px;
   }
-  .landing-landscape-image {
-    object-position: 66% center;
+  .landing-scenes {
+    inset: 14px auto auto 18px;
+  }
+  .landing-pips button {
+    padding: 21px 0;
+    width: 38px;
   }
   .landing-shade {
     background:
@@ -428,7 +745,7 @@
     width: 32px;
     height: 32px;
   }
-  .landing-waymark > span {
+  .landing-waymark > span:not(.landing-compass) {
     display: none;
   }
   .landing-eyebrow {
@@ -514,5 +831,8 @@
   }
   .landing-mote {
     opacity: 0.35;
+  }
+  .landing-copy h1 em {
+    background-position: 50% 0;
   }
 }

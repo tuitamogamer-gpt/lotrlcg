@@ -2595,3 +2595,14 @@ The user asked for the design to be brought up ("sredi dizajn da bude strava"). 
 - "Encounter deck" and "Discard pile" stay whole in a wider pile column; a short table shrinks the discard slot rather than clipping its label.
 - Hand cards are larger beside a playable card (14% of the window height from 800px windows up, it was 12%), a playable card's edge glows, a card rises under the pointer, and "Play card" stays on one line.
 - The lobby's mode button and the library's summary count five campaigns.
+
+## The landing's three sceneries
+
+The user asked whether the game is finished and, if so, for a landing page that "burns" ("sredi Landing page da gori"). The library is complete (see "The import is complete"), so the opening spread was rebuilt (src/ui/landing.tsx, src/ui/landing.css; see DESIGN.md).
+
+- Three sceneries turn every nine seconds: the Wilderland, the Great River and the Necromancer's hill, each with its own light, caption, compass bearing and fan of three card scans. Over Dol Guldur the title's second line turns ember orange and the motes rise as sparks.
+- The title's lines rise in, a sheen crosses the second line, the figures count up once, and the facts row adds the campaigns.
+- Three pips choose a scenery from the keyboard or the pointer. The second and third sceneries load 1.8 seconds after the first; reduced motion stops the rotation and every ambient animation.
+- The hero fills the window to 176px above its lower edge (it was 200px), up to 900px.
+
+Validation: npm run check and npm run build pass; npm run test:ui passes against the dev server; npm run test:adventure-design (32 checks at 1440, 768, 390 and 320 pixels) and scripts/browser-performance.mjs (7 checks) pass against the production preview. A manual browser pass at 1440×900, 1280×720, 1920×1080, 768×1000, 390×844 and 320×700 found no horizontal overflow and no console errors, and confirmed the automatic rotation, the keyboard pips and the reduced-motion behaviour.

@@ -2835,6 +2835,7 @@ export default function App() {
                   ? `Saved journey · Round ${game.round} · ${phaseTitle(game) ?? game.phase}`
                   : undefined
               }
+              campaigns={Object.keys(CAMPAIGN_TITLES).length}
               onResume={() => nav("table")}
               onLearn={() => nav("guide")}
             />
