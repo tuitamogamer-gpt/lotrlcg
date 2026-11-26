@@ -97,3 +97,268 @@
     min-width: 0;
   }
 }
+
+/* On a phone the table opens on its cards. The first screen used to be all
+   headings: the title (already in the top bar), the company's caption and
+   status, a tall round strip and the whole turn panel came before the board. */
+@media (max-width: 599px) {
+  .redbook .table-page.card-table {
+    padding-top: 10px;
+  }
+  /* One row: the way back and the mode on the left, the tools on the right. */
+  .redbook .card-table .table-heading {
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 8px;
+  }
+  .redbook .card-table .table-heading > div:first-child {
+    display: grid;
+    gap: 1px;
+    min-width: 0;
+    flex: 1;
+  }
+  .redbook .card-table .table-heading h1 {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .redbook .card-table .table-heading .game-mode-label {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .redbook .card-table .table-tools {
+    flex: 0 0 auto;
+    align-items: center;
+  }
+  /* A lone fellowship needs neither a caption nor a turn order. */
+  .redbook .card-table .fellowship-seats {
+    margin-bottom: 8px;
+  }
+  .redbook .card-table .seat-section-heading small,
+  .redbook
+    .card-table
+    .fellowship-seats:has(.seat-tab:only-child)
+    :is(.seat-section-heading, .company-status) {
+    display: none;
+  }
+  .redbook .card-table .seat-section-heading {
+    margin-bottom: 4px;
+  }
+  .redbook .card-table .seat-tabs {
+    padding-bottom: 2px;
+  }
+  .redbook .card-table .seat-tab {
+    padding: 6px 10px;
+    align-items: center;
+  }
+  .redbook .card-table .seat-tab .seat-information {
+    min-width: 0;
+    line-height: 1.2;
+  }
+  .redbook .card-table .seat-tab .seat-eyebrow {
+    display: block;
+    line-height: 16px;
+  }
+  .redbook .card-table .seat-tab .seat-information > strong {
+    margin: 0;
+    font-size: 16px;
+    line-height: 20px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .redbook .card-table .company-status {
+    margin-top: 4px;
+  }
+  /* The round and the current phase share one slim line. */
+  .redbook .card-table .round-strip {
+    min-height: 44px;
+    margin-bottom: 8px;
+  }
+  .redbook .card-table .round-number {
+    flex-direction: row;
+    align-items: center;
+    gap: 7px;
+    padding: 4px 12px;
+    white-space: nowrap;
+  }
+  .redbook .card-table .phase-track {
+    padding: 4px 10px;
+    align-items: center;
+  }
+
+  /* The turn panel dissolves into the page: what the player must act on stays
+     above the board, the threat dial and the reference notes follow the hand.
+     The fixed action bar already names the phase and holds the next action. */
+  .redbook .card-table .table-layout {
+    gap: 10px;
+  }
+  .redbook .card-table .turn-panel {
+    display: contents;
+  }
+  .redbook .card-table .turn-panel > * {
+    order: 1;
+    margin: 0;
+  }
+  .redbook .card-table .table-layout > .gameboard {
+    order: 2;
+  }
+  .redbook
+    .card-table
+    .turn-panel
+    > :is(.threat-dial-area, .table-guidance, .table-history) {
+    order: 3;
+    width: auto;
+    padding: 12px 14px;
+    border: 1px solid #9d8a5180;
+    border-radius: 2px 12px;
+    background: linear-gradient(135deg, #323c30, #20291f);
+  }
+  .redbook .card-table .turn-panel > * {
+    align-self: stretch;
+  }
+  /* The dial keeps its size; its caption sits beside it. */
+  .redbook
+    .card-table
+    .turn-panel
+    > .threat-dial-area
+    .physical-threat.illustrated-threat {
+    display: grid;
+    grid-template-columns: 120px minmax(0, 1fr);
+    align-items: center;
+    gap: 0 16px;
+    width: auto;
+  }
+  .redbook .card-table .turn-panel > .threat-dial-area .threat-counter-caption {
+    margin: 0;
+    font-size: 15px;
+  }
+  .redbook
+    .card-table
+    .turn-panel
+    > .threat-dial-area
+    .threat-counter-caption
+    b {
+    font-size: 17px;
+  }
+  .redbook .card-table .turn-panel > .table-history {
+    margin-top: -4px;
+  }
+  .redbook .card-table .turn-panel > .phase-title {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .redbook .card-table .turn-panel > .coach-tip {
+    padding: 9px 12px;
+    border-radius: 2px 10px;
+    background: #1c2a22;
+  }
+  .redbook .card-table .turn-panel > .coach-tip p {
+    margin-top: 2px;
+    line-height: 1.4;
+  }
+
+  /* Three heroes, or three staged cards, sit side by side without a sideways
+     scroll; a growing company still scrolls. */
+  .redbook .card-table {
+    --hero-height: clamp(118px, 37.5vw, 215px);
+    --encounter-height: clamp(118px, 37.5vw, 170px);
+  }
+  .redbook
+    .table-page.card-table
+    .gameboard
+    :is(.encounter-zone, .engaged-zone, .fellowship-zone) {
+    padding: 10px;
+  }
+  .redbook .table-page.card-table .gameboard :is(.board-cards, .character-row) {
+    gap: 8px;
+    padding: 6px 0 10px;
+  }
+  .redbook .card-table :is(.hero-company, .ally-company) {
+    gap: 8px;
+  }
+  .redbook .card-table .ally-company {
+    padding-left: 10px;
+  }
+
+  /* The seat banner reads its threat on one line. */
+  .redbook .card-table .seat-tab .seat-threat {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    gap: 6px;
+    white-space: nowrap;
+  }
+  .redbook .card-table .seat-tab .seat-threat small {
+    display: none;
+  }
+  /* Journey and location captions take less room. */
+  .redbook .card-table .journey-area .tabletop-label {
+    font-size: 14px;
+    letter-spacing: 0.04em;
+  }
+  /* Support actions for the other fellowships: a caption, not a chapter. */
+  .redbook .card-table .turn-panel > .cooperative-section {
+    padding: 0;
+    border: 0;
+  }
+  .redbook .card-table .turn-panel > .cooperative-section h3 {
+    margin: 0 0 6px;
+    font-size: 17px;
+  }
+  /* A playable card's action stays on one line under its scan. */
+  .redbook .table-page.card-table .gameboard .hand-play {
+    justify-content: center;
+    gap: 4px;
+    min-height: 40px;
+    white-space: nowrap;
+  }
+  .redbook .table-page.card-table .gameboard .hand-play > svg:last-child {
+    display: none;
+  }
+}
+
+/* The first-game note is longer than a phone screen: its action stays in
+   reach at the lower edge while the steps scroll behind it. */
+@media (max-width: 599px) {
+  .redbook .tutorial-modal .tutorial-lead,
+  .redbook .tutorial-modal .tutorial-note {
+    font-size: 18px;
+    line-height: 1.45;
+    margin-bottom: 10px;
+  }
+  .redbook .tutorial-modal .tutorial-steps {
+    gap: 6px;
+    line-height: 1.45;
+    margin-bottom: 12px;
+  }
+  .redbook .tutorial-modal .modal-actions {
+    position: sticky;
+    bottom: -21px;
+    margin: 12px -17px -21px;
+    padding: 12px 17px 16px;
+    border-top: 1px solid #846b3659;
+    background: #f1ead8;
+    box-shadow: 0 -10px 16px -8px #3a301c40;
+  }
+  .redbook .tutorial-modal .modal-actions .primary {
+    width: 100%;
+    justify-content: center;
+  }
+}
+
+@media (min-width: 360px) and (max-width: 599px) {
+  /* Wide enough for each journey caption on one line. */
+  .redbook .card-table .journey-area .tabletop-label {
+    white-space: nowrap;
+  }
+}

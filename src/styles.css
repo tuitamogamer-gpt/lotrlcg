@@ -1,3 +1,19 @@
+/* Illustrations: WebP, with a 960px rendition for phones. A custom property
+   is only fetched where it is used, so each screen still loads one file. */
+:root {
+  --art-mirkwood: url("/art/mirkwood.webp");
+  --art-anduin: url("/art/anduin.webp");
+  --art-dol-guldur: url("/art/dol-guldur.webp");
+  --art-westmarch-atlas: url("/art/westmarch-atlas.webp");
+}
+@media (max-width: 700px) {
+  :root {
+    --art-mirkwood: url("/art/mirkwood-960.webp");
+    --art-anduin: url("/art/anduin-960.webp");
+    --art-dol-guldur: url("/art/dol-guldur-960.webp");
+    --art-westmarch-atlas: url("/art/westmarch-atlas-960.webp");
+  }
+}
 :root {
   --text-small: 0.875rem;
   --text-body: 1.125rem;
@@ -368,7 +384,7 @@ nav {
 .forest-bg {
   position: absolute;
   inset: 0;
-  background: url("/art/mirkwood.jpg") center 46% / cover;
+  background: var(--art-mirkwood) center 46% / cover;
   z-index: -2;
 }
 .forest-bg:after {
@@ -1046,7 +1062,7 @@ nav {
   gap: 25px;
   background:
     linear-gradient(90deg, #1b2b22e8, #14231bdd),
-    url("/art/mirkwood.jpg") center/cover;
+    var(--art-mirkwood) center/cover;
   padding: 35px;
   border: 1px solid var(--line);
   border-radius: 7px;
@@ -1279,7 +1295,7 @@ nav {
   justify-content: center;
   align-items: center;
   gap: 15px;
-  background: url("/art/mirkwood.jpg") center/cover;
+  background: var(--art-mirkwood) center/cover;
   padding: 20px;
   border: 1px solid var(--gold);
   text-align: center;
@@ -1576,7 +1592,7 @@ nav {
 .gameboard {
   background:
     linear-gradient(#132119ef, #17251ef2),
-    url("/art/mirkwood.jpg") center/cover;
+    var(--art-mirkwood) center/cover;
   border: 1px solid var(--line);
   border-radius: 7px;
   min-width: 0;

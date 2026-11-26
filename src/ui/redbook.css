@@ -16,7 +16,7 @@ body {
   color: #382a20;
   background:
     linear-gradient(#f2e9d5e6, #e3d0aee0),
-    url("/art/westmarch-atlas.jpg") center top / cover fixed;
+    var(--art-westmarch-atlas) center top / cover fixed;
   min-height: 100dvh;
 }
 .redbook .main-shell,
@@ -1022,7 +1022,7 @@ body {
 .redbook .gameboard {
   background:
     linear-gradient(#f0e2c5dc, #ddc9a5ef),
-    url("/art/westmarch-atlas.jpg") center / cover;
+    var(--art-westmarch-atlas) center / cover;
   border: 1px solid #97714288;
   border-radius: 3px;
   box-shadow: 0 5px 20px #62401c16;
@@ -1249,7 +1249,7 @@ body {
 .redbook .modal {
   background:
     linear-gradient(#f3e8d0ed, #e4d2b1fa),
-    url("/art/westmarch-atlas.jpg") center / cover;
+    var(--art-westmarch-atlas) center / cover;
   color: #4c3523;
   border: 1px solid #ae8951;
   border-radius: 4px;

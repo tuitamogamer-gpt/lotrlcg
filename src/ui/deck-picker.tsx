@@ -16,6 +16,28 @@ import { customId, deckProblems, deckSize } from "../game/decks";
 import type { CustomDeck } from "../game/decks";
 import { CardProductNote, DeckProductNote } from "./product-note";
 
+/** A local scan's 255px rendition (public/cards/thumbs), for small portraits. */
+const thumbUrl = (src: string) =>
+  src.replace(/^\/cards\/([^/]+)\.(?:png|jpg)$/, "/cards/thumbs/$1.webp");
+
+/** A hero's portrait in a fellowship card: the small rendition where one
+    exists, the full scan otherwise. */
+function HeroThumb({ c }: { c: Card }) {
+  const full = imageUrl(c);
+  const [src, setSrc] = useState(() => thumbUrl(full));
+  return (
+    <img
+      src={src}
+      alt=""
+      loading="lazy"
+      decoding="async"
+      onError={() => {
+        if (src !== full) setSrc(full);
+      }}
+    />
+  );
+}
+
 const icons = {
   leadership: Crown,
   tactics: Sword,
@@ -122,7 +144,7 @@ export function DeckPicker({
                   <span className="deck-hero-triptych">
                     {d.heroes.map((code) => (
                       <span key={code}>
-                        <img src={imageUrl(card(code))} alt="" loading="lazy" />
+                        <HeroThumb c={card(code)} />
                         <strong>{card(code).name}</strong>
                         <CardProductNote c={card(code)} />
                       </span>

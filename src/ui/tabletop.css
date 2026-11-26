@@ -72,7 +72,7 @@
 .redbook .gameboard {
   background:
     linear-gradient(125deg, #152f27e8, #20392de8 48%, #132b25f5),
-    url("/art/westmarch-atlas.jpg") center / cover;
+    var(--art-westmarch-atlas) center / cover;
   border: 5px solid #635039;
   outline: 1px solid #a68a535e;
   outline-offset: -1px;

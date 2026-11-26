@@ -25,7 +25,7 @@ h4,
   background:
     radial-gradient(ellipse at 50% 10%, #fffdf085, transparent 75%),
     linear-gradient(#f1eddfec, #dfd8c4ed),
-    url("/art/westmarch-atlas.jpg") center top / cover fixed;
+    var(--art-westmarch-atlas) center top / cover fixed;
 }
 
 /* A restrained charcoal-and-gold frame, like the printed game components. */
@@ -253,7 +253,7 @@ h4,
 .redbook .decision-dialog {
   background:
     linear-gradient(#f8f5e9f2, #e8e1cef2),
-    url("/art/westmarch-atlas.jpg") center / cover;
+    var(--art-westmarch-atlas) center / cover;
   border-color: #94804d;
   border-radius: 3px 16px 3px 16px;
   color: #343629;

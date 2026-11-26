@@ -25,7 +25,7 @@ import {
 const scenes = [
   {
     id: "forest",
-    art: "/art/mirkwood.jpg",
+    art: "/art/mirkwood",
     focus: "61% 48%",
     place: "The Wilderland",
     line: "Beneath the ancient boughs.",
@@ -35,7 +35,7 @@ const scenes = [
   },
   {
     id: "dawn",
-    art: "/art/anduin.jpg",
+    art: "/art/anduin",
     focus: "64% 42%",
     place: "The Great River",
     line: "Where the Anduin runs to the sea.",
@@ -45,7 +45,7 @@ const scenes = [
   },
   {
     id: "ember",
-    art: "/art/dol-guldur.jpg",
+    art: "/art/dol-guldur",
     focus: "72% 38%",
     place: "The Necromancer’s Hill",
     line: "A fire wakes in the south.",
@@ -239,7 +239,9 @@ export function LandingHero({
                   <img
                     key={s.id}
                     className={`landing-landscape-image${i === scene ? " is-active" : ""}`}
-                    src={s.art}
+                    src={`${s.art}.webp`}
+                    srcSet={`${s.art}-960.webp 960w, ${s.art}.webp 1672w`}
+                    sizes="(max-width: 700px) 320px, 100vw"
                     alt=""
                     width="1672"
                     height="941"

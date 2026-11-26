@@ -205,7 +205,7 @@ main:focus {
 .adventure-peril-in-pelargir .forest-bg,
 .adventure-siege-of-cair-andros .forest-bg {
   background-image:
-    linear-gradient(90deg, #071612de, #07161220), url("/art/anduin.jpg");
+    linear-gradient(90deg, #071612de, #07161220), var(--art-anduin);
   filter: none;
 }
 .adventure-dol-guldur .forest-bg,
@@ -218,7 +218,7 @@ main:focus {
 .adventure-shadow-and-flame .forest-bg,
 .adventure-the-stewards-fear .forest-bg {
   background-image:
-    linear-gradient(90deg, #071612dc, #07161210), url("/art/dol-guldur.jpg");
+    linear-gradient(90deg, #071612dc, #07161210), var(--art-dol-guldur);
   filter: none;
 }
 .hero-fan {
@@ -448,15 +448,15 @@ main:focus {
   border-radius: 12px;
   background:
     linear-gradient(#172820f7, #13221cf9),
-    url("/art/mirkwood.jpg") center/cover;
+    var(--art-mirkwood) center/cover;
 }
 .board-anduin {
   background-image:
-    linear-gradient(#172820f2, #13221cf7), url("/art/anduin.jpg");
+    linear-gradient(#172820f2, #13221cf7), var(--art-anduin);
 }
 .board-dol-guldur {
   background-image:
-    linear-gradient(#15231ff2, #13221cf7), url("/art/dol-guldur.jpg");
+    linear-gradient(#15231ff2, #13221cf7), var(--art-dol-guldur);
 }
 .encounter-zone,
 .fellowship-zone,
@@ -2803,14 +2803,14 @@ kbd {
 .adventure-fords-of-isen .forest-bg,
 .adventure-hunt-for-gollum .forest-bg {
   background-image:
-    linear-gradient(90deg, #071612dc, #07161210), url("/art/anduin.jpg");
+    linear-gradient(90deg, #071612dc, #07161210), var(--art-anduin);
   filter: none;
 }
 .board-to-catch-an-orc,
 .board-fords-of-isen,
 .board-hunt-for-gollum {
   background-image:
-    linear-gradient(#15231ff2, #13221cf7), url("/art/anduin.jpg");
+    linear-gradient(#15231ff2, #13221cf7), var(--art-anduin);
 }
 
 .pile-entry {
