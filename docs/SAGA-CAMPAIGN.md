@@ -3,8 +3,8 @@
 Campaign mode for the eighteen Lord of the Rings Saga scenarios (recipes
 Q0C.01–Q0C.18) and the two print-on-demand chapters that may follow A Shadow
 of the Past (Q0C.01.1 and Q0C.01.2), played by one fellowship of one to four
-local players. The lobby's campaign mode offers two campaigns: Mirkwood Paths
-(the three Core Set quests) and The Lord of the Rings. Every chapter is
+local players. The lobby's campaign mode offers it next to Mirkwood Paths,
+Angmar Awakened, Dream-chaser and Ered Mithrin. Every chapter is
 supported: The Black Riders' (A Shadow of the Past, A Knife in the Dark and
 Flight to the Ford), the optional Parts 1.1 and 1.2 (The Old Forest and Fog
 on the Barrow-downs), The Road Darkens' (The Ring Goes South, Journey in the

@@ -2911,7 +2911,7 @@ export default function App() {
                   <Books size={19} />
                   <span>
                     Campaign mode
-                    <small>One fellowship. Four campaigns.</small>
+                    <small>One fellowship. Five campaigns.</small>
                   </span>
                 </button>
               </div>
@@ -3966,7 +3966,7 @@ export default function App() {
               <p>
                 The registered play pool currently includes {HERO_CARDS.length}{" "}
                 heroes, {DECK_CARDS.length} deckbuilding cards,{" "}
-                {SCENARIOS.length} quests and four campaigns, among them the{" "}
+                {SCENARIOS.length} quests and five campaigns, among them the{" "}
                 {MIRKWOOD_PATHS_ORDER.length}-part Mirkwood Paths campaign with
                 The Dark of Mirkwood. New releases become playable when their
                 rules are implemented. The library includes the official player,

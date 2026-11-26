@@ -1734,7 +1734,7 @@ body {
   .redbook .mode-tabs button {
     flex: 1;
   }
-  /* Four campaigns share two rows on a phone. */
+  /* The campaigns wrap two to a row on a phone. */
   .redbook .mode-tabs.campaign-kind button {
     flex: 1 1 calc(50% - 5px);
   }
