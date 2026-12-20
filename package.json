@@ -4,7 +4,7 @@
   "version": "0.1.0",
   "type": "module",
   "engines": {
-    "node": "22.x"
+    "node": "22.x || 24.x"
   },
   "scripts": {
     "dev": "vite --host 0.0.0.0",
@@ -29,6 +29,8 @@
     "test:motion": "tsx scripts/browser-presentation-fixtures.ts && tsx scripts/browser-ui-fixtures.ts && node scripts/browser-motion.mjs",
     "test:threat": "tsx scripts/browser-threat.ts",
     "test:choices": "node scripts/browser-fellowship-choices.mjs",
+    "test:offline": "node scripts/browser-offline.mjs",
+    "test:archive": "node scripts/browser-quest-index.mjs",
     "test:account": "node scripts/browser-account.mjs",
     "test:revisions": "node --import tsx scripts/browser-revisions.mjs",
     "test:new-quest-browser": "node --import tsx scripts/browser-foundations-stone.mjs && node --import tsx scripts/browser-heirs-numenor.mjs && node --import tsx scripts/browser-steward-fear.mjs",

@@ -379,6 +379,24 @@
   flex-shrink: 0;
   color: #d6bf86;
 }
+.landing-ready {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  margin: -10px 0;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: var(--landing-accent-light);
+  text-align: left;
+  font: inherit;
+  font-size: 16px;
+}
+.landing-ready:hover span {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
 .landing-save-dot {
   width: 5px;
   height: 5px;
@@ -447,14 +465,25 @@
 }
 .landing-pips {
   display: flex;
+  align-items: center;
   gap: 8px;
 }
 .landing-pips button {
+  min-height: 44px;
   width: 44px;
   padding: 13px 0;
   border: 0;
   background: none;
   cursor: pointer;
+}
+.landing-pips button.landing-playback {
+  display: grid;
+  place-items: center;
+  padding: 0;
+  color: var(--landing-accent-light);
+}
+.landing-hero:not(.is-in-view) .landing-pips button.is-active i::after {
+  animation: none;
 }
 .landing-pips i {
   position: relative;

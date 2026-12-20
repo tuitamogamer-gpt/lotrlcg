@@ -12,7 +12,7 @@ import {
   playerOrder,
   seatView,
 } from "../src/game/table.ts";
-import { questFace } from "../src/ui/tabletop.tsx";
+import { questFace } from "../src/ui/quest-display.ts";
 import {
   installReviewHandler,
   reviewedState,

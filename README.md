@@ -1,13 +1,23 @@
 # There & Back Again
 
-A cinematic, local-first **Lord of the Rings LCG** fan game built with React, TypeScript, and Vite. The automated adventure atlas includes 97 original/easy scenarios: the Core Set, Shadows of Mirkwood, Khazad-dûm, Dwarrowdelf, Heirs of Númenor, all six Against the Shadow adventures, all three quests from The Voice of Isengard, The Dunland Trap, The Three Trials, Trouble in Tharbad, The Nîn-in-Eilph, Celebrimbor’s Secret, The Antlered Crown, Intruders in Chetwood, The Weather Hills, Deadmen’s Dike, all six Angmar Awakened adventures, all three Grey Havens quests, Flight of the Stormcaller, The Thing in the Depths, Temple of the Deceived, The Drowned Ruins, A Storm on Cobas Haven, The City of Corsairs, all three The Sands of Harad quests, The Mûmakil, Race Across Harad, Beneath the Sands, The Black Serpent, The Dungeons of Cirith Gurat, The Crossings of Poros, all three original Wilds of Rhovanion quests, The Withered Heath, Roam Across Rhovanion, Fire in the Night, The Ghost of Framsburg, Mount Gundabad, The Fate of Wilderland all three original A Shadow in the East quests, Wrath and Ruin, The City of Ulfast, Challenge of the Wainriders, Under the Ash Mountains, The Land of Sorrow, The Fortress of Nurn, the standalone The Massing at Osgiliath, all three scenarios of The Hobbit: Over Hill and Under Hill, all three scenarios of The Hobbit: On the Doorstep, the standalone The Battle of Lake-town, A Shadow of the Past, A Knife in the Dark and Flight to the Ford, all three scenarios of The Lord of the Rings: The Black Riders, the standalone The Stone of Erech and The Old Forest, and all three scenarios of The Lord of the Rings: The Road Darkens. The Core quests also form the connected **Mirkwood Paths campaign**. Play classic solo or **1–4 players in local hot-seat**, each with a separate fellowship and deck. Original Core learning decks and fully scripted published starter decks are selectable; hero and card inspection retain original/reprint product provenance.
+A cinematic, local-first **Lord of the Rings LCG** fan game built with React, TypeScript, and Vite. The adventure atlas now includes 123 scenarios, among them the Core Set, Shadows of Mirkwood, Khazad-dûm, Dwarrowdelf, Heirs of Númenor, all six Against the Shadow adventures, all three quests from The Voice of Isengard, The Dunland Trap, The Three Trials, Trouble in Tharbad, The Nîn-in-Eilph, Celebrimbor’s Secret, The Antlered Crown, Intruders in Chetwood, The Weather Hills, Deadmen’s Dike, all six Angmar Awakened adventures, all three Grey Havens quests, Flight of the Stormcaller, The Thing in the Depths, Temple of the Deceived, The Drowned Ruins, A Storm on Cobas Haven, The City of Corsairs, all three The Sands of Harad quests, The Mûmakil, Race Across Harad, Beneath the Sands, The Black Serpent, The Dungeons of Cirith Gurat, The Crossings of Poros, all three original Wilds of Rhovanion quests, The Withered Heath, Roam Across Rhovanion, Fire in the Night, The Ghost of Framsburg, Mount Gundabad, The Fate of Wilderland all three original A Shadow in the East quests, Wrath and Ruin, The City of Ulfast, Challenge of the Wainriders, Under the Ash Mountains, The Land of Sorrow, The Fortress of Nurn, the standalone The Massing at Osgiliath, all three scenarios of The Hobbit: Over Hill and Under Hill, all three scenarios of The Hobbit: On the Doorstep, the standalone The Battle of Lake-town, A Shadow of the Past, A Knife in the Dark and Flight to the Ford, all three scenarios of The Lord of the Rings: The Black Riders, the standalone The Stone of Erech and The Old Forest, and all three scenarios of The Lord of the Rings: The Road Darkens. The Core quests also form the connected **Mirkwood Paths campaign**. Play classic solo or **1–4 players in local hot-seat**, each with a separate fellowship and deck. Original Core learning decks and fully scripted published starter decks are selectable; hero and card inspection retain original/reprint product provenance.
 
 ## Run
 
 ```sh
-npm install
-npm run dev -- --port 5178
+npm ci
+npm run dev -- --host 127.0.0.1 --port 5178
 ```
+
+### Finding a quest
+
+Select **Review setup** on the landing page to jump straight to the prepared adventure. The archive lets you combine collection, difficulty and favorites. Search words can appear in any order. Use the arrow keys to browse, Enter to select, Tab to reach a star and Escape to return to search. Favorites are local to this browser and site.
+
+### Local saves and offline play
+
+When no account service is configured, open the disk icon in the top bar. **Export recovery backup** includes both game modes, saved campaigns and custom decks. **Import save** shows a review before any change. You can import decks or shelved campaigns separately. Existing shelf entries take priority when an ID matches. For hosted accounts, backup controls remain under **How to play**.
+
+For offline play, use a production build on HTTPS or localhost. Open **Table preferences → Enable offline play** and wait for the ready message before disconnecting. Return to the same address in the same browser. The browser stores game code, data and hero thumbnails, plus up to 80 card images as you play. Unseen scans and remote services may require a connection. Removing offline files keeps local saves. Clearing site data can erase both. Back up before moving between a preview and the live site.
 
 Open **http://localhost:5178**. Select **Normal game** to choose an implemented mission, or **Campaign mode** to begin a campaign: Mirkwood Paths follows the three Core Set chapters, then The Dark of Mirkwood's The Oath and The Caves of Nibin-Dûm. The fellowship menu includes all ten preconstructed choices on a fresh device: four Core learning decks, four retail Starter Decks and both Limited Collector’s Edition decks. Each displays its three heroes, starting threat and exact deck size; no catalogue import is needed. In **Solo hot-seat**, choose 1–4 players and a different complete deck for each. Original Core starters retain 30 cards, while the retail and Collector decks retain their printed 50-card main lists. Custom decks use the deck builder's rules. Starting threat is the sum of printed hero values, adjusted by applicable setup abilities such as Mirlonde and Folco Boffin. You control every seat, with separate hands, resources, threat, discard piles, and player decks. Questing and encounters are shared. The game saves locally after each action, with independent normal and campaign saves. Starting a new campaign keeps the unfinished one in **Saved campaigns**, up to eight, to resume or delete later. The in-app guide explains the phases and supports save export/import.
 
@@ -40,6 +50,8 @@ npx playwright install chromium
 npm run test:browser
 ```
 
+With the production preview on port 5178, `npm run test:archive` checks the filters, favorites and keyboard interaction. `npm run test:offline` checks a fresh tab with both the network and HTTP cache disabled, resumes a saved game, and removes the offline files while keeping progress.
+
 `npm run test:against-shadow-finale` checks The Blood of Gondor, The Morgul Vale and The Voice of Isengard player interactions, including reload and responsive layouts.
 
 `npm run test:precons` checks every added built-in starter deck, hero art, saved games and four-player setup. `npm run test:ring-maker-players` checks all six Ring-maker player packs through actual payments and choices, including reload at desktop and mobile widths.
@@ -54,7 +66,7 @@ GitHub Actions ([.github/workflows/ci.yml](.github/workflows/ci.yml)) runs the t
 
 ## Deploy
 
-Use Node.js 22. The Vercel configuration installs the locked dependencies with `npm ci`, builds with `npm run build`, and publishes `dist/`. Guest play requires no environment variables. Optional account sign-in and cloud choices require the Supabase settings in [Account setup](docs/ACCOUNTS.md). Production deployments use the `main` branch of the connected GitHub repository.
+Use Node.js 22 or 24. The Vercel configuration installs the locked dependencies with `npm ci`, builds with `npm run build`, and publishes `dist/`. Guest play requires no environment variables. Optional account sign-in and cloud choices require the Supabase settings in [Account setup](docs/ACCOUNTS.md). Production deployments use the `main` branch of the connected GitHub repository.
 
 For a manual deployment from a clean checkout:
 

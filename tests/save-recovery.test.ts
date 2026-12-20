@@ -1,13 +1,18 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { STARTERS } from "../src/game/cards";
-import { DECKS_KEY } from "../src/game/decks";
+import {
+  DECKS_KEY,
+  MAX_CUSTOM_DECKS,
+  type CustomDeck,
+} from "../src/game/decks";
 import { createGame } from "../src/game/engine";
 import {
   ADVENTURE_SAVE_KEY,
   CAMPAIGN_SAVE_KEY,
   collectRecoveryBundle,
   parseRecoveryImport,
+  planShelfImport,
 } from "../src/ui/save-recovery";
 import { CAMPAIGN_SHELF_KEY, shelveCampaign } from "../src/ui/campaign-shelf";
 
@@ -41,7 +46,11 @@ test("new recovery export preserves both game modes and parses both without choo
   );
   assert.equal(parsed.candidates[0].game.originalSeed, normal.originalSeed);
   assert.equal(parsed.candidates[1].game.originalSeed, paths.originalSeed);
-  assert.deepEqual(parsed.issues, []);
+  assert.deepEqual(
+    parsed.issues.map((issue) => issue.key),
+    [DECKS_KEY],
+  );
+  assert.deepEqual(parsed.decks, []);
   assert.deepEqual(parsed.rawEntries, Object.fromEntries(stored));
   assert.deepEqual([...stored], before);
 });
@@ -83,8 +92,9 @@ test("malformed raw save and deck bytes remain in the backup while the other val
     parsed.candidates.map((c) => c.mode),
     ["campaign"],
   );
-  assert.equal(parsed.issues.length, 1);
+  assert.equal(parsed.issues.length, 2);
   assert.equal(parsed.issues[0].key, ADVENTURE_SAVE_KEY);
+  assert.equal(parsed.issues[1].key, DECKS_KEY);
   assert.equal(parsed.rawEntries[ADVENTURE_SAVE_KEY], corrupt);
   assert.equal(parsed.rawEntries[DECKS_KEY], malformedDecks);
   assert.equal(stored.get(ADVENTURE_SAVE_KEY), corrupt);
@@ -161,4 +171,90 @@ test("a recovery backup carries the saved campaigns; invalid shelf entries are l
     [["campaign-a", 2000, shelved.originalSeed]],
   );
   assert.equal(parsed.candidates.length, 1);
+});
+
+const draft = (id: string): CustomDeck => ({
+  id,
+  name: `Deck ${id}`,
+  heroes: [],
+  cards: {},
+  updatedAt: 1200,
+});
+
+test("a deck-only backup restores inactive lists and unfinished drafts without copying unknown fields", () => {
+  const recipe = {
+    ...draft("ready"),
+    heroes: leadership.heroes,
+    cards: leadership.cards,
+    source: "https://ringsdb.com/decklist/view/100",
+    productId: "core",
+    deckKind: "custom",
+    loot: [],
+  };
+  const raw = JSON.stringify([
+    { ...recipe, unrelated: "must stay in backup" },
+    null,
+    { ...draft("invalid"), cards: { unknown: 2 } },
+    { ...draft("bad-count"), cards: { "01013": 4 } },
+    { ...draft("bad-hero"), heroes: ["unknown"] },
+    draft("unfinished"),
+  ]);
+  const bundle = collectRecoveryBundle((key) =>
+    key === DECKS_KEY ? raw : null,
+  );
+  const parsed = parseRecoveryImport(bundle);
+  assert.deepEqual(parsed.candidates, []);
+  assert.deepEqual(JSON.parse(JSON.stringify(parsed.decks)), [
+    recipe,
+    draft("unfinished"),
+  ]);
+  assert.equal(parsed.issues[0].key, DECKS_KEY);
+  assert.match(parsed.issues[0].message, /4 invalid/);
+  assert.equal(parsed.rawEntries[DECKS_KEY], raw);
+});
+
+test("shelf previews keep local versions, deduplicate incoming IDs and never evict existing lists", () => {
+  const local = Array.from({ length: MAX_CUSTOM_DECKS - 1 }, (_, i) =>
+    draft(`local-${i}`),
+  );
+  const incoming = [
+    { ...local[0], name: "Edited elsewhere" },
+    draft("new"),
+    { ...draft("new"), name: "Repeated" },
+    draft("extra"),
+  ];
+  const before = JSON.stringify({ local, incoming });
+  const plan = planShelfImport(local, incoming, MAX_CUSTOM_DECKS);
+  assert.deepEqual(plan, {
+    additions: [draft("new")],
+    duplicates: 2,
+    overflow: 1,
+  });
+  assert.equal(JSON.stringify({ local, incoming }), before);
+  const restored = [...local, ...plan.additions];
+  assert.equal(restored.length, MAX_CUSTOM_DECKS);
+  assert.equal(restored[0].name, "Deck local-0");
+  assert.deepEqual(
+    planShelfImport(restored, incoming, MAX_CUSTOM_DECKS).additions,
+    [],
+  );
+});
+
+test("excess deck rows stay in the original file while valid saves remain available", () => {
+  const decks = Array.from({ length: MAX_CUSTOM_DECKS + 1 }, (_, i) =>
+    draft(`deck-${i}`),
+  );
+  const raw = JSON.stringify(decks);
+  const bundle = collectRecoveryBundle((key) =>
+    key === ADVENTURE_SAVE_KEY
+      ? JSON.stringify(adventure())
+      : key === DECKS_KEY
+        ? raw
+        : null,
+  );
+  const parsed = parseRecoveryImport(bundle);
+  assert.equal(parsed.candidates.length, 1);
+  assert.equal(parsed.decks.length, MAX_CUSTOM_DECKS);
+  assert.equal(parsed.issues[0].key, DECKS_KEY);
+  assert.equal(parsed.rawEntries[DECKS_KEY], raw);
 });

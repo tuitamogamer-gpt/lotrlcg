@@ -15,6 +15,21 @@ export function AccountStrip({
   account: AccountState;
   open: () => void;
 }) {
+  if (!account.configured)
+    return (
+      <div className="account-strip">
+        <FloppyDisk size={23} />
+        <div>
+          <strong>Play on this device</strong>
+          <span>
+            Move your games and decks to another browser with a backup.
+          </span>
+        </div>
+        <button className="secondary" onClick={open}>
+          Manage saves
+        </button>
+      </div>
+    );
   return (
     <div className="account-strip">
       <CloudCheck size={23} />

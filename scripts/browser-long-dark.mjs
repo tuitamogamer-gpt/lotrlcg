@@ -9,7 +9,7 @@ import {
   LONG_DARK as L,
   LONG_DARK_PASS,
 } from "../src/game/long-dark-support.ts";
-import { questFace } from "../src/ui/tabletop.tsx";
+import { questFace } from "../src/ui/quest-display.ts";
 import {
   installReviewHandler,
   reviewedState,

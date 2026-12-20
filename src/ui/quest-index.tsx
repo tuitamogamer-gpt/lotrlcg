@@ -1,10 +1,18 @@
 import { useEffect, useRef, useState } from "react";
-import { ArrowRight, Check, MagnifyingGlass, X } from "@phosphor-icons/react";
+import type { KeyboardEvent } from "react";
+import {
+  ArrowRight,
+  Check,
+  MagnifyingGlass,
+  Star,
+  X,
+} from "@phosphor-icons/react";
 import { encounterCards } from "../game/cards";
 import { cardProductInfo } from "../game/products";
 import { SCENARIOS, scenario } from "../game/scenarios";
 import type { ScenarioId } from "../game/types";
 import { normalizeSearchText as normalize } from "../search-text";
+import "./quest-index.css";
 
 type Scenario = (typeof SCENARIOS)[number];
 
@@ -342,6 +350,39 @@ const RELEASE_GROUPS = SCENARIOS.reduce<{ name: string; quests: Scenario[] }[]>(
   [],
 );
 
+const FAVORITES_KEY = "there-and-back-again.favorite-quests.v1";
+
+function readFavorites(): Set<ScenarioId> {
+  try {
+    const stored: unknown = JSON.parse(
+      localStorage.getItem(FAVORITES_KEY) ?? "[]",
+    );
+    if (Array.isArray(stored)) {
+      const saved = new Set(stored);
+      return new Set(SCENARIOS.map((q) => q.id).filter((id) => saved.has(id)));
+    }
+  } catch {
+    // A corrupt list or blocked storage must not prevent choosing an adventure.
+  }
+  return new Set();
+}
+
+const searchText = (text: string) =>
+  normalize(text)
+    .replace(/'/g, "")
+    .replace(/[^\p{L}\p{N}]+/gu, " ")
+    .trim();
+
+// Normalize the catalogue once. A search can combine words from a quest and
+// its collection, even when they appear in a different order.
+const titles = new Map(
+  RELEASE_GROUPS.flatMap(({ name, quests }) =>
+    quests.map(
+      (q) => [q.id, searchText(`${q.name} ${q.tagline} ${name}`)] as const,
+    ),
+  ),
+);
+
 /**
  * A table of contents for every automated quest. The list scrolls inside its
  * own frame so the adventure panel beside it keeps a readable height, and the
@@ -361,22 +402,94 @@ export function QuestIndex({
 }) {
   const index = useRef<HTMLDivElement>(null);
   const search = useRef<HTMLInputElement>(null);
+  const favoritesFilter = useRef<HTMLButtonElement>(null);
   const [query, setQuery] = useState("");
   const [release, setRelease] = useState("");
-  const term = normalize(query.trim());
-  const groups = RELEASE_GROUPS.map((group) => ({
-    ...group,
-    quests: group.quests.filter(
-      (q) =>
-        (locked || !release || group.name === release) &&
-        (locked ||
-          normalize(`${q.name} ${q.tagline} ${group.name}`).includes(term)),
-    ),
-  })).filter((group) => group.quests.length > 0);
-  const count = groups.reduce((total, group) => total + group.quests.length, 0);
+  const [difficulty, setDifficulty] = useState("");
+  const [favorites, setFavorites] = useState(readFavorites);
+  const [favoritesOnly, setFavoritesOnly] = useState(false);
+  const [saveFailed, setSaveFailed] = useState(false);
+  const [focused, setFocused] = useState<ScenarioId>();
+  const terms = searchText(query).split(" ");
+  const [low, high] = difficulty.split("-").map(Number);
+  const filtered =
+    !locked && !!(query || release || difficulty || favoritesOnly);
+  const groups = !filtered
+    ? RELEASE_GROUPS
+    : RELEASE_GROUPS.map((group) => ({
+        ...group,
+        quests: group.quests.filter(
+          (q) =>
+            (!release || group.name === release) &&
+            (!difficulty || (q.difficulty >= low && q.difficulty <= high)) &&
+            (!favoritesOnly || favorites.has(q.id)) &&
+            terms.every((word) => titles.get(q.id)!.includes(word)),
+        ),
+      })).filter((group) => group.quests.length > 0);
+  const visible = groups.flatMap((group) => group.quests.map((q) => q.id));
+  const count = visible.length;
+  // One tab stop per column. Up and down move focus without changing the
+  // selected adventure, and Tab can reach the preview even with a long list.
+  const tabRow = locked
+    ? selected
+    : [focused, selected, visible[0]].find((id) => id && visible.includes(id));
+
+  function navigate(event: KeyboardEvent<HTMLDivElement>) {
+    if (locked || event.altKey || event.ctrlKey || event.metaKey) return;
+    if (event.key === "Escape") {
+      search.current?.focus();
+      return;
+    }
+    if (!["Home", "End", "ArrowUp", "ArrowDown"].includes(event.key)) return;
+    const target = event.target;
+    if (!(target instanceof HTMLElement)) return;
+    const column = target.matches("input") ? "input" : ".mission-card";
+    const items = Array.from(
+      event.currentTarget.querySelectorAll<HTMLElement>(column),
+    );
+    const row = items.indexOf(target);
+    if (row < 0) return;
+    event.preventDefault();
+    const destinations: Record<string, number> = {
+      Home: 0,
+      End: items.length - 1,
+      ArrowUp: row - 1,
+      ArrowDown: row + 1,
+    };
+    items[destinations[event.key]]?.focus();
+  }
+
+  useEffect(() => {
+    function sync(event: StorageEvent) {
+      if (event.key === FAVORITES_KEY || event.key === null) {
+        setFavorites(readFavorites());
+        setSaveFailed(false);
+      }
+    }
+    window.addEventListener("storage", sync);
+    return () => window.removeEventListener("storage", sync);
+  }, []);
+
+  function toggleFavorite(id: ScenarioId) {
+    const next = new Set(favorites);
+    if (next.has(id)) {
+      next.delete(id);
+      if (favoritesOnly) favoritesFilter.current?.focus();
+    } else next.add(id);
+    setFavorites(next);
+    try {
+      localStorage.setItem(FAVORITES_KEY, JSON.stringify([...next]));
+      setSaveFailed(false);
+    } catch {
+      setSaveFailed(true);
+    }
+  }
   function clearFilters() {
     setQuery("");
     setRelease("");
+    setDifficulty("");
+    setFavoritesOnly(false);
+    setFocused(undefined);
     search.current?.focus();
   }
   function viewAdventure() {
@@ -387,7 +500,11 @@ export function QuestIndex({
   useEffect(() => {
     const list = index.current;
     const current = list?.querySelector<HTMLElement>(".mission-card.selected");
-    if (!list || !current) return;
+    if (!list) return;
+    if (!current) {
+      list.scrollTop = 0;
+      return;
+    }
     const headerRoom = 48;
     const top = current.offsetTop - headerRoom;
     const bottom = current.offsetTop + current.offsetHeight;
@@ -396,12 +513,12 @@ export function QuestIndex({
         0,
         current.offsetTop - list.clientHeight / 2 + current.offsetHeight / 2,
       );
-  }, [selected, query, release, locked]);
+  }, [selected, query, release, difficulty, favoritesOnly, locked]);
   return (
     <>
       {!locked && (
         <div
-          className="adventure-filters"
+          className="adventure-filters quest-filters"
           role="search"
           aria-label="Find an adventure"
         >
@@ -411,13 +528,27 @@ export function QuestIndex({
               ref={search}
               type="search"
               aria-label="Search adventures"
+              aria-describedby="quest-keys"
               placeholder="Find your next adventure…"
               value={query}
               onChange={(event) => setQuery(event.target.value)}
+              onKeyDown={(event) => {
+                if (event.nativeEvent.isComposing || !count) return;
+                if (event.key === "ArrowDown" || event.key === "Enter") {
+                  event.preventDefault();
+                  index.current
+                    ?.querySelector<HTMLButtonElement>(".mission-card")
+                    ?.focus();
+                  if (event.key === "Enter") onSelect(visible[0]);
+                }
+              }}
             />
           </label>
+          <span hidden id="quest-keys">
+            Enter selects the first result. Use the up and down arrows to
+            browse, Tab to reach the star and Escape to return to search.
+          </span>
           <label className="adventure-release">
-            <span>Collection</span>
             <select
               aria-label="Filter adventures by collection"
               value={release}
@@ -431,27 +562,62 @@ export function QuestIndex({
               ))}
             </select>
           </label>
-          <span className="adventure-results" role="status">
-            {count} {count === 1 ? "adventure" : "adventures"}
-          </span>
-          {(query || release) && (
-            <button className="adventure-clear" onClick={clearFilters}>
-              <X size={16} /> Clear filters
-            </button>
+          <label className="adventure-release quest-difficulty">
+            <select
+              aria-label="Filter adventures by difficulty"
+              value={difficulty}
+              onChange={(event) => setDifficulty(event.target.value)}
+            >
+              <option value="">Any difficulty</option>
+              <option value="1-3">Difficulty 1–3</option>
+              <option value="4-6">Difficulty 4–6</option>
+              <option value="7-10">Difficulty 7–10</option>
+            </select>
+          </label>
+          <button
+            ref={favoritesFilter}
+            className="quest-favorites"
+            aria-pressed={favoritesOnly}
+            onClick={() => setFavoritesOnly(!favoritesOnly)}
+          >
+            <Star
+              size={18}
+              weight={favoritesOnly ? "fill" : "regular"}
+              aria-hidden
+            />
+            Favorites
+          </button>
+          {saveFailed && (
+            <span className="quest-save-warning" role="alert">
+              Could not save favorites on this device. Changes will be lost when
+              you leave this page.
+            </span>
           )}
         </div>
       )}
       <section className="mission-selection" aria-label="Missions">
-        <div className="mission-index-heading">
-          <span>The adventure archive</span>
-          <span>{String(count).padStart(2, "0")}</span>
+        <div className="mission-index-heading quest-heading">
+          {!filtered && <span>The adventure archive</span>}
+          <span role="status">
+            {count}
+            {filtered && (count === 1 ? " adventure" : " adventures")}
+          </span>
+          {filtered && (
+            <button className="adventure-clear" onClick={clearFilters}>
+              <X size={16} aria-hidden /> Clear filters
+            </button>
+          )}
         </div>
-        <div className="mission-index" ref={index}>
+        <div className="mission-index" ref={index} onKeyDown={navigate}>
           {groups.length === 0 && (
             <div className="adventure-empty">
               <MagnifyingGlass size={30} aria-hidden="true" />
               <h3>No adventures found</h3>
-              <p>Try another title or explore a different collection.</p>
+              <p>
+                {favoritesOnly && !favorites.size
+                  ? "Select the star beside an adventure to keep it here."
+                  : "Try another title or change your filters."}
+              </p>
               <button onClick={clearFilters}>
                 Show all adventures <ArrowRight size={16} />
               </button>
@@ -467,32 +633,62 @@ export function QuestIndex({
               <h3>{group.name}</h3>
               {group.quests.map((q) => {
                 const done = completed.includes(q.id);
+                const favorite = favorites.has(q.id);
                 return (
-                  <button
+                  <div
                     key={q.id}
-                    className={`mission-card mission-${q.id}${selected === q.id ? " selected" : ""}`}
-                    aria-pressed={selected === q.id}
-                    disabled={locked && q.id !== selected}
-                    onClick={() => onSelect(q.id)}
+                    className={locked ? undefined : "quest-row"}
+                    onFocus={() => setFocused(q.id)}
                   >
-                    <span className="mission-number" aria-hidden="true">
-                      {done ? <Check size={16} weight="bold" /> : q.chapter}
-                    </span>
-                    <span className="mission-text">
-                      <strong>{q.name}</strong>
-                      <em>{q.tagline}</em>
-                    </span>
-                    <small
-                      className="mission-difficulty"
-                      aria-label={
-                        done
-                          ? "Chapter complete"
-                          : `Difficulty ${q.difficulty} of 10`
-                      }
+                    <button
+                      tabIndex={tabRow === q.id ? 0 : -1}
+                      className={`mission-card mission-${q.id}${selected === q.id ? " selected" : ""}`}
+                      aria-pressed={selected === q.id}
+                      disabled={locked && q.id !== selected}
+                      onClick={() => onSelect(q.id)}
                     >
-                      {done ? "Done" : `${q.difficulty} / 10`}
-                    </small>
-                  </button>
+                      <span className="mission-number" aria-hidden="true">
+                        {done ? <Check size={16} weight="bold" /> : q.chapter}
+                      </span>
+                      <span className="mission-text">
+                        <strong>{q.name}</strong>
+                        <em>{q.tagline}</em>
+                      </span>
+                      <small
+                        className="mission-difficulty"
+                        aria-label={
+                          done
+                            ? "Chapter complete"
+                            : `Difficulty ${q.difficulty} of 10`
+                        }
+                      >
+                        {done ? "Done" : `${q.difficulty} / 10`}
+                      </small>
+                    </button>
+                    {!locked && (
+                      <label
+                        className="quest-star"
+                        title={
+                          favorite
+                            ? "Remove from favorites"
+                            : "Add to favorites"
+                        }
+                      >
+                        <input
+                          type="checkbox"
+                          tabIndex={tabRow === q.id ? 0 : -1}
+                          aria-label={`Favorite ${q.name}`}
+                          checked={favorite}
+                          onChange={() => toggleFavorite(q.id)}
+                        />
+                        <Star
+                          size={20}
+                          weight={favorite ? "fill" : "regular"}
+                          aria-hidden
+                        />
+                      </label>
+                    )}
+                  </div>
                 );
               })}
             </div>

@@ -20,7 +20,7 @@ import {
   foundationsState,
 } from "../src/game/foundations-stone.ts";
 import { KHAZAD as K } from "../src/game/khazad-dum.ts";
-import { questFace } from "../src/ui/tabletop.tsx";
+import { questFace } from "../src/ui/quest-display.ts";
 import {
   installReviewHandler,
   reviewedState,

@@ -80,8 +80,15 @@ await page.getByRole("button", { name: "Edit Player 2 fellowship" }).click();
 await page
   .locator("#fellowship-setup")
   .screenshot({ path: "output/fellowship-choices/hotseat-decks.png" });
-await page.getByRole("button", { name: "Sign in or register" }).click();
-assert.ok(await page.getByText("Accounts are not connected yet.").isVisible());
+await page
+  .getByRole("button", { name: "Local saves and offline play" })
+  .click();
+assert.ok(await page.getByText(/Accounts are not connected/).isVisible());
+assert.ok(
+  await page
+    .getByRole("button", { name: "Export recovery backup" })
+    .isVisible(),
+);
 await page.screenshot({
   path: "output/fellowship-choices/account-unconfigured.png",
 });

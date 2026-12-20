@@ -6,7 +6,7 @@ import { createGame, validateSave } from "../src/game/engine.ts";
 import { applyPlanningFixtureAction as applyAction } from "./fixture-phase-helper.ts";
 import { make } from "../src/game/core.ts";
 import { KHAZAD as K, KHAZAD_QUESTS } from "../src/game/khazad-dum.ts";
-import { questFace, questStageLabel } from "../src/ui/tabletop.tsx";
+import { questFace, questStageLabel } from "../src/ui/quest-display.ts";
 import {
   installReviewHandler,
   reviewedState,

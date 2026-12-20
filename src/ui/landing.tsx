@@ -7,7 +7,8 @@ import {
   ArrowRight,
   BookOpen,
   Compass,
-  Sparkle,
+  Pause,
+  Play,
 } from "@phosphor-icons/react";
 import {
   AnimatePresence,
@@ -145,11 +146,13 @@ function Count({ to, pad = 0 }: { to: number; pad?: number }) {
 
 export function LandingHero({
   savedJourney,
+  questName,
   campaigns,
   onResume,
   onLearn,
 }: {
   savedJourney?: string;
+  questName: string;
   campaigns: number;
   onResume: () => void;
   onLearn: () => void;
@@ -159,7 +162,9 @@ export function LandingHero({
   const inView = useInView(ref);
   const roomForFan = useRoomForFan();
   const [scene, setScene] = useState(0);
-  // The first scenery paints alone; the others load once the page is at rest.
+  const [paused, setPaused] = useState(false);
+  const [visible, setVisible] = useState(() => !document.hidden);
+  const rotating = visible && inView && !reducedMotion && !paused;
   const [others, setOthers] = useState(false);
   const { scrollYProgress } = useScroll({
     target: ref,
@@ -178,26 +183,36 @@ export function LandingHero({
   const tiltX = useTransform(y, (value) => value * 0.9);
 
   useEffect(() => {
-    const timer = window.setTimeout(() => setOthers(true), 1800);
-    return () => window.clearTimeout(timer);
+    const update = () => setVisible(!document.hidden);
+    document.addEventListener("visibilitychange", update);
+    return () => document.removeEventListener("visibilitychange", update);
   }, []);
   useEffect(() => {
-    if (reducedMotion || !inView || !others) return;
+    if (!rotating || others) return;
+    const timer = window.setTimeout(() => setOthers(true), 1800);
+    return () => window.clearTimeout(timer);
+  }, [rotating, others]);
+  useEffect(() => {
+    if (!rotating) return;
     const timer = window.setTimeout(() => {
-      if (!document.hidden) setScene((current) => (current + 1) % 3);
+      setScene((current) => (current + 1) % scenes.length);
     }, SCENE_SECONDS * 1000);
     return () => window.clearTimeout(timer);
-  }, [scene, reducedMotion, inView, others]);
+  }, [scene, rotating]);
 
   function move(event: PointerEvent<HTMLElement>) {
-    if (reducedMotion || event.pointerType !== "mouse") return;
+    if (!rotating || event.pointerType !== "mouse") return;
     const bounds = event.currentTarget.getBoundingClientRect();
     pointerX.set(((event.clientX - bounds.left) / bounds.width - 0.5) * -16);
     pointerY.set(((event.clientY - bounds.top) / bounds.height - 0.5) * -10);
   }
 
   function explore() {
-    const setup = document.getElementById("quest-selection");
+    goTo("quest-selection");
+  }
+
+  function goTo(id: string) {
+    const setup = document.getElementById(id);
     setup?.focus({ preventScroll: true });
     setup?.scrollIntoView({
       behavior: reducedMotion ? "instant" : "smooth",
@@ -215,7 +230,7 @@ export function LandingHero({
   return (
     <section
       ref={ref}
-      className={`landing-hero${inView ? " is-in-view" : ""}`}
+      className={`landing-hero${rotating ? " is-in-view" : ""}`}
       data-tone={current.id}
       aria-labelledby="landing-title"
       onPointerMove={move}
@@ -235,7 +250,7 @@ export function LandingHero({
           >
             {scenes.map(
               (s, i) =>
-                (i === 0 || others) && (
+                (i === 0 || i === scene || others) && (
                   <img
                     key={s.id}
                     className={`landing-landscape-image${i === scene ? " is-active" : ""}`}
@@ -339,6 +354,9 @@ export function LandingHero({
                 <motion.img
                   key={src}
                   src={src}
+                  onError={(event) => {
+                    event.currentTarget.style.visibility = "hidden";
+                  }}
                   alt=""
                   width="300"
                   height="420"
@@ -415,10 +433,14 @@ export function LandingHero({
               {savedJourney}
             </>
           ) : (
-            <>
-              <Sparkle size={15} weight="light" /> A solo journey. An entire
-              fellowship in your hands.
-            </>
+            <button
+              type="button"
+              className="landing-ready"
+              onClick={() => goTo("adventure-preview")}
+            >
+              <span>Review setup · {questName}</span>
+              <ArrowRight size={16} />
+            </button>
           )}
         </motion.p>
       </div>
@@ -440,6 +462,21 @@ export function LandingHero({
           </motion.div>
         </AnimatePresence>
         <div className="landing-pips">
+          {!reducedMotion && (
+            <button
+              type="button"
+              className="landing-playback"
+              onClick={() => setPaused((value) => !value)}
+              aria-label={paused ? "Resume scenery" : "Pause scenery"}
+              title={paused ? "Resume scenery" : "Pause scenery"}
+            >
+              {paused ? (
+                <Play size={16} weight="fill" />
+              ) : (
+                <Pause size={16} weight="fill" />
+              )}
+            </button>
+          )}
           {scenes.map((s, i) => (
             <button
               key={s.id}
@@ -447,13 +484,10 @@ export function LandingHero({
               className={i === scene ? "is-active" : undefined}
               aria-label={`Show ${s.place}`}
               aria-pressed={i === scene}
-              onClick={() => {
-                setOthers(true);
-                setScene(i);
-              }}
+              onClick={() => setScene(i)}
             >
               <i
-                key={i === scene ? `on-${scene}` : "off"}
+                key={i === scene ? `on-${scene}-${rotating}` : "off"}
                 style={
                   { "--scene-seconds": `${SCENE_SECONDS}s` } as CSSProperties
                 }

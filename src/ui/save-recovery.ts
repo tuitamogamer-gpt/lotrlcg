@@ -1,7 +1,12 @@
-import { DECKS_KEY } from "../game/decks";
+import { DECKS_KEY, MAX_CUSTOM_DECKS, deckStorageProblem } from "../game/decks";
+import type { CustomDeck } from "../game/decks";
 import { restoreSave } from "../game/save";
 import type { GameState, PlayMode } from "../game/types";
-import { CAMPAIGN_SHELF_KEY, parseCampaignShelf } from "./campaign-shelf";
+import {
+  CAMPAIGN_SHELF_KEY,
+  CAMPAIGN_SHELF_LIMIT,
+  parseCampaignShelf,
+} from "./campaign-shelf";
 import type { ShelvedCampaign } from "./campaign-shelf";
 
 export const ADVENTURE_SAVE_KEY = "there-and-back-again.save.v1";
@@ -35,6 +40,8 @@ export interface RecoveryImport {
   candidates: RecoveryCandidate[];
   issues: RecoveryIssue[];
   rawEntries: Record<string, string>;
+  /** Valid drafts and playable decks, including lists not used by a save. */
+  decks: CustomDeck[];
   /** The backup's saved campaigns (each one validated). */
   shelf: ShelvedCampaign[];
 }
@@ -65,6 +72,94 @@ export function collectRecoveryBundle(
 const object = (value: unknown): value is Record<string, unknown> =>
   !!value && typeof value === "object" && !Array.isArray(value);
 
+/** Keep local entries first, even when the backup has newer timestamps. */
+export function planShelfImport<T extends { id: string }>(
+  local: T[],
+  incoming: T[],
+  limit: number,
+) {
+  const seen = new Set(local.map((entry) => entry.id));
+  const additions: T[] = [];
+  let duplicates = 0;
+  let overflow = 0;
+  for (const entry of incoming) {
+    if (seen.has(entry.id)) {
+      duplicates++;
+      continue;
+    }
+    seen.add(entry.id);
+    if (local.length + additions.length >= limit) overflow++;
+    else additions.push(entry);
+  }
+  return { additions, duplicates, overflow };
+}
+
+/** Validate individual rows so a bad draft cannot hide the rest of a shelf. */
+function readBackupShelf<T>(
+  raw: string | undefined,
+  key: string,
+  label: string,
+  limit: number,
+  parse: (row: unknown) => T | undefined,
+  issues: RecoveryIssue[],
+): T[] {
+  if (raw === undefined) return [];
+  let rows: unknown;
+  try {
+    rows = JSON.parse(raw);
+  } catch {
+    // Report damaged bytes and leave them intact in the backup.
+  }
+  if (!Array.isArray(rows)) {
+    issues.push({ key, message: `The ${label} shelf could not be read.` });
+    return [];
+  }
+  const entries: T[] = [];
+  for (const row of rows.slice(0, limit)) {
+    try {
+      const entry = parse(row);
+      if (entry) entries.push(entry);
+    } catch {
+      // An unsupported row must not prevent the other entries from loading.
+    }
+  }
+  const skipped = rows.length - entries.length;
+  if (skipped)
+    issues.push({
+      key,
+      message: `Skipped ${skipped} invalid or excess ${label} ${skipped === 1 ? "entry" : "entries"}.`,
+    });
+  return entries;
+}
+
+function parseBackupDeck(row: unknown): CustomDeck | undefined {
+  // A draft need not be legal to play yet. Reuse the storage schema and only
+  // copy known fields into local storage, leaving unknown data in the backup.
+  if (deckStorageProblem([row])) return;
+  const {
+    id,
+    name,
+    heroes,
+    cards,
+    loot,
+    updatedAt,
+    source,
+    productId,
+    deckKind,
+  } = row as CustomDeck;
+  return {
+    id,
+    name,
+    heroes,
+    cards,
+    loot,
+    updatedAt,
+    source,
+    productId,
+    deckKind,
+  };
+}
+
 /** This validates every candidate before the caller chooses or writes a save. */
 export function parseRecoveryImport(value: unknown): RecoveryImport {
   const single = restoreSave(value);
@@ -76,6 +171,7 @@ export function parseRecoveryImport(value: unknown): RecoveryImport {
       candidates: [{ key, mode: single.playMode, game: single }],
       issues: [],
       rawEntries: { [key]: JSON.stringify(value) },
+      decks: [],
       shelf: [],
     };
   }
@@ -95,7 +191,9 @@ export function parseRecoveryImport(value: unknown): RecoveryImport {
       if (typeof value.entries[key] === "string")
         rawEntries[key] = value.entries[key];
     }
-    for (const key of value.unreadableKeys) {
+    for (const key of RECOVERY_KEYS.filter((key) =>
+      (value.unreadableKeys as string[]).includes(key),
+    )) {
       issues.push({
         key,
         message: "The original browser could not read this storage entry.",
@@ -130,6 +228,21 @@ export function parseRecoveryImport(value: unknown): RecoveryImport {
     }
     candidates.push({ key, mode, game });
   }
-  const shelf = parseCampaignShelf(rawEntries[CAMPAIGN_SHELF_KEY] ?? null);
-  return { kind: "recovery", candidates, issues, rawEntries, shelf };
+  const decks = readBackupShelf(
+    rawEntries[DECKS_KEY],
+    DECKS_KEY,
+    "deck",
+    MAX_CUSTOM_DECKS,
+    parseBackupDeck,
+    issues,
+  );
+  const shelf = readBackupShelf(
+    rawEntries[CAMPAIGN_SHELF_KEY],
+    CAMPAIGN_SHELF_KEY,
+    "campaign",
+    CAMPAIGN_SHELF_LIMIT,
+    (row) => parseCampaignShelf(JSON.stringify([row]))[0],
+    issues,
+  );
+  return { kind: "recovery", candidates, issues, rawEntries, decks, shelf };
 }

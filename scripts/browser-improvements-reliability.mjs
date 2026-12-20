@@ -271,6 +271,7 @@ try {
     const c = await device({ [DECKS_KEY]: originalBytes });
     const p = await open(c);
     await upload(p, custom, "custom-adventure.json");
+    await p.getByRole("button", { name: /^Restore normal adventure/ }).click();
     await p.getByText(/Your full deck shelf is unchanged/).waitFor();
     assert.equal(
       await stored(p, DECKS_KEY),
@@ -530,6 +531,9 @@ try {
     });
     const p = await open(c);
     await upload(p, backup);
+    await p
+      .getByRole("button", { name: /^Restore campaign adventure/ })
+      .click();
     await p.getByText(/Some entries could not be restored/).waitFor();
     assert.equal(
       JSON.parse(await stored(p, ADVENTURE_SAVE_KEY)).originalSeed,
@@ -548,7 +552,91 @@ try {
     await c.close();
   }
 
-  assert.equal(checks.length, 13, "all reliability checkpoints completed");
+  activeCase = "deck-recovery-preview-cancel-and-restore";
+  {
+    const local = draft("local", "Local draft");
+    const inactive = draft("inactive", "Inactive draft");
+    const backup = {
+      format: "there-and-back-again-recovery",
+      version: 1,
+      exportedAt: 1000,
+      entries: {
+        [DECKS_KEY]: JSON.stringify([
+          { ...local, name: "Imported version" },
+          inactive,
+          { ...draft("unknown"), cards: { unknown: 1 } },
+        ]),
+      },
+      unreadableKeys: [],
+    };
+    const c = await device(
+      { [ADVENTURE_SAVE_KEY]: normal, [DECKS_KEY]: [local] },
+      320,
+    );
+    const p = await open(c);
+    const originalSave = await stored(p, ADVENTURE_SAVE_KEY);
+    await upload(p, backup);
+    const preview = p.getByRole("dialog", { name: "Review your backup" });
+    await preview.getByText("Custom decks to add (1)").click();
+    await preview.getByText("Inactive draft").waitFor();
+    assert.deepEqual(JSON.parse(await stored(p, DECKS_KEY)), [local]);
+    await checkpoint(p, "deck-only-backup-preview-320");
+    await p.keyboard.press("Escape");
+    await preview.waitFor({ state: "hidden" });
+    assert.deepEqual(JSON.parse(await stored(p, DECKS_KEY)), [local]);
+    await p.locator('input[type="file"]').setInputFiles({
+      name: "same-backup.json",
+      mimeType: "application/json",
+      buffer: Buffer.from(JSON.stringify(backup)),
+    });
+    await preview.getByRole("button", { name: /^Add decks only/ }).click();
+    await p.getByText(/Added 1 deck to the deck builder/).waitFor();
+    assert.deepEqual(JSON.parse(await stored(p, DECKS_KEY)), [local, inactive]);
+    assert.equal(await stored(p, ADVENTURE_SAVE_KEY), originalSave);
+    await c.close();
+  }
+
+  activeCase = "mixed-backup-includes-the-named-and-inactive-decks";
+  {
+    const active = {
+      ...draft("named", "Named fellowship"),
+      heroes: custom.startingHeroes,
+      cards: custom.customDeck,
+    };
+    const inactive = draft("inactive");
+    const c = await device();
+    const p = await open(c);
+    await upload(p, {
+      format: "there-and-back-again-recovery",
+      version: 1,
+      exportedAt: 1000,
+      entries: {
+        [ADVENTURE_SAVE_KEY]: JSON.stringify(custom),
+        [DECKS_KEY]: JSON.stringify([active, inactive]),
+      },
+      unreadableKeys: [],
+    });
+    const restore = p.getByRole("button", {
+      name: /^Restore normal adventure/,
+    });
+    await restore.waitFor();
+    assert.equal(await stored(p, ADVENTURE_SAVE_KEY), null);
+    assert.equal(await stored(p, DECKS_KEY), null);
+    await restore.click();
+    await p.getByText("Adventure restored.", { exact: true }).waitFor();
+    assert.deepEqual(JSON.parse(await stored(p, DECKS_KEY)), [
+      active,
+      inactive,
+    ]);
+    assert.equal(
+      JSON.parse(await stored(p, ADVENTURE_SAVE_KEY)).originalSeed,
+      custom.originalSeed,
+    );
+    await checkpoint(p, "mixed-backup-keeps-named-and-inactive-decks");
+    await c.close();
+  }
+
+  assert.equal(checks.length, 15, "all reliability checkpoints completed");
   await report(dir, {
     errors,
     entries,

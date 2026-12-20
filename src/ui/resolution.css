@@ -405,6 +405,23 @@
   transform: translateY(-3px);
   border-color: #849366;
 }
+.event-card-outline {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  text-align: center;
+  gap: 8px;
+  aspect-ratio: 424 / 600;
+  padding: 10px;
+  background:
+    linear-gradient(#10281dc9, #13241bed),
+    var(--art-mirkwood) center / cover;
+  color: #f4e5bc;
+  border: 3px double #c7aa6c;
+  border-radius: 7px;
+  font-size: 16px;
+  overflow-wrap: anywhere;
+}
 .resolution-cards img {
   width: 100%;
   height: auto;

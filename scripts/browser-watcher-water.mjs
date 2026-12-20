@@ -7,7 +7,7 @@ import { applyPlanningFixtureAction as applyAction } from "./fixture-phase-helpe
 import { make } from "../src/game/core.ts";
 import { WATCHER_WATER as W } from "../src/game/watcher-water-support.ts";
 import { selectSeat, syncSeat } from "../src/game/table.ts";
-import { questFace } from "../src/ui/tabletop.tsx";
+import { questFace } from "../src/ui/quest-display.ts";
 import {
   installReviewHandler,
   reviewedState,

@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   ArrowRight,
   Check,
@@ -127,12 +127,7 @@ export function ResolutionContent({
             <span className="reveal-card-back" aria-hidden="true">
               <CardBack encounter />
             </span>
-            <img
-              src={imageUrl(card(featured.code))}
-              alt={card(featured.code).name}
-              width={424}
-              height={600}
-            />
+            <EventCard code={featured.code} />
           </span>
           <span>
             <Eye size={14} /> Open full card
@@ -156,12 +151,7 @@ export function ResolutionContent({
                     key={`${c.code}-${i}`}
                     onClick={() => inspect(card(c.code))}
                   >
-                    <img
-                      src={imageUrl(card(c.code))}
-                      alt={card(c.code).name}
-                      width={424}
-                      height={600}
-                    />
+                    <EventCard code={c.code} />
                     <strong>{card(c.code).name}</strong>
                   </button>
                 ))}
@@ -181,12 +171,7 @@ export function ResolutionContent({
                     key={`${c.code}-${i}`}
                     onClick={() => inspect(card(c.code))}
                   >
-                    <img
-                      src={imageUrl(card(c.code))}
-                      alt={card(c.code).name}
-                      width={424}
-                      height={600}
-                    />
+                    <EventCard code={c.code} />
                     <strong>{card(c.code).name}</strong>
                   </button>
                 ))}
@@ -239,12 +224,7 @@ export function ResolutionContent({
                 key={`${c.code}-${i}`}
                 onClick={() => inspect(card(c.code))}
               >
-                <img
-                  src={imageUrl(card(c.code))}
-                  alt={card(c.code).name}
-                  width={424}
-                  height={600}
-                />
+                <EventCard code={c.code} />
                 <span>
                   <strong>{card(c.code).name}</strong>
                   <small>{c.label}</small>
@@ -507,5 +487,26 @@ export function ResolutionChronicle({
         })}
       </div>
     </div>
+  );
+}
+
+function EventCard({ code }: { code: string }) {
+  const source = imageUrl(card(code));
+  const [failed, setFailed] = useState<string>();
+  if (failed === source)
+    return (
+      <span className="event-card-outline">
+        <Leaf size={22} aria-hidden="true" />
+        {card(code).name}
+      </span>
+    );
+  return (
+    <img
+      src={source}
+      alt={card(code).name}
+      width={424}
+      height={600}
+      onError={() => setFailed(source)}
+    />
   );
 }

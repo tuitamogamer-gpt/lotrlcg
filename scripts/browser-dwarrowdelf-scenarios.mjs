@@ -9,7 +9,7 @@ import { resolveReveal } from "../src/game/board.ts";
 import { flush } from "../src/game/effects.ts";
 import { ROAD as R } from "../src/game/road-rivendell.ts";
 import { REDHORN as H } from "../src/game/redhorn-gate.ts";
-import { questFace } from "../src/ui/tabletop.tsx";
+import { questFace } from "../src/ui/quest-display.ts";
 import {
   installReviewHandler,
   reviewedState,

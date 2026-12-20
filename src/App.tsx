@@ -275,9 +275,12 @@ import {
 } from "./game/decks";
 import type { CustomDeck } from "./game/decks";
 import { collectRecoveryBundle, parseRecoveryImport } from "./ui/save-recovery";
+import { RecoveryChooser } from "./ui/recovery-chooser";
 import {
+  CAMPAIGN_SHELF_KEY,
   isCampaignSave,
   mergeCampaignShelves,
+  parseCampaignShelf,
   readCampaignShelf,
   resumeShelvedCampaign,
   shelveCampaign,
@@ -525,6 +528,7 @@ import { QuestHeadline, QuestIndex, scenarioRelease } from "./ui/quest-index";
 
 import { DeckPicker, HeroPicker } from "./ui/deck-picker";
 import { AccountPanel, AccountStrip } from "./ui/account";
+import { OfflineSettings } from "./ui/offline-settings";
 import { useAccount } from "./account/use-account";
 import { readChoices } from "./account/choices";
 import type { FellowshipChoices } from "./account/choices";
@@ -2345,17 +2349,65 @@ export default function App() {
     notify(
       backup.unreadableKeys.length
         ? "Recovery backup exported. Some browser entries could not be read."
-        : "Recovery backup exported, including both game modes and the deck shelf.",
+        : "Recovery backup exported with the saves and decks stored on this device.",
     );
   };
-  const restoreImportedAdventure = (
-    candidate: RecoveryCandidate,
-    imported: RecoveryImport,
+  const restoreImport = (
+    candidate: RecoveryCandidate | null,
+    addedDecks: CustomDeck[],
+    addedCampaigns: ShelvedCampaign[],
   ) => {
-    const s = startGuided(candidate.game);
-    const recovered = recoverSavedDecks(s, decks);
+    if (!recoveryImport) return;
+    const s = candidate && startGuided(candidate.game);
+    const merged = [...decks, ...addedDecks];
+    // Import the named lists before reconstructing any missing active deck.
+    // On a full shelf that fallback remains available through the adventure.
+    const recovered = recoverSavedDecks(s, merged);
+    const full = deckStorageProblem(recovered) === "capacity";
+    const toStore = full ? merged : recovered;
+    let shelfSaved = true;
+    if (toStore.length > decks.length) {
+      shelfSaved = writeDecks(toStore, observedDeckRaw.current);
+      if (shelfSaved) observedDeckRaw.current = JSON.stringify(toStore);
+    }
+    setRecoveryImport(null);
+    if (!shelfSaved && addedDecks.length) {
+      notify(
+        "The deck shelf changed or could not be saved. Nothing was imported. Keep the backup and try again.",
+      );
+      return;
+    }
+    if (addedDecks.length || s) setDecksState(recovered);
+    let campaignsSaved = true;
+    if (addedCampaigns.length) {
+      const next = mergeCampaignShelves(campaignShelf, addedCampaigns);
+      try {
+        // Never rewrite unreadable entries or a newer shelf from another tab.
+        const raw = localStorage.getItem(CAMPAIGN_SHELF_KEY);
+        const rows = raw === null ? [] : JSON.parse(raw);
+        campaignsSaved =
+          Array.isArray(rows) &&
+          rows.length === campaignShelf.length &&
+          JSON.stringify(parseCampaignShelf(raw)) ===
+            JSON.stringify(campaignShelf) &&
+          writeCampaignShelf(next);
+      } catch {
+        campaignsSaved = false;
+      }
+      if (campaignsSaved) setCampaignShelfState(next);
+    }
+    if (!candidate || !s) {
+      notify(
+        !campaignsSaved
+          ? "Saved campaigns could not be added. Keep the backup and try again."
+          : addedDecks.length
+            ? `Added ${addedDecks.length} ${addedDecks.length === 1 ? "deck" : "decks"} to the deck builder.`
+            : "Saved campaigns added. Your active adventures are unchanged.",
+      );
+      return;
+    }
     let otherSaveFailed = false;
-    for (const other of imported.candidates) {
+    for (const other of recoveryImport.candidates) {
       if (other.key === candidate.key) continue;
       try {
         localStorage.setItem(other.key, JSON.stringify(other.game));
@@ -2363,15 +2415,11 @@ export default function App() {
         otherSaveFailed = true;
       }
     }
-    const shelfSaved = setDecks(recovered);
-    // The backup's saved campaigns join this device's (a local one wins).
-    if (imported.shelf.length)
-      storeCampaignShelf(mergeCampaignShelves(campaignShelf, imported.shelf));
-    setRecoveryImport(null);
     audio.stop();
     setSignificantMoment(null);
     setGame(s);
     setPlayMode(s.playMode);
+    if (s.campaign) setCampaignKind(campaignKindOf(s.campaign));
     setSetupMode(s.table ? "hotseat" : "classic");
     if (s.table) setSeats(savedSeats(s, recovered));
     setSelectedScenario(s.scenarioId);
@@ -2380,17 +2428,16 @@ export default function App() {
     setNightmareMode(s.nightmareMode || s.campaign?.nightmare ? "on" : "off");
     setHistory([]);
     setPage("table");
-    const shelfIssue = deckStorageProblem(recovered);
     notify(
       otherSaveFailed
         ? "Adventure opened. The other game mode could not be saved on this device; keep the recovery backup."
-        : !shelfSaved && shelfIssue === "capacity"
-          ? "Adventure restored. Your full deck shelf is unchanged; the recovered list stays available through this adventure save."
+        : !campaignsSaved || recoveryImport.issues.length
+          ? "Adventure restored. Some entries could not be restored. Keep your backup."
           : !shelfSaved
-            ? "Adventure restored. The deck shelf could not be saved; its original data has been kept. Export a recovery backup."
-            : imported.issues.length
-              ? "Adventure restored. Some entries could not be restored; their original data remains in your backup."
-              : imported.candidates.length > 1
+            ? "Adventure restored. The deck shelf could not be saved. Its original data has been kept."
+            : full && !addedDecks.length
+              ? "Adventure restored. Your full deck shelf is unchanged. The recovered list stays available through this adventure save."
+              : recoveryImport.candidates.length > 1
                 ? "Both adventures restored."
                 : "Adventure restored.",
     );
@@ -2427,15 +2474,24 @@ export default function App() {
   };
   const importSave = async (file: File) => {
     try {
+      if (file.size > 16 * 1024 * 1024)
+        throw new Error("Choose a save or recovery backup up to 16 MB.");
       const imported = parseRecoveryImport(JSON.parse(await file.text()));
-      if (!imported.candidates.length)
+      if (
+        !imported.candidates.length &&
+        !imported.decks.length &&
+        !imported.shelf.length
+      )
         throw new Error(
-          "This backup has no valid adventure saves. Its original data remains in the backup.",
+          "This backup has no valid adventures, saved campaigns or decks. Nothing was imported.",
         );
-      if (imported.candidates.length > 1) setRecoveryImport(imported);
-      else restoreImportedAdventure(imported.candidates[0], imported);
+      setRecoveryImport(imported);
     } catch (e) {
-      notify((e as Error).message);
+      notify(
+        e instanceof SyntaxError
+          ? "This file is not valid JSON. Nothing was imported."
+          : (e as Error).message,
+      );
     }
   };
   const undo = () => {
@@ -2770,10 +2826,26 @@ export default function App() {
             <button
               className="account-nav"
               onClick={() => setShowAccount(true)}
-              aria-label={account.user ? "My account" : "Sign in or register"}
+              aria-label={
+                !account.configured
+                  ? "Local saves and offline play"
+                  : account.user
+                    ? "My account"
+                    : "Sign in or register"
+              }
             >
-              <UserCircle size={21} />
-              <span>{account.user ? "My account" : "Sign in"}</span>
+              {account.configured ? (
+                <UserCircle size={21} />
+              ) : (
+                <FloppyDisk size={21} />
+              )}
+              <span>
+                {!account.configured
+                  ? "Local saves"
+                  : account.user
+                    ? "My account"
+                    : "Sign in"}
+              </span>
             </button>
             {page === "table" && (
               <button
@@ -2830,9 +2902,10 @@ export default function App() {
         {page === "adventures" && (
           <main id="main-content" tabIndex={-1} className="lobby">
             <LandingHero
+              questName={quest.shortName}
               savedJourney={
                 resumable && game?.status === "playing"
-                  ? `Saved journey · Round ${game.round} · ${phaseTitle(game) ?? game.phase}`
+                  ? `${scenario(game.scenarioId).shortName} · Round ${game.round || 1} · ${phaseTitle(game) ?? game.phase}`
                   : undefined
               }
               campaigns={Object.keys(CAMPAIGN_TITLES).length}
@@ -4840,39 +4913,13 @@ export default function App() {
         </Modal>
       )}
       {recoveryImport && (
-        <Modal
-          title="Choose an adventure to restore"
-          className="recovery-chooser"
+        <RecoveryChooser
+          imported={recoveryImport}
+          decks={decks}
+          campaigns={campaignShelf}
+          onRestore={restoreImport}
           onClose={() => setRecoveryImport(null)}
-        >
-          <p>
-            This backup contains both game modes. Restoring it replaces both
-            matching adventure saves. Choose which adventure to open.
-          </p>
-          {recoveryImport.issues.length > 0 && (
-            <p>
-              Some entries could not be restored. Their original data remains in
-              your backup.
-            </p>
-          )}
-          <div className="modal-actions">
-            {recoveryImport.candidates.map((candidate) => (
-              <button
-                key={candidate.key}
-                className="secondary"
-                onClick={() =>
-                  restoreImportedAdventure(candidate, recoveryImport)
-                }
-              >
-                Restore both and open {candidate.mode} adventure
-                <small>
-                  {scenario(candidate.game.scenarioId).shortName} · Round{" "}
-                  {candidate.game.round || 1}
-                </small>
-              </button>
-            ))}
-          </div>
-        </Modal>
+        />
       )}
       {showSettings && (
         <Modal
@@ -4884,6 +4931,7 @@ export default function App() {
             setMuted={audio.setMuted}
             setVolume={audio.setVolume}
           />
+          <OfflineSettings />
           <TableCollection
             selected={playmat}
             active={activePlaymat}
@@ -5272,11 +5320,55 @@ export default function App() {
       )}
       {showAccount && (
         <Modal
-          title="Your account"
+          title={account.configured ? "Your account" : "On this device"}
           onClose={() => setShowAccount(false)}
           compact
         >
-          <AccountPanel account={account} />
+          {account.configured ? (
+            <AccountPanel account={account} />
+          ) : (
+            <>
+              <div className="preference-section">
+                <h3>Local saves</h3>
+                <p>
+                  Accounts are not connected. Your games stay in this browser.
+                  Back them up before clearing site data or changing devices.
+                </p>
+                {game && (
+                  <p>
+                    {scenario(game.scenarioId).name} · Round {game.round || 1} ·{" "}
+                    {phaseTitle(game) ?? game.phase}
+                  </p>
+                )}
+                <div className="modal-actions">
+                  <button className="primary" onClick={exportRecovery}>
+                    <DownloadSimple size={18} /> Export recovery backup
+                  </button>
+                  <button
+                    className="secondary"
+                    onClick={() =>
+                      document.getElementById("device-import")?.click()
+                    }
+                  >
+                    Import save
+                  </button>
+                  <input
+                    id="device-import"
+                    hidden
+                    type="file"
+                    accept="application/json,.json"
+                    onChange={(event) => {
+                      const file = event.target.files?.[0];
+                      if (!file) return;
+                      setShowAccount(false);
+                      void importSave(file);
+                    }}
+                  />
+                </div>
+              </div>
+              <OfflineSettings />
+            </>
+          )}
         </Modal>
       )}
       {previewDeck &&

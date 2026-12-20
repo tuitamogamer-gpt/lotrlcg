@@ -1,0 +1,144 @@
+import { MAX_CUSTOM_DECKS, type CustomDeck } from "../game/decks";
+import { scenario } from "../game/scenarios";
+import { CAMPAIGN_SHELF_LIMIT, type ShelvedCampaign } from "./campaign-shelf";
+import { Modal } from "./modal";
+import {
+  planShelfImport,
+  type RecoveryCandidate,
+  type RecoveryImport,
+} from "./save-recovery";
+
+export function RecoveryChooser({
+  imported,
+  decks,
+  campaigns,
+  onRestore,
+  onClose,
+}: {
+  imported: RecoveryImport;
+  decks: CustomDeck[];
+  campaigns: ShelvedCampaign[];
+  onRestore: (
+    candidate: RecoveryCandidate | null,
+    decks: CustomDeck[],
+    campaigns: ShelvedCampaign[],
+  ) => void;
+  onClose: () => void;
+}) {
+  const deckPlan = planShelfImport(decks, imported.decks, MAX_CUSTOM_DECKS);
+  const campaignPlan = planShelfImport(
+    campaigns,
+    imported.shelf,
+    CAMPAIGN_SHELF_LIMIT,
+  );
+  const both = imported.candidates.length > 1;
+  const single = imported.candidates.length === 1;
+  const newDecks = deckPlan.additions;
+  const newCampaigns = campaignPlan.additions;
+  const duplicates = deckPlan.duplicates + campaignPlan.duplicates;
+  return (
+    <Modal
+      title={both ? "Choose an adventure to restore" : "Review your backup"}
+      className="recovery-chooser"
+      onClose={onClose}
+    >
+      {both && (
+        <p>
+          Restoring both replaces the normal and campaign saves on this device.
+          Choose which adventure to open.
+        </p>
+      )}
+      {single && (
+        <p>
+          Restoring this adventure replaces the {imported.candidates[0].mode}{" "}
+          save on this device. The other game mode stays unchanged.
+        </p>
+      )}
+      {(newDecks.length > 0 || newCampaigns.length > 0) && (
+        <p>
+          {both || single
+            ? "Restoring an adventure also adds the lists below."
+            : "Your active adventures stay unchanged."}{" "}
+          Existing decks and saved campaigns are kept.
+        </p>
+      )}
+      {newDecks.length > 0 && (
+        <details>
+          <summary>Custom decks to add ({newDecks.length})</summary>
+          <ul style={{ overflowWrap: "anywhere" }}>
+            {newDecks.map((deck) => (
+              <li key={deck.id}>{deck.name.trim() || "Untitled draft"}</li>
+            ))}
+          </ul>
+        </details>
+      )}
+      {newCampaigns.length > 0 && (
+        <details>
+          <summary>Saved campaigns to add ({newCampaigns.length})</summary>
+          <ul>
+            {newCampaigns.map(({ id, game }) => (
+              <li key={id}>
+                {scenario(game.scenarioId).shortName} · Round {game.round || 1}
+              </li>
+            ))}
+          </ul>
+        </details>
+      )}
+      {duplicates > 0 && (
+        <p>
+          Skipping {duplicates} matching {duplicates === 1 ? "ID" : "IDs"}.
+          Local versions take priority.
+        </p>
+      )}
+      {deckPlan.overflow > 0 && (
+        <p>
+          The deck shelf holds {MAX_CUSTOM_DECKS} decks. Skipping{" "}
+          {deckPlan.overflow} that will not fit.
+        </p>
+      )}
+      {campaignPlan.overflow > 0 && (
+        <p>
+          The campaign shelf holds {CAMPAIGN_SHELF_LIMIT} campaigns. Skipping{" "}
+          {campaignPlan.overflow} that will not fit.
+        </p>
+      )}
+      {imported.issues.map(({ key, message }, index) => (
+        <p key={`${key}-${index}`}>{message}</p>
+      ))}
+      <div className="modal-actions">
+        {imported.candidates.map((candidate) => (
+          <button
+            key={candidate.key}
+            className="secondary"
+            onClick={() => onRestore(candidate, newDecks, newCampaigns)}
+          >
+            {both ? "Restore both and open" : "Restore"} {candidate.mode}{" "}
+            adventure
+            <small>
+              {scenario(candidate.game.scenarioId).shortName} · Round{" "}
+              {candidate.game.round || 1}
+            </small>
+          </button>
+        ))}
+        {newDecks.length > 0 && (
+          <button
+            className="secondary"
+            onClick={() => onRestore(null, newDecks, [])}
+          >
+            Add decks only
+            <small>Keep all adventures and campaigns unchanged</small>
+          </button>
+        )}
+        {newCampaigns.length > 0 && (
+          <button
+            className="secondary"
+            onClick={() => onRestore(null, [], newCampaigns)}
+          >
+            Add saved campaigns only
+            <small>Keep active adventures and decks unchanged</small>
+          </button>
+        )}
+      </div>
+    </Modal>
+  );
+}
