@@ -1,16 +1,19 @@
-import { lazy, Suspense, useEffect, useMemo, useState } from "react";
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import {
   ArrowCounterClockwise,
   Check,
   MagnifyingGlass,
   Plus,
+  Scales,
+  X,
 } from "@phosphor-icons/react";
 import { cards, playerCards } from "../game/cards";
-import { isScriptedCard, loadCatalog, searchCards } from "../game/catalog";
+import { isScriptedCard, loadCatalog } from "../game/catalog";
 import { PRODUCTS, cardProductInfo } from "../game/products";
 import type { Card, ScenarioId } from "../game/types";
 import { Art, Sphere } from "./card-art";
 import "./catalog.css";
+import { CardComparison, indexCards, findCards } from "./library-compare";
 import { SupportSummary } from "./support-summary";
 const ScenarioArchive = lazy(() => import("./scenario-archive"));
 
@@ -48,6 +51,26 @@ export default function Library({
   const [scripted, setScripted] = useState(false);
   const [scenarioReset, setScenarioReset] = useState(0);
   const [limit, setLimit] = useState(32);
+  const [picks, setPicks] = useState<string[]>([]);
+  const [comparing, setComparing] = useState(false);
+  const search = useRef<HTMLInputElement>(null);
+  const pairAction = useRef<HTMLButtonElement>(null);
+  const byCode = useMemo(
+    () => new Map(catalog.map((c) => [c.code, c])),
+    [catalog],
+  );
+  const selected = picks.flatMap((code) => byCode.get(code) ?? []);
+  const togglePick = (card: Card) => {
+    setPicks((current) => {
+      const active = current.filter((code) => byCode.has(code));
+      if (active.includes(card.code))
+        return active.filter((code) => code !== card.code);
+      return active.length < 2 ? [...active, card.code] : active;
+    });
+  };
+  const inspectCard = (c: Card) =>
+    // Rulesheets have a placeholder in the snapshot and full text in the registry.
+    inspect(c.type_code === "rules" ? (cards[c.code] ?? c) : c);
   useEffect(() => {
     let ignore = false;
     loadCatalog()
@@ -97,7 +120,12 @@ export default function Library({
     () => [...new Set(catalog.map((c) => c.sphere_code))].sort(),
     [catalog],
   );
-  const found = searchCards(catalog, query).filter(
+  const searchIndex = useMemo(() => indexCards(catalog), [catalog]);
+  const matches = useMemo(
+    () => findCards(searchIndex, query),
+    [searchIndex, query],
+  );
+  const found = matches.filter(
     (c) =>
       (sphere === "all" || c.sphere_code === sphere) &&
       (type === "all" || c.type_code === type) &&
@@ -186,13 +214,14 @@ export default function Library({
         <label className="search-field">
           <MagnifyingGlass size={19} />
           <input
+            ref={search}
             aria-label={
               section === "scenarios" ? "Search scenarios" : "Search cards"
             }
             placeholder={
               section === "scenarios"
                 ? "Search scenario or campaign titles…"
-                : "Name, trait, set or rules text…"
+                : "Name, code, trait or rules text…"
             }
             value={query}
             onChange={(e) => {
@@ -333,28 +362,45 @@ export default function Library({
             </label>
           </div>
           <div className="catalog-grid">
-            {found.slice(0, limit).map((c) => (
-              <button
-                className="catalog-card"
-                key={c.code}
-                onClick={() =>
-                  // A rulesheet card's snapshot text is a placeholder; open the
-                  // registered definition with its transcribed rules instead.
-                  inspect(c.type_code === "rules" ? (cards[c.code] ?? c) : c)
-                }
-              >
-                <Art c={c} />
-                <div>
-                  <span>{c.name}</span>
-                  <Sphere sphere={c.sphere_code} />
+            {found.slice(0, limit).map((c) => {
+              const picked = picks.includes(c.code);
+              return (
+                <div className="library-choice" key={c.code}>
+                  <button
+                    className="catalog-card"
+                    onClick={() => inspectCard(c)}
+                  >
+                    <Art c={c} />
+                    <div>
+                      <span>{c.name}</span>
+                      <Sphere sphere={c.sphere_code} />
+                    </div>
+                    <small>
+                      {c.pack_name} · {c.type_code.replace(/[-_]/g, " ")}
+                      {c.nightmare && " · Nightmare"}
+                      {isScriptedCard(c) && <Check size={12} />}
+                    </small>
+                  </button>
+                  <button
+                    type="button"
+                    className="library-pick"
+                    aria-label={`Compare ${c.name} · ${c.pack_name ?? c.code}`}
+                    aria-pressed={picked}
+                    disabled={!picked && selected.length === 2}
+                    onClick={(event) => {
+                      togglePick(c);
+                      if (!picked && event.detail === 0)
+                        requestAnimationFrame(() =>
+                          pairAction.current?.focus(),
+                        );
+                    }}
+                  >
+                    {picked ? <Check size={17} /> : <Scales size={17} />}
+                    {picked ? "Selected" : "Compare"}
+                  </button>
                 </div>
-                <small>
-                  {c.pack_name} · {c.type_code.replace(/[-_]/g, " ")}
-                  {c.nightmare && " · Nightmare"}
-                  {isScriptedCard(c) && <Check size={12} />}
-                </small>
-              </button>
-            ))}
+              );
+            })}
           </div>
           {found.length === 0 && (
             <div className="library-empty">
@@ -370,6 +416,68 @@ export default function Library({
             >
               Show more cards <Plus size={16} />
             </button>
+          )}
+          {selected.length > 0 && (
+            <aside
+              className="library-pair"
+              aria-label="Selected for comparison"
+            >
+              <div className="library-pair-cards" aria-live="polite">
+                {selected.map((c) => (
+                  <button
+                    type="button"
+                    key={c.code}
+                    aria-label={`Remove ${c.name} from comparison`}
+                    title={`${c.name} · ${c.pack_name ?? c.code}`}
+                    onClick={() => {
+                      togglePick(c);
+                      search.current?.focus();
+                    }}
+                  >
+                    <span>{c.name}</span>
+                    <X size={16} />
+                  </button>
+                ))}
+              </div>
+              {selected.length === 1 ? (
+                <button
+                  ref={pairAction}
+                  className="library-pair-go"
+                  onClick={() => {
+                    search.current?.focus();
+                    search.current?.select();
+                  }}
+                >
+                  <MagnifyingGlass size={18} /> Find a second card
+                </button>
+              ) : (
+                <>
+                  <button
+                    className="library-pair-clear"
+                    onClick={() => {
+                      setPicks([]);
+                      search.current?.focus();
+                    }}
+                  >
+                    Clear both
+                  </button>
+                  <button
+                    ref={pairAction}
+                    className="library-pair-go"
+                    onClick={() => setComparing(true)}
+                  >
+                    <Scales size={18} /> Compare cards
+                  </button>
+                </>
+              )}
+            </aside>
+          )}
+          {comparing && selected.length === 2 && (
+            <CardComparison
+              pair={selected}
+              inspect={inspectCard}
+              onClose={() => setComparing(false)}
+            />
           )}
         </>
       )}

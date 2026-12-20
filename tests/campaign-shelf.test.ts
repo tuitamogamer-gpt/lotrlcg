@@ -11,6 +11,7 @@ import {
   readCampaignShelf,
   resumeShelvedCampaign,
   shelveCampaign,
+  updateCampaignShelf,
   writeCampaignShelf,
 } from "../src/ui/campaign-shelf";
 
@@ -21,6 +22,71 @@ const campaign = (seed: number, scenarioId = "a-shadow-of-the-past") =>
     playMode: "campaign",
   });
 const adventure = () => createGame(9, d.cards, d.heroes, d.id);
+
+test("a stale or damaged campaign shelf prevents activation and deletion", () => {
+  const before = shelveCampaign([], campaign(201), 100, "saved");
+  for (const raw of [
+    "bad-json",
+    "{}",
+    JSON.stringify([...before, {}]),
+    JSON.stringify(shelveCampaign(before, campaign(202))),
+  ]) {
+    const storage = {
+      getItem: () => raw,
+      setItem: () => {
+        throw new Error("unexpected write");
+      },
+    };
+    let activated = false;
+    assert.equal(
+      updateCampaignShelf(before, [], () => (activated = true), storage),
+      "failed",
+    );
+    assert.equal(activated, false);
+    assert.equal(updateCampaignShelf(before, [], undefined, storage), "failed");
+  }
+});
+
+test("both campaigns survive a failed switch, even if the final cleanup fails", () => {
+  const before = shelveCampaign([], campaign(301), 100, "resume");
+  const next = shelveCampaign([], campaign(302), 101, "park");
+  let raw = JSON.stringify(before);
+  let writes = 0;
+  let failAt = 1;
+  let activated = false;
+  const storage = {
+    getItem: () => raw,
+    setItem: (_: string, value: string) => {
+      if (++writes === failAt) throw new Error("quota");
+      raw = value;
+    },
+  };
+  const activate = () => {
+    activated = true;
+    return true;
+  };
+  assert.equal(updateCampaignShelf(before, next, activate, storage), "failed");
+  assert.equal(activated, false);
+  assert.equal(raw, JSON.stringify(before));
+  assert.equal(
+    updateCampaignShelf(before, next, () => false, storage),
+    "failed",
+  );
+  assert.equal(raw, JSON.stringify(before));
+  failAt = writes + 2;
+  assert.equal(
+    updateCampaignShelf(before, next, activate, storage),
+    "retained",
+  );
+  assert.equal(activated, true);
+  assert.deepEqual(
+    parseCampaignShelf(raw).map((entry) => entry.id),
+    ["park", "resume"],
+  );
+  raw = JSON.stringify(before);
+  assert.equal(updateCampaignShelf(before, next, activate, storage), "saved");
+  assert.equal(raw, JSON.stringify(next));
+});
 
 test("Only campaign saves with a Campaign Log go on the shelf", () => {
   assert.equal(isCampaignSave(campaign(1)), true);

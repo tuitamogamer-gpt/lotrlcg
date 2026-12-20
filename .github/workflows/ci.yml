@@ -1424,6 +1424,9 @@ jobs:
       - name: Check quest browsing and offline play
         if: matrix.group == 'core'
         run: npm run test:archive && npm run test:offline
+      - name: Check checkpoints, mobile hand, card comparisons and journey history
+        if: matrix.group == 'core'
+        run: npm run test:table-upgrades
       - uses: actions/upload-artifact@v4
         if: always()
         with:

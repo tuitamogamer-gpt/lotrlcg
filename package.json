@@ -31,6 +31,7 @@
     "test:choices": "node scripts/browser-fellowship-choices.mjs",
     "test:offline": "node scripts/browser-offline.mjs",
     "test:archive": "node scripts/browser-quest-index.mjs",
+    "test:table-upgrades": "node --import tsx scripts/browser-checkpoints.mjs && node --import tsx scripts/browser-mobile-hand.mjs && node scripts/browser-library-compare.mjs && node scripts/browser-journey-history.mjs",
     "test:account": "node scripts/browser-account.mjs",
     "test:revisions": "node --import tsx scripts/browser-revisions.mjs",
     "test:new-quest-browser": "node --import tsx scripts/browser-foundations-stone.mjs && node --import tsx scripts/browser-heirs-numenor.mjs && node --import tsx scripts/browser-steward-fear.mjs",

@@ -1,4 +1,11 @@
-/* Recent history leads; complete quest totals stay within an accessible frame. */
+/* Show the full set of columns on laptops. Each table scrolls independently
+   on a phone, keeping the quest name or result in view. */
+.redbook .modal:has(.journey-record) {
+  max-width: min(800px, calc(100vw - 24px));
+}
+.redbook .modal:has(.journey-record) .modal-top {
+  z-index: 4;
+}
 .redbook .journey-record {
   min-width: 0;
   max-width: 100%;
@@ -35,15 +42,85 @@
   font-size: 15px;
 }
 .redbook .journey-record .recent-adventures-table {
-  min-width: 540px;
+  min-width: 590px;
 }
 .redbook .journey-record .quest-results-table {
-  min-width: 320px;
+  min-width: 440px;
+}
+.journey-record .record-filters {
+  display: grid;
+  gap: 8px;
+  grid-template-columns: minmax(0, 1fr) auto;
+  margin: 12px 0 8px;
+}
+.journey-record .record-filters label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-left: 12px;
+}
+.redbook .journey-record .record-filters :is(label, select) {
+  background-color: #fff9ebbb;
+  color: #493824;
+  border: 1px solid #967c5099;
+  border-radius: 3px;
+  font: 16px var(--body);
+  min-width: 0;
+  min-height: 44px;
+}
+.redbook .journey-record .record-filters input {
+  flex: 1;
+  padding: 8px 8px 8px 0;
+  min-height: 42px;
+  min-width: 0;
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: 0;
+}
+.journey-record .record-filters input::placeholder {
+  color: #725d41;
+}
+.redbook .journey-record .record-link,
+.journey-record details summary {
+  padding: 0;
+  background: none;
+  color: #354930;
+  font: inherit;
+  text-align: left;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.journey-record details div {
+  margin: 6px 0;
+  font-style: italic;
+}
+.journey-record .records-table th:not(:first-child) {
+  white-space: nowrap;
+}
+.journey-record .recent-adventures-table td:nth-child(3) {
+  width: 32%;
+}
+.journey-record .records-table tbody tr:nth-child(even) {
+  background: #fff9eb55;
+}
+.journey-record .records-table td:first-child {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  background: #f0e6cf;
+}
+.journey-record .records-table th:first-child {
+  left: 0;
+}
+.journey-record .quest-results-table td:first-child {
+  width: 35%;
 }
 .redbook .journey-record .records-table th {
   position: sticky;
   top: 0;
-  z-index: 1;
+  z-index: 2;
   background: #e7d8b8;
   color: #493824;
   font-weight: 600;
@@ -51,6 +128,27 @@
 .redbook .journey-record .records-table td {
   vertical-align: top;
   line-height: 1.4;
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+}
+.redbook .journey-record .records-table .is-lost {
+  color: #913f2d;
+}
+.redbook .journey-record .records-table .is-won {
+  color: #355932;
+}
+.redbook .journey-record .records-summary small {
+  color: #665033;
+  opacity: 1;
+}
+.record-swipe {
+  display: none;
+}
+@media (max-width: 680px) {
+  .record-swipe {
+    display: block;
+    font-style: italic;
+  }
 }
 .redbook .journey-record .records-table time {
   display: block;
@@ -74,6 +172,12 @@
   min-height: 44px;
 }
 @media (max-width: 599px) {
+  .journey-record .record-filters {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .journey-record .quest-results-table td:first-child {
+    width: 27%;
+  }
   .redbook .journey-record .records-summary {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }

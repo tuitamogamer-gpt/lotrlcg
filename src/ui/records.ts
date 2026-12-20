@@ -1,5 +1,5 @@
 import type { GameState } from "../game/types";
-import { card, SCRIPTED, STARTERS } from "../game/cards";
+import { BUILT_IN_DECKS, card, SCRIPTED } from "../game/cards";
 import { score } from "../game/engine";
 import { SCENARIOS } from "../game/scenarios";
 
@@ -17,6 +17,7 @@ export interface GameRecord {
   threat: number;
   score: number;
   easy: boolean;
+  nightmare?: boolean;
 }
 export const RECORDS_KEY = "there-and-back-again.records.v1";
 const integer = (n: unknown) =>
@@ -54,7 +55,8 @@ const validRecord = (value: unknown): value is GameRecord => {
     integer(r.threat) &&
     r.threat >= 0 &&
     integer(r.score) &&
-    typeof r.easy === "boolean"
+    typeof r.easy === "boolean" &&
+    (r.nightmare === undefined || typeof r.nightmare === "boolean")
   );
 };
 export function readRecords(): GameRecord[] {
@@ -80,6 +82,19 @@ export function writeRecords(records: GameRecord[]) {
     /* The record is a convenience; play continues without it. */
   }
 }
+
+/** Refuse to erase newer games from another tab or entries the reader skipped. */
+export function clearRecords(expected: GameRecord[]) {
+  try {
+    const raw = localStorage.getItem(RECORDS_KEY);
+    if (!raw || JSON.stringify(JSON.parse(raw)) !== JSON.stringify(expected))
+      return "changed";
+    localStorage.setItem(RECORDS_KEY, "[]");
+    return "cleared";
+  } catch {
+    return "unavailable";
+  }
+}
 /** Records a finished game once; the key ties it to the exact game instance. */
 export function recordGame(s: GameState): GameRecord | null {
   if (s.status === "playing") return null;
@@ -91,9 +106,20 @@ export function recordGame(s: GameState): GameRecord | null {
       ? Object.entries(p.customDeck).sort(([a], [b]) => a.localeCompare(b))
       : p.deckId,
   }));
-  const key = `${oldKey}:${JSON.stringify([!!s.easyMode, setup])}`;
+  const nightmare = !!(s.nightmareMode || s.campaign?.nightmare);
+  const key = `${oldKey}:${JSON.stringify([nightmare ? "nightmare" : !!s.easyMode, setup])}`;
   const records = readRecords();
-  if (records.some((r) => r.key === key || r.key === oldKey)) return null;
+  // Before Nightmare was recorded, it shared a key with standard difficulty.
+  const legacy = `${oldKey}:${JSON.stringify([!!s.easyMode, setup])}`;
+  if (
+    records.some(
+      (r) =>
+        r.key === key ||
+        r.key === oldKey ||
+        (r.nightmare === undefined && r.key === legacy),
+    )
+  )
+    return null;
   const heroes = s.table
     ? s.table.seats.flatMap((p) => p.startingHeroes)
     : s.startingHeroes;
@@ -103,7 +129,10 @@ export function recordGame(s: GameState): GameRecord | null {
     scenarioId: s.scenarioId,
     playMode: s.playMode,
     deck: (s.table?.seats ?? [s])
-      .map((p) => STARTERS.find((d) => d.id === p.deckId)?.subtitle ?? "Custom")
+      .map(
+        (p) =>
+          BUILT_IN_DECKS.find((d) => d.id === p.deckId)?.subtitle ?? "Custom",
+      )
       .join(" + "),
     heroes: [...heroes],
     players: s.table?.seats.length ?? 1,
@@ -114,19 +143,25 @@ export function recordGame(s: GameState): GameRecord | null {
       : s.threat,
     score: s.status === "won" ? score(s) : 0,
     easy: !!s.easyMode,
+    nightmare,
   };
   writeRecords([...records, record]);
   return record;
 }
 export function summarize(records: GameRecord[]) {
   const by = <K extends string>(pick: (r: GameRecord) => K) => {
-    const groups: Record<string, { played: number; won: number }> =
-      Object.create(null);
+    const groups: Record<
+      string,
+      { played: number; won: number; bestScore: number | null }
+    > = Object.create(null);
     for (const r of records) {
       const k = pick(r);
-      groups[k] ??= { played: 0, won: 0 };
+      groups[k] ??= { played: 0, won: 0, bestScore: null };
       groups[k].played++;
-      if (r.result === "won") groups[k].won++;
+      if (r.result === "won") {
+        groups[k].won++;
+        groups[k].bestScore = Math.min(groups[k].bestScore ?? r.score, r.score);
+      }
     }
     return groups;
   };

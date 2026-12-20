@@ -1,4 +1,5 @@
 import test from "node:test";
+import { CHECKPOINT_KEY } from "../src/ui/checkpoints";
 import assert from "node:assert/strict";
 import { STARTERS } from "../src/game/cards";
 import {
@@ -137,11 +138,12 @@ test("unavailable browser storage is reported in exported backup metadata withou
     CAMPAIGN_SAVE_KEY,
     DECKS_KEY,
     CAMPAIGN_SHELF_KEY,
+    CHECKPOINT_KEY,
   ]);
   const parsed = parseRecoveryImport(bundle);
   assert.deepEqual(parsed.candidates, []);
   assert.deepEqual(parsed.shelf, []);
-  assert.equal(parsed.issues.length, 4);
+  assert.equal(parsed.issues.length, 5);
   assert.ok(
     parsed.issues.every((issue) => issue.message.includes("could not read")),
   );

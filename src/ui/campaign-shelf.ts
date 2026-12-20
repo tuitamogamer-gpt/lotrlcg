@@ -7,7 +7,7 @@ import type { GameState } from "../game/types";
  * a shelved campaign shelves the current one in its place.
  */
 export const CAMPAIGN_SHELF_KEY = "there-and-back-again.campaign-shelf.v1";
-/** At most this many campaigns stay on the shelf; a full shelf drops its oldest. */
+/** Maximum number of inactive campaigns kept by the table. */
 export const CAMPAIGN_SHELF_LIMIT = 8;
 export interface ShelvedCampaign {
   id: string;
@@ -66,6 +66,68 @@ export function writeCampaignShelf(
     return false;
   }
 }
+/**
+ * Check the shelf the user saw before changing it. When resuming, keep both
+ * campaigns until the active slot is written. An interrupted swap may leave
+ * an extra copy, but cannot remove the only copy of either campaign.
+ */
+export function updateCampaignShelf(
+  previous: ShelvedCampaign[],
+  next: ShelvedCampaign[],
+  activate?: () => boolean,
+  storage?: Pick<Storage, "getItem" | "setItem">,
+): "saved" | "failed" | "retained" {
+  let activated = false;
+  try {
+    const target = storage ?? localStorage;
+    const raw = target.getItem(CAMPAIGN_SHELF_KEY);
+    const rows = raw === null ? [] : JSON.parse(raw);
+    const ids = new Set(previous.map((entry) => entry.id));
+    if (
+      !Array.isArray(rows) ||
+      rows.length !== previous.length ||
+      ids.size !== previous.length ||
+      JSON.stringify(parseCampaignShelf(raw)) !== JSON.stringify(previous) ||
+      next.length > CAMPAIGN_SHELF_LIMIT ||
+      new Set(next.map((entry) => entry.id)).size !== next.length
+    )
+      return "failed";
+    const final = JSON.stringify(next);
+    const additions = next.filter((entry) => !ids.has(entry.id));
+    const staged =
+      activate && additions.length
+        ? JSON.stringify([
+            ...next,
+            ...previous.filter(
+              (entry) => !next.some((item) => item.id === entry.id),
+            ),
+          ])
+        : raw;
+    if (target.getItem(CAMPAIGN_SHELF_KEY) !== raw) return "failed";
+    if (staged !== null && staged !== raw)
+      target.setItem(CAMPAIGN_SHELF_KEY, staged);
+    if (activate) {
+      try {
+        activated = activate();
+      } finally {
+        if (
+          !activated &&
+          staged !== raw &&
+          target.getItem(CAMPAIGN_SHELF_KEY) === staged
+        )
+          target.setItem(CAMPAIGN_SHELF_KEY, raw ?? "[]");
+      }
+      if (!activated) return "failed";
+    }
+    if (target.getItem(CAMPAIGN_SHELF_KEY) !== staged)
+      return activated ? "retained" : "failed";
+    if (staged !== final) target.setItem(CAMPAIGN_SHELF_KEY, final);
+    return "saved";
+  } catch {
+    return activated ? "retained" : "failed";
+  }
+}
+
 /** Shelve a campaign, newest first; a full shelf drops its oldest campaign. */
 export function shelveCampaign(
   shelf: ShelvedCampaign[],

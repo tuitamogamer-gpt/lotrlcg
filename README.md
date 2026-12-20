@@ -13,9 +13,23 @@ npm run dev -- --host 127.0.0.1 --port 5178
 
 Select **Review setup** on the landing page to jump straight to the prepared adventure. The archive lets you combine collection, difficulty and favorites. Search words can appear in any order. Use the arrow keys to browse, Enter to select, Tab to reach a star and Escape to return to search. Favorites are local to this browser and site.
 
+### Card details and game history
+
+On smaller screens, switch your hand between a grid and a list. The list shows the cost, type and available play actions. Your browser remembers the layout.
+
+In the library, select **Compare** on a card, change the search or filters, then pick a second card. **Compare cards** opens their statistics and rules together. Search by card number or combine words from the name, traits, pack and rules in any order.
+
+The journey record keeps up to 200 results in this browser. Search by quest, deck or hero and filter by result or game mode. **Results by quest** shows how often you win and your lowest winning score for the matching games.
+
 ### Local saves and offline play
 
-When no account service is configured, open the disk icon in the top bar. **Export recovery backup** includes both game modes, saved campaigns and custom decks. **Import save** shows a review before any change. You can import decks or shelved campaigns separately. Existing shelf entries take priority when an ID matches. For hosted accounts, backup controls remain under **How to play**.
+Use **B** or the bookmark at the table to name and save up to eight checkpoints across both game modes. Download a checkpoint as a JSON file to take it to another browser. Review it before restoring it to its original mode. **U** undoes an action and **Shift+U** redoes it. The last 20 actions are available during the current session. Taking a new action after undo discards the redo history.
+
+If another tab changes your save, the game pauses automatic saving in the older tab. Export any moves you want to keep before reloading the saved game or choosing **Keep this tab** to replace it.
+
+Starting another campaign keeps the unfinished one in **Saved campaigns**. If all eight spaces are in use, export a recovery backup and free a space first. Resuming a saved campaign swaps it with your unfinished campaign. If a storage error interrupts the swap, check the list for an extra copy before deleting anything.
+
+When no account service is configured, open the disk icon in the top bar. **Export recovery backup** includes both game modes, checkpoints, saved campaigns and custom decks. **Import save** shows a review before any change. You can add checkpoints, decks or shelved campaigns separately. Existing shelf entries take priority when an ID matches. For hosted accounts, backup controls remain under **How to play**.
 
 For offline play, use a production build on HTTPS or localhost. Open **Table preferences → Enable offline play** and wait for the ready message before disconnecting. Return to the same address in the same browser. The browser stores game code, data and hero thumbnails, plus up to 80 card images as you play. Unseen scans and remote services may require a connection. Removing offline files keeps local saves. Clearing site data can erase both. Back up before moving between a preview and the live site.
 
@@ -51,6 +65,8 @@ npm run test:browser
 ```
 
 With the production preview on port 5178, `npm run test:archive` checks the filters, favorites and keyboard interaction. `npm run test:offline` checks a fresh tab with both the network and HTTP cache disabled, resumes a saved game, and removes the offline files while keeping progress.
+
+Run `npm run test:table-upgrades` on the same preview to test checkpoint recovery, competing tabs, undo and redo, touch controls, library comparisons and the 200-game journey record.
 
 `npm run test:against-shadow-finale` checks The Blood of Gondor, The Morgul Vale and The Voice of Isengard player interactions, including reload and responsive layouts.
 

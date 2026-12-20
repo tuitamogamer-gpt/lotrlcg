@@ -1,3 +1,9 @@
+import { useState } from "react";
+import {
+  CHECKPOINT_LIMIT,
+  readCheckpoints,
+  storeCheckpoints,
+} from "./checkpoints";
 import { MAX_CUSTOM_DECKS, type CustomDeck } from "../game/decks";
 import { scenario } from "../game/scenarios";
 import { CAMPAIGN_SHELF_LIMIT, type ShelvedCampaign } from "./campaign-shelf";
@@ -35,6 +41,13 @@ export function RecoveryChooser({
   const single = imported.candidates.length === 1;
   const newDecks = deckPlan.additions;
   const newCampaigns = campaignPlan.additions;
+  const [copies, setCopies] = useState(() => readCheckpoints());
+  const [copyMessage, setCopyMessage] = useState("");
+  const copyPlan = planShelfImport(
+    copies.items,
+    imported.checkpoints,
+    CHECKPOINT_LIMIT,
+  );
   const duplicates = deckPlan.duplicates + campaignPlan.duplicates;
   return (
     <Modal
@@ -101,6 +114,63 @@ export function RecoveryChooser({
           The campaign shelf holds {CAMPAIGN_SHELF_LIMIT} campaigns. Skipping{" "}
           {campaignPlan.overflow} that will not fit.
         </p>
+      )}
+      {imported.checkpoints.length > 0 && (
+        <section className="preference-section">
+          <h3>Checkpoints</h3>
+          <p>
+            Import these separately before restoring an adventure. Your active
+            games stay unchanged.
+          </p>
+          {copies.blocked ? (
+            <p role="alert">
+              The current checkpoints could not be read. They will be kept
+              intact.
+            </p>
+          ) : (
+            <>
+              {!!copyPlan.duplicates && (
+                <p>{copyPlan.duplicates} already on this device.</p>
+              )}
+              {!!copyPlan.overflow && (
+                <p>Skipping {copyPlan.overflow} that will not fit.</p>
+              )}
+              {!!copyPlan.additions.length && (
+                <>
+                  <ul style={{ overflowWrap: "anywhere" }}>
+                    {copyPlan.additions.map((c) => (
+                      <li key={c.id}>
+                        {c.name} · {scenario(c.game.scenarioId).shortName}
+                      </li>
+                    ))}
+                  </ul>
+                  <button
+                    type="button"
+                    className="secondary"
+                    onClick={() => {
+                      try {
+                        setCopies(
+                          storeCheckpoints(copies, [
+                            ...copyPlan.additions,
+                            ...copies.items,
+                          ]),
+                        );
+                        setCopyMessage(
+                          "Checkpoints added. You can close this review or restore an adventure.",
+                        );
+                      } catch (err) {
+                        setCopyMessage((err as Error).message);
+                      }
+                    }}
+                  >
+                    Add checkpoints ({copyPlan.additions.length})
+                  </button>
+                </>
+              )}
+            </>
+          )}
+          <p role="status">{copyMessage}</p>
+        </section>
       )}
       {imported.issues.map(({ key, message }, index) => (
         <p key={`${key}-${index}`}>{message}</p>

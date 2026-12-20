@@ -8,11 +8,22 @@ import {
   parseCampaignShelf,
 } from "./campaign-shelf";
 import type { ShelvedCampaign } from "./campaign-shelf";
+import {
+  CHECKPOINT_KEY,
+  CHECKPOINT_LIMIT,
+  parseCheckpoint,
+  type Checkpoint,
+} from "./checkpoints";
 
 export const ADVENTURE_SAVE_KEY = "there-and-back-again.save.v1";
 export const CAMPAIGN_SAVE_KEY = "there-and-back-again.campaign.v1";
 const SAVE_KEYS = [ADVENTURE_SAVE_KEY, CAMPAIGN_SAVE_KEY] as const;
-const RECOVERY_KEYS = [...SAVE_KEYS, DECKS_KEY, CAMPAIGN_SHELF_KEY];
+const RECOVERY_KEYS = [
+  ...SAVE_KEYS,
+  DECKS_KEY,
+  CAMPAIGN_SHELF_KEY,
+  CHECKPOINT_KEY,
+];
 type SaveKey = (typeof SAVE_KEYS)[number];
 
 /** Raw strings retain damaged JSON and fields a newer app may understand. */
@@ -44,6 +55,7 @@ export interface RecoveryImport {
   decks: CustomDeck[];
   /** The backup's saved campaigns (each one validated). */
   shelf: ShelvedCampaign[];
+  checkpoints: Checkpoint[];
 }
 
 export function collectRecoveryBundle(
@@ -173,6 +185,7 @@ export function parseRecoveryImport(value: unknown): RecoveryImport {
       rawEntries: { [key]: JSON.stringify(value) },
       decks: [],
       shelf: [],
+      checkpoints: [],
     };
   }
   if (!object(value)) throw new Error("This is not a valid adventure save.");
@@ -244,5 +257,21 @@ export function parseRecoveryImport(value: unknown): RecoveryImport {
     (row) => parseCampaignShelf(JSON.stringify([row]))[0],
     issues,
   );
-  return { kind: "recovery", candidates, issues, rawEntries, decks, shelf };
+  const checkpoints = readBackupShelf(
+    rawEntries[CHECKPOINT_KEY],
+    CHECKPOINT_KEY,
+    "checkpoint",
+    CHECKPOINT_LIMIT,
+    parseCheckpoint,
+    issues,
+  );
+  return {
+    kind: "recovery",
+    candidates,
+    issues,
+    rawEntries,
+    decks,
+    shelf,
+    checkpoints,
+  };
 }

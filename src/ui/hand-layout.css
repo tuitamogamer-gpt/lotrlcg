@@ -1,0 +1,230 @@
+.hand-layout,
+.hand-caption {
+  display: none;
+}
+
+/* A phone hand can be read as rows, or laid out as a contact sheet.
+   The same card buttons, order, action handlers and focus targets serve both. */
+@media (max-width: 1099px) {
+  #your-hand {
+    display: block;
+    padding: 10px 12px;
+    scroll-margin-block: 64px 90px;
+  }
+  #your-hand .zone-label {
+    display: flex;
+    flex-wrap: nowrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    height: auto;
+  }
+  #your-hand .zone-label > span {
+    min-width: 0;
+    line-height: 1.2;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  #your-hand .hand-layout {
+    display: flex;
+    flex-shrink: 0;
+    border: 1px solid #bda56b66;
+    border-radius: 5px;
+    background: #0e2119;
+  }
+  #your-hand .hand-layout button {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    color: #e9dfbd;
+    background: transparent;
+    border-radius: 3px;
+    padding: 0;
+  }
+  #your-hand .hand-layout button[aria-pressed="true"] {
+    background: #e3d0a1;
+    color: #203928;
+  }
+  #your-hand .hand-layout svg {
+    width: 21px;
+    height: 21px;
+  }
+  #your-hand .hand-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 8px 0;
+  }
+  #your-hand .hand-toolbar :is(select, .filter-toggle) {
+    min-height: 44px;
+    font-size: 16px;
+  }
+  #your-hand .hand-toolbar select {
+    min-width: 0;
+    max-width: 100%;
+    width: 100%;
+    padding-inline: 4px;
+  }
+  #your-hand .hand-toolbar label {
+    min-width: 140px;
+    max-width: 200px;
+    flex: 1;
+    gap: 0;
+  }
+  #your-hand .hand-toolbar label > span {
+    display: none;
+  }
+  #your-hand .filter-toggle {
+    gap: 4px;
+    padding-inline: 5px;
+  }
+  #your-hand .filter-toggle[aria-pressed="true"] svg:first-child {
+    display: none;
+  }
+  #your-hand .hand-cards {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+    height: auto;
+    max-height: none;
+    padding: 0;
+    overflow: visible;
+    scroll-snap-type: none;
+  }
+  #your-hand .hand-card {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    width: 100%;
+    gap: 5px 8px;
+    padding: 8px 0;
+    border-top: 1px solid #d4c99a38;
+    scroll-margin-block: 70px 96px;
+  }
+  #your-hand .hand-art {
+    display: grid;
+    grid-template-columns: 44px minmax(0, 1fr);
+    gap: 12px;
+    align-items: center;
+    height: auto;
+    width: 100%;
+    text-align: left;
+    box-shadow: none;
+    background: none;
+    color: #efe7ca;
+    overflow: visible;
+    margin: 0;
+    padding: 0;
+  }
+  #your-hand .hand-art > :is(img, .art-fallback) {
+    display: block;
+    width: 100%;
+    aspect-ratio: 424 / 600;
+    height: auto;
+    min-height: 0;
+    object-fit: contain;
+    border-radius: 4px;
+    padding: 0;
+    box-shadow: 0 2px 5px #0009;
+  }
+  #your-hand .hand-art > .art-fallback {
+    display: grid;
+    place-items: center;
+  }
+  #your-hand .art-fallback span {
+    display: none;
+  }
+  #your-hand .hand-card.playable .hand-art > :is(img, .art-fallback) {
+    box-shadow:
+      0 0 0 2px #e1ca85,
+      0 2px 5px #0009;
+  }
+  #your-hand .hand-caption {
+    display: grid;
+    gap: 4px;
+    font: 400 17px/1.12 var(--body);
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  #your-hand .hand-caption strong {
+    font-weight: 600;
+  }
+  #your-hand .hand-caption small {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2px 8px;
+    color: #bec8a9;
+    font-size: 15px;
+    line-height: 1.1;
+  }
+  #your-hand .hand-caption small span::first-letter {
+    text-transform: uppercase;
+  }
+  #your-hand .hand-caption small span:first-child {
+    color: #e6ce92;
+  }
+  #your-hand .hand-play {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    min-height: 44px;
+    width: 90px;
+    padding: 5px;
+    margin: 0;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    line-height: 1.12;
+    scroll-margin-block: 64px 96px;
+  }
+  #your-hand .hand-play > svg:last-child {
+    display: none;
+  }
+  #your-hand .hand-card > :is(.hand-play, .deck-top-label):nth-child(n + 3) {
+    grid-column: 1 / -1;
+    width: 100%;
+  }
+  #your-hand .deck-top-label {
+    width: 90px;
+    border: 0;
+    padding: 0;
+  }
+  #your-hand .hand-empty {
+    grid-column: 1 / -1;
+  }
+  #your-hand[data-hand-layout="grid"] .hand-cards {
+    grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
+    gap: 14px 12px;
+    padding: 8px 2px;
+  }
+  #your-hand[data-hand-layout="grid"] .hand-card {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    padding: 0;
+    gap: 8px;
+    border: 0;
+  }
+  #your-hand[data-hand-layout="grid"] .hand-art {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    align-items: stretch;
+  }
+  #your-hand[data-hand-layout="grid"] :is(.hand-play, .deck-top-label) {
+    width: 100%;
+  }
+  #your-hand[data-hand-layout="grid"] .hand-caption {
+    font-size: 16px;
+    text-align: center;
+  }
+  #your-hand[data-hand-layout="grid"] .hand-caption small {
+    justify-content: center;
+  }
+}
+@media (max-width: 370px) {
+  #your-hand .hand-now {
+    display: none;
+  }
+}

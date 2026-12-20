@@ -221,7 +221,9 @@ import type { ReactNode } from "react";
 import {
   ArrowRight,
   ArrowLeft,
+  ArrowClockwise,
   ArrowCounterClockwise,
+  BookmarkSimple,
   BookOpen,
   Books,
   Campfire,
@@ -277,18 +279,19 @@ import type { CustomDeck } from "./game/decks";
 import { collectRecoveryBundle, parseRecoveryImport } from "./ui/save-recovery";
 import { RecoveryChooser } from "./ui/recovery-chooser";
 import {
-  CAMPAIGN_SHELF_KEY,
+  CAMPAIGN_SHELF_LIMIT,
   isCampaignSave,
   mergeCampaignShelves,
-  parseCampaignShelf,
   readCampaignShelf,
   resumeShelvedCampaign,
   shelveCampaign,
-  writeCampaignShelf,
+  updateCampaignShelf,
 } from "./ui/campaign-shelf";
 import type { ShelvedCampaign } from "./ui/campaign-shelf";
 import type { RecoveryImport, RecoveryCandidate } from "./ui/save-recovery";
-import { readRecords, recordGame, writeRecords } from "./ui/records";
+import { readRecords, recordGame } from "./ui/records";
+import { CheckpointManager } from "./ui/checkpoint-manager";
+import { writeAutosave } from "./ui/checkpoints";
 import { JourneyRecord } from "./ui/journey-record";
 const Library = lazy(() => import("./ui/library"));
 const DeckBuilder = lazy(() => import("./ui/deck-builder"));
@@ -658,13 +661,16 @@ declare global {
     advanceTime: (ms: number) => Promise<void>;
   }
 }
-const readSave = (key = SAVE_KEY) => {
+const readGameSlot = (key: string) => {
   try {
-    const s = JSON.parse(localStorage.getItem(key) ?? "null");
-    const restored = restoreSave(s);
-    return restored ? startGuided(restored) : null;
+    const raw = localStorage.getItem(key);
+    const restored = restoreSave(JSON.parse(raw ?? "null"));
+    const mode = key === CAMPAIGN_KEY ? "campaign" : "normal";
+    if (raw !== null && (!restored || restored.playMode !== mode))
+      return { raw: undefined, game: null };
+    return { raw, game: restored ? startGuided(restored) : null };
   } catch {
-    return null;
+    return { raw: undefined, game: null };
   }
 };
 const readDeckId = () => {
@@ -1163,8 +1169,8 @@ export default function App() {
     }
   }, [page]);
   const [libraryProduct, setLibraryProduct] = useState("all");
-  const [game, setGame] = useState<GameState | null>(() =>
-    readSave(
+  const [initialSlot] = useState(() =>
+    readGameSlot(
       initialChoices
         ? initialChoices.playMode === "campaign"
           ? CAMPAIGN_KEY
@@ -1172,6 +1178,13 @@ export default function App() {
         : activeSaveKey(),
     ),
   );
+  const [game, setGame] = useState<GameState | null>(initialSlot.game);
+  const observedSave = useRef(initialSlot.raw);
+  const readSave = useCallback((key: string) => {
+    const slot = readGameSlot(key);
+    observedSave.current = slot.raw;
+    return slot.game;
+  }, []);
   const [setupMode, setSetupMode] = useState<"classic" | "hotseat">(() => {
     if (initialChoices) return initialChoices.setupMode;
     return game ? (game.table ? "hotseat" : "classic") : "hotseat";
@@ -1267,7 +1280,7 @@ export default function App() {
       );
     }
     setSelectedScenario(saved?.scenarioId ?? "mirkwood");
-    setHistory([]);
+    resetHistory();
   };
   const [initialDeckStorage] = useState(readDeckStorage);
   const observedDeckRaw = useRef(initialDeckStorage.raw);
@@ -1618,12 +1631,30 @@ export default function App() {
   const [campaignShelf, setCampaignShelfState] = useState<ShelvedCampaign[]>(
     () => readCampaignShelf(),
   );
-  const storeCampaignShelf = (next: ShelvedCampaign[]) => {
-    setCampaignShelfState(next);
-    if (!writeCampaignShelf(next))
+  const storeCampaignShelf = (next: ShelvedCampaign[], active?: GameState) => {
+    const status = updateCampaignShelf(
+      campaignShelf,
+      next,
+      active &&
+        (() => {
+          const saved = writeAutosave(
+            CAMPAIGN_KEY,
+            observedSave.current,
+            active,
+          );
+          if (saved.status !== "saved") return false;
+          observedSave.current = saved.raw;
+          return true;
+        }),
+    );
+    setCampaignShelfState(status === "saved" ? next : readCampaignShelf());
+    if (status === "failed") {
+      setRestart(false);
       notify(
-        "Saved campaigns could not be stored on this device. Export a recovery backup to keep them.",
+        "Campaigns changed or could not be saved. Check your saves and storage before trying again.",
       );
+    }
+    return status;
   };
   const [menu, setMenu] = useState(false);
   const restoreMenuFocus = useRef(true);
@@ -1712,8 +1743,16 @@ export default function App() {
         : quest.id
       : playmat;
   const [saved, setSaved] = useState(true);
+  const [conflict, setConflict] = useState(false);
+  const [saveAttempt, setSaveAttempt] = useState(0);
+  const [showCheckpoints, setShowCheckpoints] = useState(false);
   const saveFailureNotified = useRef(false);
   const [history, setHistory] = useState<GameState[]>([]);
+  const [future, setFuture] = useState<GameState[]>([]);
+  const resetHistory = () => {
+    setHistory([]);
+    setFuture([]);
+  };
   const notify = useCallback((message: string) => setToast(message), []);
   useEffect(() => {
     // Persist a genuinely missing saved fellowship without rewriting a shelf
@@ -1797,7 +1836,7 @@ export default function App() {
         notify(
           "A custom deck is missing on this device. Choose a local deck or import the adventure save.",
         );
-      setHistory([]);
+      resetHistory();
       setPage("adventures");
     },
     [decks],
@@ -1823,27 +1862,60 @@ export default function App() {
       "Your latest progress could not be saved on this device. Export the adventure to keep it.";
     if (!game) {
       setSaved(true);
+      setConflict(false);
       saveFailureNotified.current = false;
       return;
     }
-    try {
-      localStorage.setItem(
-        game.playMode === "campaign" ? CAMPAIGN_KEY : SAVE_KEY,
-        JSON.stringify(game),
-      );
+    const key = game.playMode === "campaign" ? CAMPAIGN_KEY : SAVE_KEY;
+    const result = writeAutosave(key, observedSave.current, game);
+    setConflict(result.status === "conflict");
+    if (result.status === "saved") {
+      observedSave.current = result.raw;
       setSaved(true);
       if (saveFailureNotified.current) {
         saveFailureNotified.current = false;
         setToast((current) => (current === warning ? "" : current));
       }
-    } catch {
+    } else {
+      if (result.status === "conflict") observedSave.current = undefined;
       setSaved(false);
-      if (!saveFailureNotified.current) {
+      if (result.status === "failed" && !saveFailureNotified.current) {
         saveFailureNotified.current = true;
         notify(warning);
       }
     }
-  }, [game, notify]);
+    const checkOtherTabs = (event: StorageEvent) => {
+      if (event.key !== key && event.key !== null) return;
+      if (event.newValue !== observedSave.current) {
+        // Going back to the same turn in another tab must not silently
+        // unpause this tab. Only a deliberate choice can resume saving.
+        observedSave.current = undefined;
+        setSaved(false);
+        setConflict(true);
+      }
+    };
+    window.addEventListener("storage", checkOtherTabs);
+    return () => window.removeEventListener("storage", checkOtherTabs);
+  }, [game, notify, saveAttempt]);
+  const useCurrentSave = () => {
+    if (!game) return;
+    try {
+      const key = game.playMode === "campaign" ? CAMPAIGN_KEY : SAVE_KEY;
+      const raw = localStorage.getItem(key);
+      if (
+        !confirm(
+          "Replace the saved game on this device with the turn in this tab? Export a backup first if you want to keep both.",
+        )
+      )
+        return;
+      observedSave.current = raw;
+      setSaveAttempt((n) => n + 1);
+    } catch {
+      notify(
+        "Browser storage is unavailable. Export this adventure to keep your progress.",
+      );
+    }
+  };
   // Finished adventures join the journey record once.
   useEffect(() => {
     if (!game || game.status === "playing") return;
@@ -1894,6 +1966,7 @@ export default function App() {
         audio.announce(game, next, milestone);
       }
       setHistory((h) => [...h.slice(-19), game]);
+      setFuture([]);
       setGame(next);
       // Events that were recorded without a pause still get a brief mention.
       const firstNew = game.flow?.nextId ?? Infinity;
@@ -2053,14 +2126,26 @@ export default function App() {
         playMode === "campaign" &&
         isCampaignSave(game) &&
         campaignUnfinished(game)
-      )
-        storeCampaignShelf(shelveCampaign(campaignShelf, game));
+      ) {
+        if (campaignShelf.length >= CAMPAIGN_SHELF_LIMIT) {
+          setRestart(false);
+          notify(
+            "Saved campaigns is full. Back up your campaigns and free a slot before starting another.",
+          );
+          return;
+        }
+        if (
+          storeCampaignShelf(shelveCampaign(campaignShelf, game), s) ===
+          "failed"
+        )
+          return;
+      }
       setSetupMode(style);
       setGame(s);
       setPage("table");
       window.scrollTo({ top: 0, behavior: "instant" });
       setRestart(false);
-      setHistory([]);
+      resetHistory();
       setCombatEnemy(null);
       setInterlude(false);
     } catch (e) {
@@ -2219,7 +2304,7 @@ export default function App() {
       audio.stop();
       setSignificantMoment(null);
       setGame(next);
-      setHistory([]);
+      resetHistory();
       setInterlude(false);
       setCombatEnemy(null);
       setSelectedDeck(nextDeck);
@@ -2233,7 +2318,7 @@ export default function App() {
       audio.stop();
       setSignificantMoment(null);
       setGame(retryAdventure(game));
-      setHistory([]);
+      resetHistory();
       setCombatEnemy(null);
     } catch (e) {
       notify((e as Error).message);
@@ -2352,12 +2437,39 @@ export default function App() {
         : "Recovery backup exported with the saves and decks stored on this device.",
     );
   };
+  const importBaseline = useRef(new Map<string, string | null>());
+  const reviewImport = (incoming: RecoveryImport) => {
+    const baseline = new Map<string, string | null>();
+    for (const { key } of incoming.candidates) {
+      try {
+        baseline.set(key, localStorage.getItem(key));
+      } catch {
+        // A game can still be opened in memory when storage is blocked.
+      }
+    }
+    importBaseline.current = baseline;
+    setRecoveryImport(incoming);
+  };
   const restoreImport = (
     candidate: RecoveryCandidate | null,
     addedDecks: CustomDeck[],
     addedCampaigns: ShelvedCampaign[],
   ) => {
     if (!recoveryImport) return;
+    if (candidate) {
+      for (const [key, raw] of importBaseline.current) {
+        try {
+          if (localStorage.getItem(key) === raw) continue;
+        } catch {
+          // The browser no longer allows us to check the game we reviewed.
+        }
+        setRecoveryImport(null);
+        notify(
+          "The saved game changed during review. Nothing was imported. Reopen your backup to try again.",
+        );
+        return;
+      }
+    }
     const s = candidate && startGuided(candidate.game);
     const merged = [...decks, ...addedDecks];
     // Import the named lists before reconstructing any missing active deck.
@@ -2381,19 +2493,7 @@ export default function App() {
     let campaignsSaved = true;
     if (addedCampaigns.length) {
       const next = mergeCampaignShelves(campaignShelf, addedCampaigns);
-      try {
-        // Never rewrite unreadable entries or a newer shelf from another tab.
-        const raw = localStorage.getItem(CAMPAIGN_SHELF_KEY);
-        const rows = raw === null ? [] : JSON.parse(raw);
-        campaignsSaved =
-          Array.isArray(rows) &&
-          rows.length === campaignShelf.length &&
-          JSON.stringify(parseCampaignShelf(raw)) ===
-            JSON.stringify(campaignShelf) &&
-          writeCampaignShelf(next);
-      } catch {
-        campaignsSaved = false;
-      }
+      campaignsSaved = updateCampaignShelf(campaignShelf, next) === "saved";
       if (campaignsSaved) setCampaignShelfState(next);
     }
     if (!candidate || !s) {
@@ -2409,12 +2509,16 @@ export default function App() {
     let otherSaveFailed = false;
     for (const other of recoveryImport.candidates) {
       if (other.key === candidate.key) continue;
-      try {
-        localStorage.setItem(other.key, JSON.stringify(other.game));
-      } catch {
+      if (
+        writeAutosave(
+          other.key,
+          importBaseline.current.get(other.key),
+          other.game,
+        ).status !== "saved"
+      )
         otherSaveFailed = true;
-      }
     }
+    observedSave.current = importBaseline.current.get(candidate.key);
     audio.stop();
     setSignificantMoment(null);
     setGame(s);
@@ -2426,7 +2530,7 @@ export default function App() {
     setSelectedDeck(savedDeckId(s, recovered));
     setEasyMode(s.easyMode ? "on" : "off");
     setNightmareMode(s.nightmareMode || s.campaign?.nightmare ? "on" : "off");
-    setHistory([]);
+    resetHistory();
     setPage("table");
     notify(
       otherSaveFailed
@@ -2450,8 +2554,9 @@ export default function App() {
     if (!resumed) return;
     const s = startGuided(resumed.game);
     const recovered = recoverSavedDecks(s, decks);
+    const status = storeCampaignShelf(resumed.shelf, s);
+    if (status === "failed") return;
     setDecks(recovered);
-    storeCampaignShelf(resumed.shelf);
     audio.stop();
     setSignificantMoment(null);
     setPlayMode("campaign");
@@ -2463,9 +2568,11 @@ export default function App() {
     setEasyMode(s.easyMode ? "on" : "off");
     setNightmareMode(s.nightmareMode || s.campaign?.nightmare ? "on" : "off");
     setGame(s);
-    setHistory([]);
+    resetHistory();
     notify(
-      `${CAMPAIGN_TITLES[campaignKindOf(s.campaign)]} resumed.${current ? " The other campaign is kept in Saved campaigns." : ""}`,
+      status === "retained"
+        ? "Campaign resumed. The list changed or could not be updated. Check Saved campaigns for an extra copy."
+        : `${CAMPAIGN_TITLES[campaignKindOf(s.campaign)]} resumed.${current ? " The other campaign is kept in Saved campaigns." : ""}`,
     );
   };
   const deleteShelved = (id: string) => {
@@ -2480,12 +2587,13 @@ export default function App() {
       if (
         !imported.candidates.length &&
         !imported.decks.length &&
-        !imported.shelf.length
+        !imported.shelf.length &&
+        !imported.checkpoints.length
       )
         throw new Error(
-          "This backup has no valid adventures, saved campaigns or decks. Nothing was imported.",
+          "This backup has no valid adventures, saved campaigns, checkpoints or decks. Nothing was imported.",
         );
-      setRecoveryImport(imported);
+      reviewImport(imported);
     } catch (e) {
       notify(
         e instanceof SyntaxError
@@ -2494,16 +2602,19 @@ export default function App() {
       );
     }
   };
-  const undo = () => {
-    const prev = history.at(-1);
-    if (prev) {
-      audio.stop();
-      setSignificantMoment(null);
-      setGame(prev);
-      setHistory((h) => h.slice(0, -1));
-      setCombatEnemy(null);
-      notify("Last action undone.");
-    }
+  const moveThroughHistory = (direction: "undo" | "redo") => {
+    const backward = direction === "undo";
+    const next = (backward ? history : future).at(-1);
+    if (!game || !next) return;
+    audio.stop();
+    setSignificantMoment(null);
+    setHistory((h) => (backward ? h.slice(0, -1) : [...h, game]));
+    setFuture((f) => (backward ? [...f, game] : f.slice(0, -1)));
+    setGame(next);
+    setCombatEnemy(null);
+    setShowChoice(true);
+    setShowResolution(true);
+    notify(backward ? "Last action undone." : "Action restored.");
   };
   useEffect(() => {
     const keydown = (e: KeyboardEvent) => {
@@ -2559,7 +2670,11 @@ export default function App() {
       }
       if (e.key.toLowerCase() === "u") {
         e.preventDefault();
-        undo();
+        moveThroughHistory(e.shiftKey ? "redo" : "undo");
+      }
+      if (e.key.toLowerCase() === "b") {
+        e.preventDefault();
+        setShowCheckpoints(true);
       }
       if (e.key.toLowerCase() === "h") {
         e.preventDefault();
@@ -4130,16 +4245,41 @@ export default function App() {
               )}
             {!saved && (
               <div
-                className="save-failure-banner"
+                className={`save-failure-banner${conflict ? " conflict" : ""}`}
                 role="status"
                 aria-live="polite"
                 aria-atomic="true"
               >
                 <WarningCircle size={23} aria-hidden="true" />
                 <div>
-                  <strong>Changes are not saved on this device.</strong>
-                  <p>Export this adventure to keep your latest progress.</p>
+                  <strong>
+                    {conflict
+                      ? "Autosave paused to protect another copy."
+                      : "Changes are not saved on this device."}
+                  </strong>
+                  <p>
+                    {conflict
+                      ? "The stored game changed or could not be read. Export this turn before reloading, or choose which copy to keep."
+                      : "Export this adventure to keep your latest progress."}
+                  </p>
                 </div>
+                {conflict && (
+                  <>
+                    <button
+                      onClick={() => {
+                        if (
+                          confirm(
+                            "Reload the game on this device? Unsaved actions in this tab will be lost.",
+                          )
+                        )
+                          location.reload();
+                      }}
+                    >
+                      Reload saved game
+                    </button>
+                    <button onClick={useCurrentSave}>Keep this tab</button>
+                  </>
+                )}
                 <button
                   onClick={exportSave}
                   aria-label="Export unsaved adventure"
@@ -4206,11 +4346,29 @@ export default function App() {
                 </span>
                 <button
                   className="icon-button"
+                  aria-label="Open checkpoints"
+                  title="Checkpoints · B"
+                  onClick={() => setShowCheckpoints(true)}
+                >
+                  <BookmarkSimple size={19} />
+                </button>
+                <button
+                  className="icon-button"
                   aria-label="Undo last action"
+                  title="Undo last action · U"
                   disabled={!history.length}
-                  onClick={undo}
+                  onClick={() => moveThroughHistory("undo")}
                 >
                   <ArrowCounterClockwise size={18} />
+                </button>
+                <button
+                  className="icon-button"
+                  aria-label="Redo last action"
+                  title="Redo last action · Shift + U"
+                  disabled={!future.length}
+                  onClick={() => moveThroughHistory("redo")}
+                >
+                  <ArrowClockwise size={18} />
                 </button>
                 <button
                   className="icon-button"
@@ -4901,15 +5059,7 @@ export default function App() {
           title="Your journey record"
           onClose={() => setShowRecords(false)}
         >
-          <JourneyRecord
-            records={records}
-            onClear={() => {
-              if (confirm("Clear your journey record on this device?")) {
-                writeRecords([]);
-                setRecords([]);
-              }
-            }}
-          />
+          <JourneyRecord records={records} onClear={() => setRecords([])} />
         </Modal>
       )}
       {recoveryImport && (
@@ -4919,6 +5069,25 @@ export default function App() {
           campaigns={campaignShelf}
           onRestore={restoreImport}
           onClose={() => setRecoveryImport(null)}
+        />
+      )}
+      {showCheckpoints && (
+        <CheckpointManager
+          game={game}
+          onClose={() => setShowCheckpoints(false)}
+          onBackup={exportRecovery}
+          onReview={(copy) => {
+            try {
+              const imported = parseRecoveryImport(copy.game);
+              setShowCheckpoints(false);
+              setRestart(false);
+              reviewImport(imported);
+            } catch {
+              notify(
+                "This checkpoint could not be verified. Your active adventure is unchanged.",
+              );
+            }
+          }}
         />
       )}
       {showSettings && (
@@ -5035,6 +5204,18 @@ export default function App() {
                 <dt>Undo last action</dt>
                 <dd>
                   <kbd>U</kbd>
+                </dd>
+              </div>
+              <div>
+                <dt>Redo last action</dt>
+                <dd>
+                  <kbd>Shift</kbd> + <kbd>U</kbd>
+                </dd>
+              </div>
+              <div>
+                <dt>Open checkpoints</dt>
+                <dd>
+                  <kbd>B</kbd>
                 </dd>
               </div>
               <div>
@@ -5324,6 +5505,15 @@ export default function App() {
           onClose={() => setShowAccount(false)}
           compact
         >
+          <button
+            className="secondary"
+            onClick={() => {
+              setShowAccount(false);
+              setShowCheckpoints(true);
+            }}
+          >
+            <BookmarkSimple size={18} /> Checkpoints
+          </button>
           {account.configured ? (
             <AccountPanel account={account} />
           ) : (
@@ -5502,6 +5692,12 @@ export default function App() {
             </p>
           )}
           <div className="modal-actions">
+            <button
+              className="secondary"
+              onClick={() => setShowCheckpoints(true)}
+            >
+              Save a checkpoint
+            </button>
             <button className="secondary" onClick={exportSave}>
               Export current save
             </button>

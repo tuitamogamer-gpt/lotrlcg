@@ -1,0 +1,150 @@
+.checkpoint-manager .checkpoint-heading,
+.checkpoint-list li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+}
+.checkpoint-heading strong {
+  color: #4d5d3a;
+  font: 24px var(--serif);
+  white-space: nowrap;
+}
+.checkpoint-create {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 8px;
+  padding: 16px;
+  margin-block: 14px;
+  background: #eeead9;
+  border: 1px solid #b9a87d;
+  border-left: 4px solid #596944;
+  border-radius: 4px;
+}
+.checkpoint-create label,
+.checkpoint-create small {
+  grid-column: 1/-1;
+}
+.checkpoint-create label {
+  font: 22px var(--serif);
+  color: #374630;
+}
+.checkpoint-create input {
+  min-width: 0;
+  border: 1px solid #a99b77;
+  border-radius: 3px;
+  padding: 9px;
+  background: #fffcf3;
+  font: 18px var(--body);
+  color: #302d25;
+}
+.checkpoint-list {
+  padding: 0;
+  margin: 8px 0 18px;
+  list-style: none;
+}
+.checkpoint-list li {
+  border-bottom: 1px solid #b7a78188;
+  padding: 14px 0;
+}
+.checkpoint-list li > div:first-child {
+  display: grid;
+  gap: 3px;
+  overflow-wrap: anywhere;
+}
+.checkpoint-list strong {
+  color: #36472d;
+  font: 600 20px/1.15 var(--body);
+}
+.checkpoint-list small,
+.checkpoint-create small,
+.checkpoint-list time {
+  font: 16px/1.25 var(--body);
+  color: #645940;
+}
+.checkpoint-list time {
+  font-size: 14px;
+}
+.checkpoint-actions {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex-wrap: wrap;
+  flex-shrink: 0;
+  max-width: 50%;
+}
+.checkpoint-actions button:not(.secondary) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 6px;
+  border: 1px solid #bcac89;
+  min-height: 42px;
+  min-width: 42px;
+  background: #eee7d8;
+  border-radius: 4px;
+  color: #425338;
+  font: 600 16px var(--body);
+}
+.checkpoint-actions button:not(.secondary):hover {
+  background: #ded2b4;
+}
+.checkpoint-actions button.checkpoint-delete {
+  color: #7a3025;
+}
+.checkpoint-manager [role="alert"] {
+  color: #753423;
+}
+.checkpoint-confirmed {
+  color: #334d30;
+  font: 600 17px var(--body);
+}
+.checkpoint-manager :is(input, button):focus-visible {
+  outline: 2px solid #7f621e;
+  outline-offset: 3px;
+}
+.redbook .save-failure-banner.conflict {
+  flex-wrap: wrap;
+}
+.redbook .save-failure-banner.conflict > div {
+  min-width: min(210px, 100%);
+}
+@media (max-width: 700px) {
+  .checkpoint-list li {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+  }
+  .checkpoint-create {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 12px;
+  }
+  .checkpoint-actions {
+    max-width: 100%;
+  }
+  .checkpoint-actions .secondary {
+    flex: 1;
+  }
+  .checkpoint-create .primary,
+  .checkpoint-manager .modal-actions .secondary {
+    min-width: 0;
+    width: 100%;
+    justify-content: center;
+  }
+  .redbook .card-table .table-tools .playmat-trigger {
+    display: none;
+  }
+}
+@media (max-width: 599px) {
+  .redbook .card-table .table-tools > button:is(.icon-button, .compact) {
+    width: clamp(33px, 10vw, 43px);
+    min-height: 42px;
+    padding-inline: 0;
+  }
+  .redbook .card-table .table-tools {
+    gap: 1px;
+  }
+  .redbook .save-failure-banner.conflict > div {
+    min-width: 0;
+  }
+}

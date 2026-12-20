@@ -1,0 +1,199 @@
+.library-choice {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.library-choice button {
+  scroll-margin-block: 110px 128px;
+}
+.library-choice > .catalog-card {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  flex: 1;
+  overflow-wrap: anywhere;
+  border-radius: 8px 8px 0 0;
+}
+.library-choice > .catalog-card > small {
+  color: #625037;
+}
+.library-pick,
+.library-pair button {
+  min-height: 44px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 7px;
+  font: 500 16px var(--body);
+  padding: 6px 12px;
+}
+.library-pick {
+  background: #e8ddc5;
+  border: 1px solid #ae966a;
+  border-top: 0;
+  border-radius: 0 0 8px 8px;
+  color: #394a35;
+}
+.library-pick:enabled:hover,
+.library-pick[aria-pressed="true"] {
+  background: #334731;
+  color: #fff2d1;
+}
+.library-pair {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  position: sticky;
+  z-index: 8;
+  bottom: 10px;
+  margin: 24px auto 0;
+  width: min(100%, 860px);
+  padding: 10px 14px;
+  color: #fff2d1;
+  background: #21382c;
+  border: 1px solid #a88e54;
+  border-radius: 5px;
+  box-shadow: 0 6px 20px #271b1255;
+}
+.library-pair-cards {
+  display: flex;
+  gap: 10px;
+  flex: 1;
+  min-width: 0;
+}
+.library-pair-cards button {
+  min-width: 0;
+  color: inherit;
+  background: #ffffff0b;
+  border: 1px solid #e5cfa654;
+}
+.library-pair-cards button:hover {
+  background: #ffffff24;
+}
+.library-pair-cards span {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.library-pair-cards svg {
+  flex: none;
+}
+.library-pair-clear {
+  color: inherit;
+  background: transparent;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.library-pair-go {
+  color: #162c22;
+  background: #efdaa5;
+  border-radius: 3px;
+}
+.library-pair-go:hover {
+  background: #fbeac2;
+}
+.comparison-covers,
+.comparison-detail {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.comparison-covers button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 0;
+  gap: 6px;
+  background: transparent;
+  color: #3a422e;
+  text-align: center;
+  overflow-wrap: anywhere;
+  font-size: 16px;
+}
+.comparison-covers button:hover strong {
+  text-decoration: underline;
+}
+.comparison-covers img,
+.comparison-covers .art-fallback {
+  width: min(100%, 150px);
+  height: clamp(120px, 22vh, 210px);
+  object-fit: contain;
+  border-radius: 7px;
+}
+.comparison-covers strong {
+  font: 500 21px var(--serif);
+  line-height: 1.2;
+}
+.comparison-covers button > span {
+  text-transform: capitalize;
+}
+.comparison-list {
+  margin: 16px 0 0;
+  font-size: 18px;
+  color: #3a382b;
+}
+.comparison-list > div {
+  text-align: center;
+  border-top: 1px solid #76633360;
+  align-items: center;
+  padding-block: 7px;
+}
+.comparison-list dd {
+  overflow-wrap: anywhere;
+  margin: 0;
+}
+.comparison-list dt {
+  font-weight: 600;
+  color: #694822;
+}
+.comparison-stat {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  background: #fbf4e369;
+}
+.comparison-stat dt {
+  grid-area: 1/2;
+}
+.comparison-stat dd {
+  font-size: 21px;
+  font-weight: 600;
+  color: #274531;
+}
+.comparison-detail dt {
+  grid-column: 1/-1;
+}
+.comparison-detail dd {
+  align-self: start;
+  white-space: pre-line;
+  text-align: left;
+  line-height: 1.4;
+}
+@media (max-width: 680px) {
+  .library-pair {
+    flex-wrap: wrap;
+    justify-content: center;
+    padding: 6px;
+    gap: 4px;
+    bottom: 4px;
+  }
+  .library-pair-cards {
+    flex-basis: 100%;
+    justify-content: center;
+    gap: 4px;
+  }
+  .library-pair button {
+    padding-inline: 8px;
+  }
+  .library-pair-cards button {
+    flex: 1;
+  }
+  .comparison-list {
+    font-size: 16px;
+  }
+  .comparison-stat dd {
+    font-size: 18px;
+  }
+  .comparison-covers strong {
+    font-size: 18px;
+  }
+}

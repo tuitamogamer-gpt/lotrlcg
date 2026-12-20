@@ -33,6 +33,7 @@ import { druadanPlayerQuestStat } from "../game/druadan-player-cards";
 import { useEffect, useState } from "react";
 import { motion } from "motion/react";
 import { AnimatedNumber, CardPresence, MovingCard } from "./motion";
+import "./hand-layout.css";
 import type { ReactNode } from "react";
 import {
   ArrowRight,
@@ -42,8 +43,10 @@ import {
   Eye,
   Feather,
   Funnel,
+  ListBullets,
   Pause,
   Shield,
+  SquaresFour,
   Stack,
   Sword,
   X,
@@ -595,6 +598,19 @@ export function QuestForecast({ s }: { s: GameState }) {
     </div>
   );
 }
+function HandCaption({ code }: { code: string }) {
+  const c = card(code);
+  return (
+    <span className="hand-caption" aria-hidden="true">
+      <strong>{c.name}</strong>
+      <small>
+        {c.cost != null && <span>Cost {c.cost}</span>}
+        <span>{c.type_code.replace(/[-_]/g, " ")}</span>
+      </small>
+    </span>
+  );
+}
+
 export function Hand({
   s,
   inspect,
@@ -620,15 +636,24 @@ export function Hand({
     "type",
   ] as const);
   const [onlyPlayable, setOnlyPlayable] = useState(false);
+  const [layout, setLayout] = usePreference("hand-layout", "list", [
+    "list",
+    "grid",
+  ] as const);
   const deckTop = gandalfFaceupCard(s);
   const deckReason = deckTop ? gandalfDeckPlayReason(s) : null;
-  const handActionable = (u: Unit) =>
-    !playReason(s, u) || availableAbilities(s, u).some((a) => !a.disabled);
+  const entries = s.hand.map((u) => {
+    const reason = playReason(s, u);
+    const abilities = availableAbilities(s, u);
+    const playable = !reason || abilities.some((a) => !a.disabled);
+    return { u, reason, abilities, playable };
+  });
   const playable =
-    s.hand.filter(handActionable).length + (deckTop && !deckReason ? 1 : 0);
-  const cards = [...s.hand]
-    .filter((u) => !onlyPlayable || handActionable(u))
-    .sort((a, b) =>
+    entries.filter((entry) => entry.playable).length +
+    (deckTop && !deckReason ? 1 : 0);
+  const cards = entries
+    .filter((entry) => !onlyPlayable || entry.playable)
+    .sort(({ u: a }, { u: b }) =>
       sort === "cost"
         ? (Number(card(a.code).cost) || 0) - (Number(card(b.code).cost) || 0)
         : sort === "name"
@@ -641,6 +666,7 @@ export function Hand({
     <div
       className="hand-zone"
       id="your-hand"
+      data-hand-layout={layout}
       tabIndex={-1}
       aria-label="Your hand"
     >
@@ -656,18 +682,40 @@ export function Hand({
           <Stack size={15} />
           {s.deck.length} in deck · {s.discard.length} discarded
         </button>
+        <div className="hand-layout" role="group" aria-label="Hand layout">
+          <button
+            aria-label="Hand list"
+            title="Hand list"
+            aria-pressed={layout === "list"}
+            onClick={() => setLayout("list")}
+          >
+            <ListBullets size={21} />
+          </button>
+          <button
+            aria-label="Hand grid"
+            title="Hand grid"
+            aria-pressed={layout === "grid"}
+            onClick={() => setLayout("grid")}
+          >
+            <SquaresFour size={21} />
+          </button>
+        </div>
       </div>
       <div className="hand-toolbar">
         <button
           className="filter-toggle"
+          aria-label={`${playable} playable now`}
           aria-pressed={onlyPlayable}
           onClick={() => setOnlyPlayable(!onlyPlayable)}
         >
           <Funnel size={14} />
-          {playable} playable now{onlyPlayable && <X size={12} />}
+          <span>
+            {playable} playable<span className="hand-now"> now</span>
+          </span>
+          {onlyPlayable && <X size={12} />}
         </button>
         <label>
-          Sort
+          <span>Sort</span>
           <select
             aria-label="Sort hand"
             value={sort}
@@ -682,6 +730,7 @@ export function Hand({
       </div>
       <motion.div layoutScroll className="hand-cards">
         {deckTop &&
+          (!onlyPlayable || !deckReason) &&
           (() => {
             const top = deckTopPreview(s, deckTop);
             const label = deckReason ?? "Playable now with Gandalf";
@@ -699,6 +748,7 @@ export function Hand({
                   title={`${card(deckTop).name} · ${label}`}
                 >
                   {art(top)}
+                  <HandCaption code={deckTop} />
                 </button>
                 <span className="deck-top-label">Top of deck · faceup</span>
                 {playDeck && !deckReason && (
@@ -715,14 +765,13 @@ export function Hand({
             );
           })()}
         <CardPresence>
-          {cards.map((u, i) => {
-            const reason = playReason(s, u);
+          {cards.map(({ u, reason, abilities, playable }, i) => {
             return (
               <MovingCard
                 key={u.id}
                 id={u.id}
                 order={i}
-                className={`hand-card ${handActionable(u) ? "playable" : ""}`}
+                className={`hand-card ${playable ? "playable" : ""}`}
               >
                 <button
                   className="hand-art"
@@ -732,6 +781,7 @@ export function Hand({
                   title={`${name(u)}${reason ? ` · ${reason}` : " · Playable now"}`}
                 >
                   {art(u)}
+                  <HandCaption code={u.code} />
                 </button>
                 {!reason && (
                   <button
@@ -753,7 +803,7 @@ export function Hand({
                     )}
                   </button>
                 )}
-                {availableAbilities(s, u).map((a) => (
+                {abilities.map((a) => (
                   <button
                     key={a.id ?? a.label}
                     className="hand-play hand-ability"
@@ -773,7 +823,7 @@ export function Hand({
             );
           })}
         </CardPresence>
-        {!cards.length && (
+        {!cards.length && !(onlyPlayable && deckTop && !deckReason) && (
           <div className="empty-zone hand-empty">
             <Books size={26} />
             <span>
