@@ -65,6 +65,7 @@ export function DecisionDialog({
   }, []);
   useEffect(() => {
     heading.current?.focus({ preventScroll: true });
+    ref.current?.querySelector(".decision-scroll")?.scrollTo(0, 0);
     ref.current?.querySelector(".decision-body")?.scrollTo(0, 0);
   }, [title]);
   return (
@@ -81,39 +82,41 @@ export function DecisionDialog({
         if (e.repeat && ["Enter", " "].includes(e.key)) e.preventDefault();
       }}
     >
-      <header className="decision-header">
-        <span className="decision-emblem" aria-hidden="true">
-          <Compass size={28} weight="light" />
-        </span>
-        <div>
-          <span className="decision-eyebrow">A choice before you</span>
-          <h2 ref={heading} tabIndex={-1} id={id}>
-            {title}
-          </h2>
-          {description && <p id={`${id}-description`}>{description}</p>}
-        </div>
-        {onMinimize && (
-          <button
-            className="decision-minimize"
-            onClick={onMinimize}
-            aria-label="Inspect table while deciding"
-            title="Minimize this decision to inspect the table"
-          >
-            <Eye size={17} weight="light" />
-            <span>Inspect table</span>
-          </button>
-        )}
-        {onClose && (
-          <button
-            className="icon-button"
-            onClick={onClose}
-            aria-label="Close dialog"
-          >
-            <X size={22} />
-          </button>
-        )}
-      </header>
-      <div className="decision-body">{children}</div>
+      <div className="decision-scroll">
+        <header className="decision-header">
+          <span className="decision-emblem" aria-hidden="true">
+            <Compass size={28} weight="light" />
+          </span>
+          <div>
+            <span className="decision-eyebrow">A choice before you</span>
+            <h2 ref={heading} tabIndex={-1} id={id}>
+              {title}
+            </h2>
+            {description && <p id={`${id}-description`}>{description}</p>}
+          </div>
+          {onMinimize && (
+            <button
+              className="decision-minimize"
+              onClick={onMinimize}
+              aria-label="Inspect table while deciding"
+              title="Minimize this decision to inspect the table"
+            >
+              <Eye size={17} weight="light" />
+              <span>Inspect table</span>
+            </button>
+          )}
+          {onClose && (
+            <button
+              className="icon-button"
+              onClick={onClose}
+              aria-label="Close dialog"
+            >
+              <X size={22} />
+            </button>
+          )}
+        </header>
+        <div className="decision-body">{children}</div>
+      </div>
       {footer && <footer className="decision-footer">{footer}</footer>}
     </dialog>
   );
