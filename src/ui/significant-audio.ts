@@ -1,4 +1,14 @@
-import type { GameState } from "../game/types";
+import type { GameState, ScenarioId } from "../game/types";
+import type { VoiceEvent } from "./voice-events";
+import {
+  openings,
+  openingFor,
+  previews,
+  reactions,
+  voicePath,
+  type VoiceLine,
+  type VoiceRole,
+} from "./voice-library";
 import { renderTableSound, type TableSound } from "./table-sounds";
 import type {
   SignificantMoment,
@@ -20,12 +30,14 @@ export interface AudioPreferences {
   volume: number;
   voice: boolean;
   effects: boolean;
+  dialogue: "story" | "balanced" | "frequent";
 }
 export const DEFAULT_AUDIO: AudioPreferences = {
   muted: false,
   volume: 0.3,
   voice: true,
   effects: true,
+  dialogue: "balanced",
 };
 export function parseAudioPreferences(raw: string | null): AudioPreferences {
   try {
@@ -39,6 +51,10 @@ export function parseAudioPreferences(raw: string | null): AudioPreferences {
           : DEFAULT_AUDIO.volume,
       voice:
         typeof value?.voice === "boolean" ? value.voice : DEFAULT_AUDIO.voice,
+      dialogue:
+        value?.dialogue === "story" || value?.dialogue === "frequent"
+          ? value.dialogue
+          : DEFAULT_AUDIO.dialogue,
       effects:
         typeof value?.effects === "boolean"
           ? value.effects
@@ -68,10 +84,10 @@ export function significantAudioId(
     after.log.filter((line) => !priorLog.has(line.id)).map((line) => line.id),
   ]);
 }
-interface Cue {
-  id: string;
-  kind: SignificantMomentKind;
-}
+type Cue =
+  | { kind: SignificantMomentKind }
+  | { kind: "reaction" | "opening"; line: VoiceLine }
+  | { kind: "preview"; line: VoiceLine; done: () => void };
 const endgame = (cue: Cue) => cue.kind === "victory" || cue.kind === "defeat";
 
 /** One source and at most one pending cue. Stopped/hidden/muted events never catch up. */
@@ -84,6 +100,9 @@ export class SignificantAudioPlayer {
   private seen = new Set<string>();
   private active: Cue | null = null;
   private pending: Cue | null = null;
+  private lastVoice = -Infinity;
+  private lastEvent = new Map<VoiceEvent, number>();
+  private variants = new Map<string, number>();
   private epoch = 0;
   private disposed = false;
   private gesture = false;
@@ -114,9 +133,13 @@ export class SignificantAudioPlayer {
         preferences.volume,
         this.context.currentTime,
       );
+    if (preferences.dialogue === "story" && this.pending?.kind === "reaction")
+      this.pending = null;
+    if (!preferences.voice) this.pending = null;
     if (
       preferences.muted ||
       preferences.volume === 0 ||
+      (this.active?.kind === "reaction" && preferences.dialogue === "story") ||
       (this.active ? !preferences.voice : !preferences.effects)
     )
       this.stop();
@@ -179,7 +202,7 @@ export class SignificantAudioPlayer {
       source.connect(this.gain);
       source.onended = () => {
         source.disconnect();
-        if (source === this.source) this.source = null;
+        if (source === this.source) this.finish();
       };
       this.source = source;
       source.start();
@@ -188,8 +211,8 @@ export class SignificantAudioPlayer {
       this.stop();
     }
   }
-  announce(id: string, kind: SignificantMomentKind) {
-    if (this.disposed || this.seen.has(id)) return;
+  private remember(id: string) {
+    if (this.disposed || this.seen.has(id)) return false;
     this.seen.add(id);
     if (this.seen.size > SEEN_LIMIT)
       this.seen.delete(this.seen.values().next().value!);
@@ -198,18 +221,81 @@ export class SignificantAudioPlayer {
     } catch {
       /* Best effort. */
     }
+    return true;
+  }
+  private audible(preview = false) {
+    return (
+      !this.disposed &&
+      (this.enabled || preview) &&
+      !this.preferences.muted &&
+      this.preferences.voice &&
+      this.preferences.volume > 0 &&
+      !document.hidden &&
+      this.gesture &&
+      !!this.context
+    );
+  }
+  private variant(key: string, lines: readonly VoiceLine[], seed: number) {
+    const index = this.variants.get(key) ?? (seed >>> 0) % lines.length;
+    this.variants.set(key, (index + 1) % lines.length);
+    return lines[index];
+  }
+  /** Called only for a newly created adventure, never on resume. */
+  openJourney(scenario: ScenarioId, seed: number, retry: boolean) {
+    this.stop();
+    this.lastEvent.clear();
+    this.lastVoice = -Infinity;
+    if (!this.audible()) return;
+    const key = openingFor(scenario, retry);
+    void this.play({
+      kind: "opening",
+      line: this.variant(key, openings[key], seed),
+    });
+  }
+  react(id: string, event: VoiceEvent, seed: number) {
     if (
-      !this.enabled ||
-      this.preferences.muted ||
-      !this.preferences.voice ||
-      this.preferences.volume === 0 ||
-      document.hidden ||
-      !this.gesture ||
-      !this.context
+      !this.remember(id) ||
+      !this.audible() ||
+      this.preferences.dialogue === "story" ||
+      this.active ||
+      this.pending
     )
       return;
-    const cue = { id, kind };
-    if (!this.active && this.source) this.stop();
+    const now = performance.now();
+    const frequent = this.preferences.dialogue === "frequent";
+    // Skip rapid commentary instead of reciting old actions after the fact.
+    if (
+      now - this.lastVoice < (frequent ? 3000 : 8500) ||
+      now - (this.lastEvent.get(event) ?? -Infinity) < (frequent ? 6000 : 24000)
+    )
+      return;
+    this.lastEvent.set(event, now);
+    const cue: Cue = {
+      kind: "reaction",
+      line: this.variant(event, reactions[event], seed),
+    };
+    // Let the card land before the ally speaks.
+    if (this.source) this.pending = cue;
+    else void this.play(cue);
+  }
+  preview(role: VoiceRole, done: () => void) {
+    if (!this.audible(true)) return done();
+    this.stop();
+    void this.play({ kind: "preview", line: previews[role], done });
+  }
+  stopPreview() {
+    if (this.active?.kind === "preview") this.stop();
+  }
+  announce(id: string, kind: SignificantMomentKind) {
+    if (!this.remember(id) || !this.audible()) return;
+    const cue = { kind };
+    if (
+      (!this.active && this.source) ||
+      this.active?.kind === "reaction" ||
+      this.active?.kind === "preview" ||
+      this.active?.kind === "opening"
+    )
+      this.stop();
     if (this.active) {
       if (endgame(cue)) this.stop();
       else if (endgame(this.active)) return;
@@ -220,13 +306,22 @@ export class SignificantAudioPlayer {
     }
     void this.play(cue);
   }
+  private finish() {
+    const cue = this.active;
+    this.source = null;
+    this.active = null;
+    const next = this.pending;
+    this.pending = null;
+    if (cue?.kind === "preview") cue.done();
+    if (next && this.audible()) void this.play(next);
+  }
   private async play(cue: Cue) {
     const context = this.context;
     if (!context || !this.gain || this.disposed) return;
     this.active = cue;
     const epoch = ++this.epoch;
     try {
-      const src = AUDIO_CUES[cue.kind];
+      const src = "line" in cue ? voicePath(cue.line) : AUDIO_CUES[cue.kind];
       let buffer = this.buffers.get(src);
       if (!buffer) {
         buffer = fetch(src, { signal: this.abort.signal })
@@ -242,12 +337,7 @@ export class SignificantAudioPlayer {
       await this.resuming;
       if (
         epoch !== this.epoch ||
-        this.disposed ||
-        !this.enabled ||
-        document.hidden ||
-        this.preferences.muted ||
-        !this.preferences.voice ||
-        this.preferences.volume === 0 ||
+        !this.audible(cue.kind === "preview") ||
         context.state !== "running"
       ) {
         if (epoch === this.epoch) this.stop();
@@ -259,13 +349,10 @@ export class SignificantAudioPlayer {
       source.onended = () => {
         source.disconnect();
         if (epoch !== this.epoch) return;
-        this.source = null;
-        this.active = null;
-        const next = this.pending;
-        this.pending = null;
-        if (next) void this.play(next);
+        this.finish();
       };
       this.source = source;
+      if (cue.kind !== "preview") this.lastVoice = performance.now();
       source.start();
     } catch {
       if (epoch === this.epoch) this.stop();
@@ -274,7 +361,9 @@ export class SignificantAudioPlayer {
   stop() {
     this.epoch++;
     this.pending = null;
+    const cue = this.active;
     this.active = null;
+    if (cue?.kind === "preview") cue.done();
     const source = this.source;
     this.source = null;
     if (source) {

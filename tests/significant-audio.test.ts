@@ -8,6 +8,14 @@ import {
 } from "../src/ui/significant-audio.ts";
 import type { GameState } from "../src/game/types.ts";
 import { tableSound, renderTableSound } from "../src/ui/table-sounds.ts";
+import {
+  openings,
+  previews,
+  reactions,
+  voicePath,
+} from "../src/ui/voice-library.ts";
+import { readFileSync } from "node:fs";
+import { createHash } from "node:crypto";
 
 function environment() {
   const previous = new Map(
@@ -198,6 +206,7 @@ test("spoken preferences use a low default and reject corrupt/non-finite values"
     volume: 0.3,
     voice: true,
     effects: true,
+    dialogue: "balanced",
   });
   assert.deepEqual(parseAudioPreferences("oops"), DEFAULT_AUDIO);
   assert.deepEqual(parseAudioPreferences('{"muted":true,"volume":8}'), {
@@ -499,6 +508,125 @@ test("voice preempts a playing effect, and actions underneath speech stay silent
       "/audio/quest-advance.mp3",
       "effect",
     ]);
+  } finally {
+    p.dispose();
+    e.restore();
+  }
+});
+
+test("every dialogue choice and preview has a local, documented recording", () => {
+  const catalogue = JSON.parse(
+    readFileSync(new URL("../docs/voice-lines.json", import.meta.url), "utf8"),
+  );
+  const lines = [
+    ...Object.values(openings).flat(),
+    ...Object.values(reactions).flat(),
+  ];
+  assert.deepEqual(
+    [...new Set(lines)].sort(),
+    Object.keys(catalogue.lines).sort(),
+  );
+  for (const line of [...lines, ...Object.values(previews)]) {
+    const file = readFileSync(
+      new URL("../public" + voicePath(line), import.meta.url),
+    );
+    assert.equal(
+      createHash("sha256").update(file).digest("hex"),
+      catalogue.lines[line].sha256,
+      line,
+    );
+  }
+});
+
+test("a rapid action or Undo cannot replay a line, and the cast rotates after a pause", async (t) => {
+  const e = environment();
+  const p = new SignificantAudioPlayer(DEFAULT_AUDIO);
+  let now = 1;
+  t.mock.method(performance, "now", () => now);
+  try {
+    p.unlock();
+    p.feedback("play");
+    p.react("first", "ally", 0);
+    assert.deepEqual(e.starts, ["effect"]);
+    e.sources[0].end();
+    await settle();
+    e.sources[1].end();
+    now += 4000;
+    p.react("quick", "block", 0);
+    now += 6000;
+    p.react("similar", "ally", 0);
+    now += 15000;
+    p.react("quick", "block", 0);
+    p.react("first", "ally", 0);
+    p.react("next", "ally", 0);
+    await settle();
+    assert.deepEqual(e.starts, [
+      "effect",
+      voicePath("with-you"),
+      voicePath("bow"),
+    ]);
+    e.sources[2].end();
+    p.setPreferences({ ...DEFAULT_AUDIO, dialogue: "frequent" });
+    now += 3800;
+    p.react("new", "block", 0);
+    await settle();
+    assert.equal(e.starts.at(-1), voicePath("deflect"));
+  } finally {
+    p.dispose();
+    e.restore();
+  }
+});
+
+test("story keeps fresh openings, suppresses reactions and lets results take priority", async () => {
+  const e = environment();
+  const p = new SignificantAudioPlayer({ ...DEFAULT_AUDIO, dialogue: "story" });
+  try {
+    p.unlock();
+    p.react("quiet", "kill", 0);
+    p.openJourney("mirkwood", 0, false);
+    await settle();
+    p.announce("win", "victory");
+    await settle();
+    assert.equal(e.sources[0].stopped, true);
+    p.openJourney("anduin", 0, true);
+    await settle();
+    assert.deepEqual(e.starts, [
+      voicePath("mirkwood"),
+      "/audio/victory.mp3",
+      voicePath("again"),
+    ]);
+    assert.equal(
+      parseAudioPreferences('{"dialogue":"unknown"}').dialogue,
+      "balanced",
+    );
+  } finally {
+    p.dispose();
+    e.restore();
+  }
+});
+
+test("only an explicit preview can speak off-table and a delayed preview cannot outlive its panel", async () => {
+  const e = environment();
+  const p = new SignificantAudioPlayer(DEFAULT_AUDIO);
+  try {
+    p.setActive(false);
+    p.unlock();
+    p.openJourney("anduin", 0, false);
+    p.react("hidden", "travel", 0);
+    e.delay();
+    let done = 0;
+    p.preview("Scout", () => done++);
+    p.stopPreview();
+    e.pending.get(voicePath("mirkwood"))!();
+    await settle();
+    assert.equal(done, 1);
+    assert.deepEqual(e.starts, []);
+    p.preview("Scout", () => done++);
+    await settle();
+    p.hide();
+    assert.deepEqual(e.starts, [voicePath("mirkwood")]);
+    assert.equal(done, 2);
+    assert.equal(e.sources[0].stopped, true);
   } finally {
     p.dispose();
     e.restore();

@@ -1,0 +1,569 @@
+{
+  "provider": "Fish Audio",
+  "model": "s2.1-pro",
+  "cast": {
+    "narrator": {
+      "id": "bf322df2096a46f18c579d0baa36f41d",
+      "name": "Adrian",
+      "author": "Fish Official"
+    },
+    "scout": {
+      "id": "933563129e564b19a115bedd57b7406a",
+      "name": "Sarah",
+      "author": "Fish Official"
+    },
+    "guard": {
+      "id": "79d0bd3e4e5444b18f7b6d89b5927bf1",
+      "name": "Jordan",
+      "author": "Fish Official"
+    },
+    "shadow": {
+      "id": "536d3a5e000945adb7038665781a4aca",
+      "name": "Ethan",
+      "author": "Fish Official"
+    }
+  },
+  "generatedOn": "2026-12-21",
+  "lines": {
+    "setting-out": {
+      "role": "narrator",
+      "prompt": "[solemn]So begins the long road home.",
+      "taskId": "c3d75a00c1d2404ebd928d55c5169951",
+      "credits": 37,
+      "duration": 2.575,
+      "lufs": -21.65,
+      "peakDbTP": -7.29,
+      "sha256": "13b6d59d13e79e66eb43e4cceb7f516e59be73fe9098df47cce0932c93d8c80c"
+    },
+    "mirkwood": {
+      "role": "scout",
+      "prompt": "[whispering]Even the birds have gone quiet.",
+      "taskId": "421b00a8930a4a35b0173a1e00c3eba6",
+      "credits": 43,
+      "duration": 2.179,
+      "lufs": -21.64,
+      "peakDbTP": -6.91,
+      "sha256": "cdd7c6f4b48343be8d61d0d87c0369644f9294e449fe06e0d7d84ca7396c35ef"
+    },
+    "stand-fast": {
+      "role": "guard",
+      "prompt": "[shouting]Stand fast!",
+      "taskId": "f093f4a8f4044fe9aa76a1ff325dcc21",
+      "credits": 21,
+      "duration": 1.617,
+      "lufs": -21.64,
+      "peakDbTP": -7.71,
+      "sha256": "a70c08be8902ebfd0f239597ec7ebb952d8e42b42b00b75940026071c45f952c"
+    },
+    "company": {
+      "role": "guard",
+      "prompt": "[confident]You have my word, and my sword.",
+      "taskId": "5a7e7ba3f1a64a118e914435370efe52",
+      "credits": 42,
+      "duration": 2.811,
+      "lufs": -21.65,
+      "peakDbTP": -7.6,
+      "sha256": "34c321c2dbb284c09d54dd49a0d844b246e1fe63fc784d3dbfb2eebdbfd61b34"
+    },
+    "eyes": {
+      "role": "scout",
+      "prompt": "[whispering]I can feel eyes on us.",
+      "taskId": "eec461faef6d413a900a8cef07869f35",
+      "credits": 34,
+      "duration": 1.813,
+      "lufs": -21.65,
+      "peakDbTP": -6.95,
+      "sha256": "83a855d3db95eafcd67416b870d5cb03a45d4f6fb50f5165bdbce84ebdfc44c2"
+    },
+    "road": {
+      "role": "narrator",
+      "prompt": "[storytelling]Few who took this road ever told the tale.",
+      "taskId": "f8f5b42e430742718bd13c8cf87e61d2",
+      "credits": 56,
+      "duration": 3.463,
+      "lufs": -21.63,
+      "peakDbTP": -5.88,
+      "sha256": "c48419add109926006b1e14b1704d965388a9426af797330a1c1b4b94a28c580"
+    },
+    "river": {
+      "role": "scout",
+      "prompt": "[hushed]Keep a watch on both banks.",
+      "taskId": "5fde9a37d69b42cbb38447ef72f634df",
+      "credits": 35,
+      "duration": 1.865,
+      "lufs": -21.64,
+      "peakDbTP": -6.71,
+      "sha256": "287335f6699bb9a548c836c13df0351bdfda3bcb0de0561a689a1c3021c1ec81"
+    },
+    "river-mist": {
+      "role": "narrator",
+      "prompt": "[somber]Mist clung to the river like a shroud.",
+      "taskId": "236cc306dfd544709de319fed66618f6",
+      "credits": 46,
+      "duration": 3.045,
+      "lufs": -21.64,
+      "peakDbTP": -6.56,
+      "sha256": "b5a383f41c4add866560cfe73f246547c006a08d9c38db07afee924f0cd33702"
+    },
+    "stone": {
+      "role": "guard",
+      "prompt": "[low, uneasy]Those are drums. Deep in the stone.",
+      "taskId": "b6516555e8b44aee9e35bb1e10b8dd7a",
+      "credits": 48,
+      "duration": 3.434,
+      "lufs": -21.65,
+      "peakDbTP": -6.65,
+      "sha256": "331b442b6bc0f672f2b210059cd4a65fbdbded26d9063220eef5d092dbeab54f"
+    },
+    "echo": {
+      "role": "scout",
+      "prompt": "[whispering]Listen. That's not our echo.",
+      "taskId": "b94c984bb6a84935893f348b80e74419",
+      "credits": 40,
+      "duration": 3.234,
+      "lufs": -21.64,
+      "peakDbTP": -4.99,
+      "sha256": "a1a935f4fa81da84dbdbfaefb19fc5f3513f6c27d38029713fc2b94e325a0cfb"
+    },
+    "sails": {
+      "role": "guard",
+      "prompt": "[shouting]All hands on deck!",
+      "taskId": "a53d23e6d152455a97519b2fbac04351",
+      "credits": 28,
+      "duration": 1.669,
+      "lufs": -21.64,
+      "peakDbTP": -7.34,
+      "sha256": "56f922871804636e15008cf515bf665314d61ddf07da6a36cf8edcdca3275375"
+    },
+    "waves": {
+      "role": "narrator",
+      "prompt": "[dramatic]Black clouds gathered over the sea.",
+      "taskId": "de61b2003e964a2ca6c8c3995b3867c2",
+      "credits": 45,
+      "duration": 2.507,
+      "lufs": -21.64,
+      "peakDbTP": -6.0,
+      "sha256": "9f8ae3113d867cebd7d76ef8ed18f380e010579951d9a8e268078892cd6544a8"
+    },
+    "wall": {
+      "role": "guard",
+      "prompt": "[commanding]Hold the line! Whatever comes.",
+      "taskId": "d81eec5afa6241da9a97f745032547d9",
+      "credits": 42,
+      "duration": 2.811,
+      "lufs": -21.66,
+      "peakDbTP": -7.04,
+      "sha256": "01d5d802c4f5c99545228cd90b22c16fa267de5fec30eaa435f928b9a6d34953"
+    },
+    "horns": {
+      "role": "narrator",
+      "prompt": "[grave]The horns of war rang out at dawn.",
+      "taskId": "e5c75a387993491892ec4aabbcb7c1ca",
+      "credits": 41,
+      "duration": 2.658,
+      "lufs": -21.64,
+      "peakDbTP": -8.76,
+      "sha256": "02a6dc803856bac949552eef3c8f6ad16acbf4e1a479309c35e76fde8fe7ec12"
+    },
+    "snow": {
+      "role": "scout",
+      "prompt": "[breathless]The wind will cover our tracks.",
+      "taskId": "d0a816329f924a6fab5030c79aa955f1",
+      "credits": 43,
+      "duration": 2.361,
+      "lufs": -21.63,
+      "peakDbTP": -6.48,
+      "sha256": "8aaeb1f759f9958e2161522f5b602b6fac68d967136bea56c2dd1febb2db2802"
+    },
+    "marsh": {
+      "role": "scout",
+      "prompt": "[whispering]Keep to the path. Ignore the lights.",
+      "taskId": "1f7be5255eef46a0b83658e4bc4cfed2",
+      "credits": 48,
+      "duration": 2.597,
+      "lufs": -21.65,
+      "peakDbTP": -6.23,
+      "sha256": "b9c1e6fddcc6ab766f0745d342d1e18a315926d37a3bd48727fd107e64a1ab7b"
+    },
+    "heat": {
+      "role": "guard",
+      "prompt": "[weary]Save your water. Every drop.",
+      "taskId": "aad0d1023d64400e9c8b77d3fc97fb47",
+      "credits": 35,
+      "duration": 2.682,
+      "lufs": -21.65,
+      "peakDbTP": -6.66,
+      "sha256": "a19a259a435aa62147a44ad5e7f79a18c964679c8f42d51668549226a2636152"
+    },
+    "embers": {
+      "role": "narrator",
+      "prompt": "[grave]Even the air tasted of ash.",
+      "taskId": "984968c4a28243a09e6fa726d5a0a5c2",
+      "credits": 34,
+      "duration": 2.392,
+      "lufs": -21.67,
+      "peakDbTP": -7.62,
+      "sha256": "ed60d5955f425c31ec0dd437b33d30b69f9664c2d1d692afcb93978446e515a5"
+    },
+    "shadows": {
+      "role": "shadow",
+      "prompt": "[menacing whisper]You should never have come here.",
+      "taskId": "1329e24d6c16494ea44acbe494d15c9d",
+      "credits": 50,
+      "duration": 2.523,
+      "lufs": -22.53,
+      "peakDbTP": -9.43,
+      "sha256": "853fc21870f2346aa5198caadd856f0f11ac9e5445acd44e825f1d4aeff83e5c"
+    },
+    "again": {
+      "role": "guard",
+      "prompt": "[determined]This time, we stand together.",
+      "taskId": "0b4b1a9179b04c3392b960ac8f371993",
+      "credits": 41,
+      "duration": 2.687,
+      "lufs": -21.66,
+      "peakDbTP": -6.57,
+      "sha256": "87a637ef48058076f59dbcf3d5dc026726681678298d1f085832cf2d190992bb"
+    },
+    "again-scout": {
+      "role": "scout",
+      "prompt": "[soft]We know the way now.",
+      "taskId": "05e99aded6074110a1f24a961df6ccca",
+      "credits": 26,
+      "duration": 1.578,
+      "lufs": -21.62,
+      "peakDbTP": -8.04,
+      "sha256": "57a9410c7ad5d07e12817b93542f83d7568f9bbf5c6aa1128a39f5cdbf62a1e6"
+    },
+    "with-you": {
+      "role": "guard",
+      "prompt": "[confident]I'm with you.",
+      "taskId": "4a3261c19bd447718e23814c30f461fc",
+      "credits": 24,
+      "duration": 1.538,
+      "lufs": -21.64,
+      "peakDbTP": -7.12,
+      "sha256": "1ddc7ff91f03b5ae891d969292cb3185b63ac594f271b76d7dfaef9c832eeb64"
+    },
+    "bow": {
+      "role": "scout",
+      "prompt": "[warm]I'll watch your back.",
+      "taskId": "fb714b9329974ccbb65d17d494bf4e36",
+      "credits": 27,
+      "duration": 1.447,
+      "lufs": -21.67,
+      "peakDbTP": -7.53,
+      "sha256": "84999d143ca45325b35fe7efacece771519a3ac3e308d72961132b5355f74ebd"
+    },
+    "oath": {
+      "role": "guard",
+      "prompt": "[determined]At your side, to the end.",
+      "taskId": "ea34a100f34e43458a98c8688c550b76",
+      "credits": 37,
+      "duration": 2.453,
+      "lufs": -21.64,
+      "peakDbTP": -6.78,
+      "sha256": "227802342de80107fc6e352d9b674462b99fb0580c271dddd5d20fcfd9c69148"
+    },
+    "ready": {
+      "role": "guard",
+      "prompt": "[pleased]A fine piece of work.",
+      "taskId": "57c9bb2ec5e14179b0fbff29d2a6f00c",
+      "credits": 30,
+      "duration": 1.846,
+      "lufs": -21.65,
+      "peakDbTP": -8.11,
+      "sha256": "6e89ecaa6d81152bc6e6ef90a25a5e09850807055e7dde6606957714f2924a41"
+    },
+    "gift": {
+      "role": "scout",
+      "prompt": "[soft]This might just save a life.",
+      "taskId": "9ce80eb46dcb49c2a9880d20b24e6104",
+      "credits": 34,
+      "duration": 2.179,
+      "lufs": -21.62,
+      "peakDbTP": -7.14,
+      "sha256": "1c923468b91b7b1cbaacb51ab73607fec32b903f1dce3e5d20db25c960822c79"
+    },
+    "closer": {
+      "role": "narrator",
+      "prompt": "[encouraging]A little closer to our goal.",
+      "taskId": "2a8374bf0cd84c15886b133233db8cac",
+      "credits": 41,
+      "duration": 2.209,
+      "lufs": -21.61,
+      "peakDbTP": -7.14,
+      "sha256": "ed74d9fc7f7e1958b452b07c48e465b3ce5e83440b0e2f2f0623ad8194e762dd"
+    },
+    "tracks": {
+      "role": "scout",
+      "prompt": "[excited]There! I've found a way through.",
+      "taskId": "f14e69e136a34f168f0bd5c2eb5b95dc",
+      "credits": 41,
+      "duration": 2.649,
+      "lufs": -21.62,
+      "peakDbTP": -6.48,
+      "sha256": "af46211c05715b2373d2d1a21075241f4f55ca2733c75b679fda7e78b67f3a0a"
+    },
+    "press": {
+      "role": "guard",
+      "prompt": "[encouraging]Good. Keep moving!",
+      "taskId": "a5d967fdbe2846fc87cb30f34ebfa555",
+      "credits": 31,
+      "duration": 2.211,
+      "lufs": -21.66,
+      "peakDbTP": -7.08,
+      "sha256": "84acbd09ccc9ee42e5df998cba099a830eaf131e8cc78a185efbfbd9abca5f91"
+    },
+    "back": {
+      "role": "guard",
+      "prompt": "[frustrated]We have to fall back!",
+      "taskId": "0010f9d67d8a4d6483438824ed38d455",
+      "credits": 33,
+      "duration": 1.667,
+      "lufs": -21.64,
+      "peakDbTP": -7.5,
+      "sha256": "4ef93b1e8209b1902a52744a8c90950b0fbfb5d532c6e527cae499f5e8119df8"
+    },
+    "lost": {
+      "role": "scout",
+      "prompt": "[worried]We're losing ground.",
+      "taskId": "a7f041cf5a3a412fbb95185a060ce2e5",
+      "credits": 29,
+      "duration": 1.578,
+      "lufs": -21.66,
+      "peakDbTP": -8.49,
+      "sha256": "86755f4ed12b82090484e5093f1ca36ecedcb02d3d382526aa969916d6fe50f2"
+    },
+    "fail": {
+      "role": "shadow",
+      "prompt": "[mocking]Every step costs you.",
+      "taskId": "df1ec903f17f4470a10e359a86e3dd5d",
+      "credits": 30,
+      "duration": 2.523,
+      "lufs": -22.54,
+      "peakDbTP": -8.12,
+      "sha256": "68fb7cb129e6ef4407d6f1dfe269365c90d2f559a33bf40cd71d36ca72916d19"
+    },
+    "follow": {
+      "role": "scout",
+      "prompt": "[hushed]Follow my lead.",
+      "taskId": "2a010f3ab70d4919be2ba0094e7e6b71",
+      "credits": 23,
+      "duration": 1.473,
+      "lufs": -21.64,
+      "peakDbTP": -6.25,
+      "sha256": "5bdce38dadf8e2c3f63f4488a2a4c637d61fb09cf80dbb27a2f21480acd50d83"
+    },
+    "near": {
+      "role": "guard",
+      "prompt": "[stern]Stay close now.",
+      "taskId": "f8f973c3fc1b4aaf9092777843c29774",
+      "credits": 22,
+      "duration": 1.557,
+      "lufs": -21.65,
+      "peakDbTP": -7.6,
+      "sha256": "477420164e2b098cee4bee6bfbd306eb6e70564b034694a6e4c0a8015adaec83"
+    },
+    "watch": {
+      "role": "scout",
+      "prompt": "[urgent]Watch your flank!",
+      "taskId": "1e68e7498136493a8cb6da0d9eb60c93",
+      "credits": 25,
+      "duration": 1.656,
+      "lufs": -21.65,
+      "peakDbTP": -7.06,
+      "sha256": "2d3afbbe7d25bedb18c68edf2f67b86656df9e40c43e631d857d471a53be65e5"
+    },
+    "steel": {
+      "role": "guard",
+      "prompt": "[battle cry]To arms!",
+      "taskId": "a7b2a57e1930499bad159dd69d3f8e62",
+      "credits": 20,
+      "duration": 1.375,
+      "lufs": -21.66,
+      "peakDbTP": -8.34,
+      "sha256": "a75849d0b32c4c0ef1025aba895ff543b5e975a6dc3f67887722aa39324d94d7"
+    },
+    "hiss": {
+      "role": "shadow",
+      "prompt": "[hissing whisper]Found you.",
+      "taskId": "5cb2ba52b7404b43b8b922a21499b746",
+      "credits": 27,
+      "duration": 1.675,
+      "lufs": -22.53,
+      "peakDbTP": -8.8,
+      "sha256": "8541470f5fb3366b5df9781739d9f95687a9e1b449148cb1ba04a18ebeb1ef07"
+    },
+    "deflect": {
+      "role": "guard",
+      "prompt": "[grunting]Hah! Is that all?",
+      "taskId": "b7bb0b6cde0146848359c6765603208b",
+      "credits": 27,
+      "duration": 1.975,
+      "lufs": -21.65,
+      "peakDbTP": -7.03,
+      "sha256": "ed0f3934a0153c654e47c94679f5cf79ecf08d345d3c35c7deca3d66aff93fca"
+    },
+    "safe": {
+      "role": "scout",
+      "prompt": "[relieved]That was close.",
+      "taskId": "1df82523c274487797ca100ac996dc4d",
+      "credits": 25,
+      "duration": 1.578,
+      "lufs": -21.64,
+      "peakDbTP": -6.41,
+      "sha256": "a0335428672926301dea42bcaf04171db4ed7668c19de3f3714f91ca6463fb00"
+    },
+    "hurt": {
+      "role": "guard",
+      "prompt": "[grunts in pain]I'm still standing.",
+      "taskId": "2f3288bc28e345e5acff78f523f93b08",
+      "credits": 35,
+      "duration": 2.45,
+      "lufs": -21.65,
+      "peakDbTP": -7.34,
+      "sha256": "5467e02fe020e59dedc5ce272e1949ec785bc8f80e390a7fa432fdb249dbe63d"
+    },
+    "bleed": {
+      "role": "scout",
+      "prompt": "[gasps]You're bleeding!",
+      "taskId": "b1812f41361f4867974b3013fb68d65f",
+      "credits": 23,
+      "duration": 1.996,
+      "lufs": -21.64,
+      "peakDbTP": -9.66,
+      "sha256": "ba1c312722370a203d045441b20b116fb96b65edfcf7f15bcb0edb778dccccea"
+    },
+    "down": {
+      "role": "scout",
+      "prompt": "[breathless]One less to worry about.",
+      "taskId": "5e369b1e181e4665bc035a5563e0dfa2",
+      "credits": 36,
+      "duration": 2.179,
+      "lufs": -21.65,
+      "peakDbTP": -6.92,
+      "sha256": "477a038e126b426f972beb8fef2eb1672d30d5b09fa1360eb891f0f1180a4132"
+    },
+    "strike": {
+      "role": "guard",
+      "prompt": "[triumphant]Down you go!",
+      "taskId": "3d3ca7771c7a4aacab7d39ca7993acec",
+      "credits": 24,
+      "duration": 1.375,
+      "lufs": -21.63,
+      "peakDbTP": -7.45,
+      "sha256": "5732e256751e67533fdf820195a208e38cc9cb356f1fa3eded3904bba944abfa"
+    },
+    "laugh": {
+      "role": "guard",
+      "prompt": "[chuckles]They picked the wrong fight.",
+      "taskId": "c345e16047214bdbbcb2dbe6b5e3b965",
+      "credits": 38,
+      "duration": 2.473,
+      "lufs": -21.64,
+      "peakDbTP": -7.29,
+      "sha256": "1ab638a99ab5132f92e2ca185f47fc3e800bff8ac1aac512bdfb1991bd64c498"
+    },
+    "shadow": {
+      "role": "shadow",
+      "prompt": "[ominous whisper]I can hear your heart.",
+      "taskId": "96c5898730984e539b396b17b2cea981",
+      "credits": 39,
+      "duration": 2.275,
+      "lufs": -22.54,
+      "peakDbTP": -8.93,
+      "sha256": "98db34d50ec2a229556cdd80b0fb49e27b0e713e334b63da7734a4ab294d33bb"
+    },
+    "cold": {
+      "role": "scout",
+      "prompt": "[terrified whisper]Something is very near.",
+      "taskId": "7e7b1e823ef042c49e5b583cd453793b",
+      "credits": 42,
+      "duration": 1.891,
+      "lufs": -21.67,
+      "peakDbTP": -6.95,
+      "sha256": "9ff5c72572d1bcef26b8b2adb77c35f74350a896610f215b5521f4836f86aae1"
+    },
+    "rest": {
+      "role": "scout",
+      "prompt": "[reassuring]Easy. Breathe.",
+      "taskId": "af06ea3c3f1f4a838423a8dc5670b2a7",
+      "credits": 26,
+      "duration": 2.074,
+      "lufs": -21.64,
+      "peakDbTP": -8.94,
+      "sha256": "c24a5a434863479797a6471c537199b76dba6a7ba2ef64315e2bd41ca17b5eee"
+    },
+    "thanks": {
+      "role": "guard",
+      "prompt": "[sighs in relief]I owe you one.",
+      "taskId": "9f4dcc4b4dbd487282c227ca3de9115e",
+      "credits": 31,
+      "duration": 1.975,
+      "lufs": -21.66,
+      "peakDbTP": -8.43,
+      "sha256": "e48c1db7b250757c49ef3b7731bc5ac5ab6aa3bbcd635e015d1d59ce6f2aaf51"
+    },
+    "hush": {
+      "role": "scout",
+      "prompt": "[whispers]Shhh... [pause] Listen.",
+      "taskId": "26a93302daab4e8e9cf05bda4d9909b9",
+      "credits": 33,
+      "duration": 1.891,
+      "lufs": -21.66,
+      "peakDbTP": -7.82,
+      "sha256": "bb4a0098dfc33fabce50a58e2b4eba00f60df14cac27f602dc6bd00e8c7d048b"
+    },
+    "gasp": {
+      "role": "scout",
+      "prompt": "[gasps in pain]Ah!",
+      "taskId": "bce20a2984d54d3fb2d550309de00bb7",
+      "credits": 18,
+      "duration": 1.055,
+      "lufs": -21.67,
+      "peakDbTP": -7.87,
+      "sha256": "e03757c78ca0447604fab22aebfb5d52d297b21f435e45d50f1e3f7f86855c9b"
+    },
+    "grunt": {
+      "role": "guard",
+      "prompt": "[grunts in pain]Ugh!",
+      "taskId": "29f58ab48ab140ba95491ce319ab9b1a",
+      "credits": 20,
+      "duration": 0.904,
+      "lufs": -21.61,
+      "peakDbTP": -9.59,
+      "sha256": "1a5a9b2a75d5e7caa7bc6ee716619278445ff01c24f340ffbeb0a2e72a30a5ff"
+    },
+    "taunt": {
+      "role": "shadow",
+      "prompt": "[deep, cruel laughter]Ha ha ha...",
+      "taskId": "629b5cb605ef48c38a27340d79318029",
+      "credits": 33,
+      "duration": 2.03,
+      "lufs": -22.54,
+      "peakDbTP": -7.07,
+      "sha256": "5e389981e6d9412bf273829a55d7006d19137dc987df9071a7d035c05013f854"
+    },
+    "rally": {
+      "role": "guard",
+      "prompt": "[fierce battle cry]For the fallen!",
+      "taskId": "81f02652866e4f7db6077508817fff9e",
+      "credits": 34,
+      "duration": 1.428,
+      "lufs": -21.64,
+      "peakDbTP": -7.25,
+      "sha256": "a93440a83a3aa37b3903489453182af5766b4f8c004357349d66f980a0f4ec47"
+    },
+    "parry": {
+      "role": "guard",
+      "prompt": "[shouts defiantly]Not today!",
+      "taskId": "d4dd3c41de6e4985b436128dd349a655",
+      "credits": 28,
+      "duration": 1.253,
+      "lufs": -21.65,
+      "peakDbTP": -7.43,
+      "sha256": "28a39167147cfda23a76922ec5607b52b5b29f88027277e014f1f0dad4fce5cb"
+    }
+  }
+}

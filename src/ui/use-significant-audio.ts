@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { Action, GameState } from "../game/types";
 import { tableSound } from "./table-sounds";
+import { voiceEvent } from "./voice-events";
+import { reactionId, type VoiceRole } from "./voice-library";
 import type { SignificantMoment } from "./significant-moments";
 import {
   AUDIO_KEY,
@@ -20,6 +22,12 @@ export function useSignificantAudio(active: boolean, journey?: number) {
   });
   const current = useRef(preferences);
   const player = useRef<SignificantAudioPlayer | null>(null);
+  const opening = useRef<{
+    scenario: GameState["scenarioId"];
+    seed: number;
+    retry: boolean;
+  } | null>(null);
+  const [previewing, setPreviewing] = useState<VoiceRole | null>(null);
   useEffect(() => {
     const audio = new SignificantAudioPlayer(current.current);
     player.current = audio;
@@ -52,6 +60,19 @@ export function useSignificantAudio(active: boolean, journey?: number) {
     player.current?.stop();
     player.current?.setActive(active);
   }, [active, journey]);
+  // The new game's page and seed must be committed before starting its line.
+  // A retry can reuse the previous seed, so check the explicit request on each render.
+  useEffect(() => {
+    const request = opening.current;
+    if (!request) return;
+    opening.current = null;
+    if (active && request.seed === journey)
+      player.current?.openJourney(
+        request.scenario,
+        request.seed,
+        request.retry,
+      );
+  });
   const update = useCallback((next: AudioPreferences, persist = true) => {
     current.current = next;
     setPreferences(next);
@@ -81,6 +102,32 @@ export function useSignificantAudio(active: boolean, journey?: number) {
       (voice: boolean) => update({ ...current.current, voice }),
       [update],
     ),
+    setDialogue: useCallback(
+      (dialogue: AudioPreferences["dialogue"]) =>
+        update({ ...current.current, dialogue }),
+      [update],
+    ),
+    previewing,
+    preview: useCallback(
+      (role: VoiceRole) => {
+        const sound = player.current;
+        if (!sound) return;
+        sound.stopPreview();
+        if (role === previewing) return;
+        setPreviewing(role);
+        sound.preview(role, () => setPreviewing(null));
+      },
+      [previewing],
+    ),
+    stopPreview: useCallback(() => player.current?.stopPreview(), []),
+    begin: useCallback((state: GameState, retry = false) => {
+      if (state.status === "playing")
+        opening.current = {
+          scenario: state.scenarioId,
+          seed: state.originalSeed,
+          retry,
+        };
+    }, []),
     setEffects: useCallback(
       (effects: boolean) => update({ ...current.current, effects }),
       [update],
@@ -98,6 +145,13 @@ export function useSignificantAudio(active: boolean, journey?: number) {
       (before: GameState, after: GameState, action: Action) => {
         const sound = tableSound(before, after, action);
         if (sound) player.current?.feedback(sound);
+        const event = voiceEvent(before, after, action);
+        if (event)
+          player.current?.react(
+            reactionId(before, after, event),
+            event,
+            before.originalSeed,
+          );
       },
       [],
     ),

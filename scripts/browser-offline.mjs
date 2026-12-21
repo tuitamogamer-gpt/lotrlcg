@@ -5,6 +5,7 @@ import { mkdir } from "node:fs/promises";
 
 const base = process.env.GAME_URL ?? "http://127.0.0.1:5178";
 const dir = "output/offline";
+const intro = "/audio/voices/setting-out.mp3";
 await mkdir(dir, { recursive: true });
 const browser = await chromium.launch();
 try {
@@ -60,6 +61,7 @@ try {
     return (await cache.keys()).map((r) => new URL(r.url).pathname);
   });
   assert.ok(cached.includes("/index.html") && cached.includes("/catalog.json"));
+  assert.ok(cached.includes(intro), "The offline download includes narration");
   assert.ok(!cached.some((path) => /^\/cards\/[^/]+\.(png|jpg)$/.test(path)));
   // Open the saved game once while online. Only artwork actually requested
   // after opting in should be present, separately from the core download.
@@ -87,6 +89,15 @@ try {
   const response = await fresh.goto(base);
   assert.ok(response.fromServiceWorker());
   await fresh.locator(".landing-save-dot").waitFor();
+  const duration = await fresh.evaluate(async (src) => {
+    const response = await fetch(src);
+    if (!response.ok)
+      throw new Error(`Offline ${src} returned ${response.status}`);
+    const context = new OfflineAudioContext(1, 1, 44100);
+    const audio = await context.decodeAudioData(await response.arrayBuffer());
+    return audio.duration;
+  }, intro);
+  assert.ok(duration > 0, "The opening narration decodes offline");
   await noOverflow(fresh);
   await fresh.screenshot({ path: dir + "/resume.png" });
   await click(fresh, "Resume your journey");

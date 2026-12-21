@@ -2136,6 +2136,7 @@ export default function App() {
           return;
       }
       setSetupMode(style);
+      audio.begin(s);
       setGame(s);
       setPage("table");
       window.scrollTo({ top: 0, behavior: "instant" });
@@ -2298,6 +2299,7 @@ export default function App() {
       );
       audio.stop();
       setSignificantMoment(null);
+      audio.begin(next);
       setGame(next);
       resetHistory();
       setInterlude(false);
@@ -2312,7 +2314,9 @@ export default function App() {
     try {
       audio.stop();
       setSignificantMoment(null);
-      setGame(retryAdventure(game));
+      const next = retryAdventure(game);
+      audio.begin(next, true);
+      setGame(next);
       resetHistory();
       setCombatEnemy(null);
     } catch (e) {
@@ -4903,6 +4907,10 @@ export default function App() {
           />
           <AudioSettings
             preferences={audio.preferences}
+            preview={audio.preview}
+            previewing={audio.previewing}
+            stopPreview={audio.stopPreview}
+            setDialogue={audio.setDialogue}
             setEffects={audio.setEffects}
             setVoice={audio.setVoice}
             setMuted={audio.setMuted}

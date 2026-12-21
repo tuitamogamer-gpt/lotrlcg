@@ -150,6 +150,19 @@ async function play(p, code) {
     .click();
   await reviewedState(p);
 }
+function checkCardSound(sound) {
+  assert.equal(sound.src, undefined, "the first sound is synthesized locally");
+  assert.ok(sound.duration > 0.15 && sound.duration < 0.17);
+  assert.ok(Math.abs(sound.volume - 0.3) < 0.00001);
+}
+async function checkQuiet(p, expectedStarts, label) {
+  await p.waitForFunction(() => window.__audioProbe.live === 0);
+  // Give a delayed reaction time to start after the previous source ends.
+  await p.waitForTimeout(500);
+  const data = await probe(p);
+  assert.equal(data.starts.length, expectedStarts, label);
+  assert.equal(data.max, 1, "no audio overlaps");
+}
 async function cue(p, kind, label) {
   const src = manifest.cues[kind].src;
   await p.waitForFunction(
@@ -293,24 +306,34 @@ try {
     checks.push(`${width}-gesture-unlock`);
     await load(p, routine, true);
     await play(p, "01013");
+    await p.waitForFunction(
+      () => window.__audioProbe.starts.length >= 2 && !window.__audioProbe.live,
+    );
+    const actions = await probe(p);
+    assert.equal(actions.starts.length, 2, "one card sound and one reaction");
+    checkCardSound(actions.starts[0]);
+    assert.match(
+      actions.starts[1].src,
+      /^\/audio\/voices\/(with-you|bow|oath)\.mp3$/,
+      "Guard of the Citadel speaks after the card lands",
+    );
+    assert.equal(actions.max, 1, "the reaction never overlaps the card sound");
+    played.push({ label: `${width}-guard-reaction`, ...actions.starts[1] });
+    checks.push(`${width}-local-card-sound`, `${width}-guard-reaction`);
     await p.locator(".turn-actions .primary:visible").first().click();
     await reviewedState(p);
-    const actions = (await probe(p)).starts;
-    assert.equal(actions.length, 1, "one card sound, no generic phase sounds");
-    assert.equal(
-      actions[0].src,
-      undefined,
-      "no voice or network asset for a card play",
-    );
-    assert.ok(actions[0].duration > 0.15 && actions[0].duration < 0.17);
-    assert.ok(Math.abs(actions[0].volume - 0.3) < 0.00001);
-    checks.push(`${width}-local-card-sound`);
-    await p
+    await checkQuiet(p, 2, "routine phase changes add no voice or effects");
+    checks.push(`${width}-routine-phase-silent`);
+    const settings = p
       .locator('button[aria-label="Table preferences"]:visible')
-      .first()
-      .click();
+      .first();
+    await settings.click();
     const voice = p.getByRole("checkbox", { name: /Voice announcements/ });
     const effects = p.getByRole("checkbox", { name: /Card and token sounds/ });
+    const frequency = p.getByRole("combobox", {
+      name: "Dialogue frequency",
+      exact: true,
+    });
     assert.equal(await voice.isChecked(), true);
     assert.equal(await effects.isChecked(), true);
     assert.equal(
@@ -319,7 +342,53 @@ try {
         .inputValue(),
       "30",
     );
+    assert.equal(await frequency.inputValue(), "balanced");
+    assert.deepEqual(
+      await frequency.evaluate((select) =>
+        Array.from(select.options, (option) => option.value).sort(),
+      ),
+      ["balanced", "frequent", "story"],
+    );
+    await frequency.selectOption("frequent");
+    assert.equal(await frequency.inputValue(), "frequent");
+    await frequency.selectOption("story");
+    // The same card play must be eligible again, not silenced by deduplication.
+    await load(p, routine, true);
+    await settings.click();
+    assert.equal(await frequency.inputValue(), "story");
+    assert.equal(await voice.isChecked(), true);
+    assert.equal(await effects.isChecked(), true);
+    await p
+      .getByRole("button", { name: "Close dialog", exact: true })
+      .last()
+      .click();
+    await play(p, "01013");
+    await checkQuiet(p, 1, "story mode keeps the effect without a reaction");
+    checkCardSound((await probe(p)).starts[0]);
+    checks.push(`${width}-dialogue-persist`, `${width}-story-card-sound`);
+    await settings.click();
+    await frequency.selectOption("balanced");
+    assert.equal(await frequency.inputValue(), "balanced");
+    const scout = "/audio/voices/mirkwood.mp3";
+    await p.locator('button[aria-label="Preview Scout"]').click();
+    await p.waitForFunction(
+      (src) => window.__audioProbe.starts.at(-1)?.src === src,
+      scout,
+    );
+    const preview = await probe(p);
+    assert.equal(preview.starts.length, 2, "exactly one Scout preview");
+    assert.equal(preview.max, 1, "preview does not overlap any other audio");
+    assert.equal(preview.live, 1, "Scout preview is playing");
     await voice.uncheck();
+    const stopped = await probe(p);
+    assert.equal(
+      stopped.live,
+      0,
+      "turning off voice stops the preview immediately",
+    );
+    assert.ok(stopped.stops > preview.stops, "preview was explicitly stopped");
+    played.push({ label: `${width}-scout-preview`, ...preview.starts[1] });
+    checks.push(`${width}-scout-preview`, `${width}-preview-stop`);
     assert.equal(await effects.isChecked(), true);
     await effects.uncheck();
     const volume = p.getByRole("slider", { name: "Game volume", exact: true });
@@ -364,6 +433,7 @@ try {
       .click();
     await voice.check();
     assert.equal(await effects.isChecked(), false);
+    assert.equal(await frequency.inputValue(), "balanced");
     await p
       .getByRole("button", { name: "Close dialog", exact: true })
       .last()
