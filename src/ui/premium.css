@@ -158,6 +158,55 @@
   --mat-tint: #30252d;
 }
 
+/* The gallery inherits a woodland mat for quests without a region. */
+:where(.redbook[data-playmat]) {
+  --playmat-art: url("/art/premium/mirkwood.webp");
+  --mat-shade: #071e176b;
+  --mat-tint: #173127;
+}
+.redbook[data-playmat="over-the-misty-mountains-grim"],
+.mat-over-the-misty-mountains-grim,
+.redbook[data-playmat="road-to-rivendell"],
+.mat-road-to-rivendell,
+.redbook[data-playmat="flight-to-the-ford"],
+.mat-flight-to-the-ford,
+.redbook[data-playmat="the-ring-goes-south"],
+.mat-the-ring-goes-south {
+  --playmat-art: url("/art/high-pass.webp");
+  --mat-shade: #1a271e78;
+  --mat-tint: #193730;
+}
+.redbook[data-playmat="the-siege-of-annuminas"],
+.mat-the-siege-of-annuminas,
+.redbook[data-playmat="a-knife-in-the-dark"],
+.mat-a-knife-in-the-dark,
+.redbook[data-playmat="helms-deep"],
+.mat-helms-deep,
+.redbook[data-playmat="the-withered-heath"],
+.mat-the-withered-heath,
+.redbook[data-playmat="redhorn-gate"],
+.mat-redhorn-gate {
+  --playmat-art: url("/art/watchtower.webp");
+  --mat-shade: #07131d4f;
+  --mat-tint: #172835;
+}
+.redbook[data-playmat="we-must-away-ere-break-of-day"],
+.mat-we-must-away-ere-break-of-day,
+.redbook[data-playmat="the-oath"],
+.mat-the-oath,
+.redbook[data-playmat="the-oath-2018"],
+.mat-the-oath-2018,
+.redbook[data-playmat="the-road-to-isengard"],
+.mat-the-road-to-isengard {
+  --playmat-art: url("/art/fireside.webp");
+  --mat-shade: #2c1a1352;
+  --mat-tint: #332623;
+}
+@media (prefers-reduced-motion:no-preference) {
+  .collection-preview .collection-objects { animation: surface-arrive .4s var(--table-ease) both }
+  .collection-preview-caption { animation: phase-arrive .32s var(--table-ease) both }
+}
+
 /* A stitched illustrated mat set into a dark walnut and brass table. */
 .redbook .gameboard {
   background:
@@ -799,4 +848,10 @@
   border: 1px solid #a68b57;
   border-radius: 4px;
   font: inherit;
+}
+
+.redbook[data-playmat="ranger-table"], .mat-ranger-table {
+  --playmat-art:url("/art/ranger-table.webp");
+  --mat-tint:#14231e;
+  --mat-shade:#0c211748;
 }

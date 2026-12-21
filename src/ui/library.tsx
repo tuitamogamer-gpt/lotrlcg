@@ -2,9 +2,11 @@ import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import {
   ArrowCounterClockwise,
   Check,
+  ListBullets,
   MagnifyingGlass,
   Plus,
   Scales,
+  SquaresFour,
   X,
 } from "@phosphor-icons/react";
 import { cards, playerCards } from "../game/cards";
@@ -16,6 +18,18 @@ import "./catalog.css";
 import { CardComparison, indexCards, findCards } from "./library-compare";
 import { SupportSummary } from "./support-summary";
 const ScenarioArchive = lazy(() => import("./scenario-archive"));
+
+const sections = [
+  ["all", "All cards"],
+  ["players", "Player cards"],
+  ["heroes", "Heroes"],
+  ["encounters", "Encounters & quests"],
+  ["scenarios", "Scenario lists"],
+] as const;
+const alphabetical = new Intl.Collator("en", {
+  sensitivity: "base",
+  numeric: true,
+});
 
 const playerTypes = new Set([
   "hero",
@@ -51,6 +65,8 @@ export default function Library({
   const [scripted, setScripted] = useState(false);
   const [scenarioReset, setScenarioReset] = useState(0);
   const [limit, setLimit] = useState(32);
+  const [list, setList] = useState(false);
+  const [order, setOrder] = useState("default");
   const [picks, setPicks] = useState<string[]>([]);
   const [comparing, setComparing] = useState(false);
   const search = useRef<HTMLInputElement>(null);
@@ -125,22 +141,41 @@ export default function Library({
     () => findCards(searchIndex, query),
     [searchIndex, query],
   );
-  const found = matches.filter(
-    (c) =>
-      (sphere === "all" || c.sphere_code === sphere) &&
-      (type === "all" || c.type_code === type) &&
-      (section === "all" ||
-        (section === "heroes"
-          ? c.type_code === "hero"
-          : section === "players"
-            ? playerTypes.has(c.type_code)
-            : !playerTypes.has(c.type_code))) &&
-      (edition === "all" ||
-        (edition === "nightmare" ? c.nightmare : !c.nightmare)) &&
-      (product === "all" ||
-        origins.get(c.code)?.availableIn.some((p) => p.id === product)) &&
-      (!scripted || isScriptedCard(c)),
-  );
+  const found = useMemo(() => {
+    const result = matches.filter(
+      (c) =>
+        (sphere === "all" || c.sphere_code === sphere) &&
+        (type === "all" || c.type_code === type) &&
+        (section === "all" ||
+          (section === "heroes"
+            ? c.type_code === "hero"
+            : section === "players"
+              ? playerTypes.has(c.type_code)
+              : !playerTypes.has(c.type_code))) &&
+        (edition === "all" ||
+          (edition === "nightmare" ? c.nightmare : !c.nightmare)) &&
+        (product === "all" ||
+          origins.get(c.code)?.availableIn.some((p) => p.id === product)) &&
+        (!scripted || isScriptedCard(c)),
+    );
+    if (order === "name")
+      result.sort((a, b) => alphabetical.compare(a.name, b.name));
+    if (order === "pack")
+      result.sort((a, b) =>
+        alphabetical.compare(a.pack_name ?? "", b.pack_name ?? ""),
+      );
+    return result;
+  }, [
+    matches,
+    sphere,
+    type,
+    section,
+    edition,
+    product,
+    origins,
+    scripted,
+    order,
+  ]);
   const clear = () => {
     setScenarioReset((value) => value + 1);
     setQuery("");
@@ -155,22 +190,18 @@ export default function Library({
     <main id="main-content" tabIndex={-1} className="content-page library">
       <div className="page-heading">
         <div>
-          <h1>The archives of Middle-earth</h1>
-          <p>
-            Official player cards, encounters, quests, campaigns and Nightmare
-            editions.
-          </p>
+          <h1>Card library</h1>
         </div>
         <button
           className="secondary"
+          aria-label={loading ? "Loading cards…" : "Reload library"}
+          title={loading ? "Loading cards…" : "Reload library"}
           disabled={loading}
           onClick={() => void refresh()}
         >
-          <ArrowCounterClockwise />
-          {loading ? "Loading cards…" : "Reload library"}
+          <ArrowCounterClockwise size={24} />
         </button>
       </div>
-      <SupportSummary compact />
       {failed && (
         <p className="catalog-load-error" role="status">
           The complete snapshot could not load. Showing the available cached
@@ -185,13 +216,7 @@ export default function Library({
         role="group"
         aria-label="Content category"
       >
-        {[
-          ["all", "All cards"],
-          ["players", "Player cards"],
-          ["heroes", "Heroes"],
-          ["encounters", "Encounters & quests"],
-          ["scenarios", "Scenario lists"],
-        ].map(([id, title]) => (
+        {sections.map(([id, title]) => (
           <button
             key={id}
             className="secondary"
@@ -210,95 +235,99 @@ export default function Library({
           </button>
         ))}
       </div>
-      <div className="library-toolbar">
-        <label className="search-field">
-          <MagnifyingGlass size={19} />
-          <input
-            ref={search}
-            aria-label={
-              section === "scenarios" ? "Search scenarios" : "Search cards"
-            }
-            placeholder={
-              section === "scenarios"
-                ? "Search scenario or campaign titles…"
-                : "Name, code, trait or rules text…"
-            }
-            value={query}
-            onChange={(e) => {
-              setQuery(e.target.value);
-              setLimit(32);
-            }}
-          />
-        </label>
-        {section !== "scenarios" && (
-          <>
-            <select
-              aria-label="Filter sphere"
-              value={sphere}
+      <div
+        className="catalog-controls"
+        role="search"
+        aria-label="Archive filters"
+      >
+        <div className="library-toolbar">
+          <label className="search-field">
+            <MagnifyingGlass size={19} />
+            <input
+              ref={search}
+              aria-label={
+                section === "scenarios" ? "Search scenarios" : "Search cards"
+              }
+              placeholder={
+                section === "scenarios"
+                  ? "Search scenario or campaign titles…"
+                  : "Name, code, trait or rules text…"
+              }
+              value={query}
               onChange={(e) => {
-                setSphere(e.target.value);
+                setQuery(e.target.value);
+                setLimit(32);
+              }}
+            />
+          </label>
+          {section !== "scenarios" && (
+            <>
+              <select
+                aria-label="Filter sphere"
+                value={sphere}
+                onChange={(e) => {
+                  setSphere(e.target.value);
+                  setLimit(32);
+                }}
+              >
+                <option value="all">All spheres</option>
+                {spheres.map((v) => (
+                  <option key={v} value={v}>
+                    {v[0]?.toUpperCase() + v.slice(1)}
+                  </option>
+                ))}
+              </select>
+              <select
+                aria-label="Filter card type"
+                value={type}
+                onChange={(e) => {
+                  setType(e.target.value);
+                  setLimit(32);
+                }}
+              >
+                <option value="all">All card types</option>
+                {types.map((v) => (
+                  <option key={v} value={v}>
+                    {v.replace(/[-_]/g, " ")}
+                  </option>
+                ))}
+              </select>
+            </>
+          )}
+        </div>
+        <div className="catalog-product-filters">
+          <label>
+            <select
+              aria-label="Filter set or product"
+              value={product}
+              onChange={(e) => {
+                setProduct(e.target.value);
                 setLimit(32);
               }}
             >
-              <option value="all">All spheres</option>
-              {spheres.map((v) => (
-                <option key={v} value={v}>
-                  {v[0]?.toUpperCase() + v.slice(1)}
+              <option value="all">All products</option>
+              {PRODUCTS.map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.name}
                 </option>
               ))}
             </select>
+          </label>
+          <label>
             <select
-              aria-label="Filter card type"
-              value={type}
+              aria-label="Filter edition"
+              value={edition}
               onChange={(e) => {
-                setType(e.target.value);
+                setEdition(e.target.value);
                 setLimit(32);
               }}
             >
-              <option value="all">All card types</option>
-              {types.map((v) => (
-                <option key={v} value={v}>
-                  {v.replace(/[-_]/g, " ")}
-                </option>
-              ))}
+              <option value="all">All editions</option>
+              <option value="standard">Standard editions</option>
+              <option value="nightmare">Nightmare editions</option>
             </select>
-          </>
-        )}
-      </div>
-      <div className="catalog-product-filters">
-        <label>
-          <span>Set or product</span>
-          <select
-            aria-label="Filter set or product"
-            value={product}
-            onChange={(e) => {
-              setProduct(e.target.value);
-              setLimit(32);
-            }}
-          >
-            <option value="all">All sets & products</option>
-            {PRODUCTS.map((p) => (
-              <option key={p.id} value={p.id}>
-                {p.name}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label>
-          <span>Edition</span>
-          <select
-            aria-label="Filter edition"
-            value={edition}
-            onChange={(e) => {
-              setEdition(e.target.value);
-              setLimit(32);
-            }}
-          >
-            <option value="all">All editions</option>
-            <option value="standard">Standard editions</option>
-            <option value="nightmare">Nightmare editions</option>
-          </select>
-        </label>
+          </label>
+        </div>
       </div>
       {(query ||
         sphere !== "all" ||
@@ -307,12 +336,8 @@ export default function Library({
         edition !== "all" ||
         scripted) && (
         <div className="catalog-active-filters">
-          <span>
-            Filters are active in{" "}
-            {section === "scenarios" ? "scenario lists" : "this collection"}.
-          </span>
-          <button className="secondary" onClick={clear}>
-            Clear filters
+          <button className="text-link" onClick={clear}>
+            <X size={18} /> Clear filters
           </button>
         </div>
       )}
@@ -343,11 +368,15 @@ export default function Library({
         </Suspense>
       ) : (
         <>
-          <div className="library-summary" aria-live="polite">
-            <span>
-              {found.length.toLocaleString()} cards{" "}
-              {query && `matching “${query}”`} ·{" "}
-              {catalog.length.toLocaleString()} imported records
+          <div className="library-summary">
+            <span aria-live="polite">
+              {found.length === catalog.length && !query ? (
+                <strong>
+                  {catalog.length.toLocaleString()} imported records
+                </strong>
+              ) : (
+                <strong>{found.length.toLocaleString()} cards</strong>
+              )}
             </span>
             <label>
               <input
@@ -360,8 +389,37 @@ export default function Library({
               />{" "}
               Scripted cards only
             </label>
+            <select
+              aria-label="Sort cards"
+              value={order}
+              onChange={(event) => setOrder(event.target.value)}
+            >
+              <option value="default">
+                {query ? "Best match" : "Library order"}
+              </option>
+              <option value="name">Name A–Z</option>
+              <option value="pack">Release A–Z</option>
+            </select>
+            <div className="catalog-view" role="group" aria-label="Card layout">
+              <button
+                aria-label="Grid view"
+                title="Grid view"
+                aria-pressed={!list}
+                onClick={() => setList(false)}
+              >
+                <SquaresFour size={24} />
+              </button>
+              <button
+                aria-label="List view"
+                title="List view"
+                aria-pressed={list}
+                onClick={() => setList(true)}
+              >
+                <ListBullets size={24} />
+              </button>
+            </div>
           </div>
-          <div className="catalog-grid">
+          <div className={`catalog-grid ${list ? "is-list" : ""}`}>
             {found.slice(0, limit).map((c) => {
               const picked = picks.includes(c.code);
               return (
@@ -378,12 +436,16 @@ export default function Library({
                     <small>
                       {c.pack_name} · {c.type_code.replace(/[-_]/g, " ")}
                       {c.nightmare && " · Nightmare"}
-                      {isScriptedCard(c) && <Check size={12} />}
+                      {isScriptedCard(c) && (
+                        <Check size={14} weight="bold" aria-label="Scripted" />
+                      )}
                     </small>
+                    {list && <span className="catalog-code">{c.code}</span>}
                   </button>
                   <button
                     type="button"
                     className="library-pick"
+                    title={picked ? "Remove from comparison" : "Compare cards"}
                     aria-label={`Compare ${c.name} · ${c.pack_name ?? c.code}`}
                     aria-pressed={picked}
                     disabled={!picked && selected.length === 2}
@@ -395,8 +457,8 @@ export default function Library({
                         );
                     }}
                   >
-                    {picked ? <Check size={17} /> : <Scales size={17} />}
-                    {picked ? "Selected" : "Compare"}
+                    {picked ? <Check size={23} /> : <Scales size={23} />}
+                    {list && (picked ? "Selected" : "Compare")}
                   </button>
                 </div>
               );
@@ -481,6 +543,7 @@ export default function Library({
           )}
         </>
       )}
+      <SupportSummary compact />
       <p className="library-source">
         Player-card data from{" "}
         <a href="https://ringsdb.com/api/" target="_blank" rel="noreferrer">

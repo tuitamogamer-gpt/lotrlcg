@@ -1,867 +1,702 @@
-/* An illustrated opening spread with independent landscape, atmosphere and foliage. */
+/* A full-width panorama above the three illustrated setup links. */
 .redbook .lobby {
-  --landing-gutter: clamp(20px, 4vw, 64px);
-  padding-top: 0;
+  --gutter: max(clamp(20px, 4.8vw, 76px), (100vw - 1392px)/2);
+  --step-size: clamp(144px, min(15vw, 21svh), 250px);
+  --overlap: clamp(15px, 2.6svh, 35px);
+  max-width: none;
+  padding: 0 var(--gutter) 32px;
+  animation: none;
+  row-gap: 22px;
 }
-/* Each scenery's light: registered so the colours cross-fade with the art. */
-@property --landing-accent {
-  syntax: "<color>";
-  inherits: true;
-  initial-value: #d9c18a;
-}
-@property --landing-accent-light {
-  syntax: "<color>";
-  inherits: true;
-  initial-value: #f6e9bd;
-}
-@property --landing-shade {
-  syntax: "<color>";
-  inherits: true;
-  initial-value: #081510;
+.landing-hero,
+.journey-steps {
+  grid-column: 1/-1;
+  font-size-adjust: none;
+  font-family: var(--sans);
 }
 .landing-hero {
-  --landing-accent: #d9c18a;
-  --landing-accent-light: #f6e9bd;
-  --landing-shade: #081510;
-  grid-column: 1 / -1;
+  --sun: #ffc963;
+  --duration: 24s;
   position: relative;
   isolation: isolate;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  min-height: clamp(610px, calc(100svh - 176px), 900px);
-  margin: 0 calc(-1 * var(--landing-gutter)) 20px;
-  padding: 72px var(--landing-gutter) 106px;
+  display: grid;
+  align-items: center;
+  margin-inline: calc(-1 * var(--gutter));
   overflow: hidden;
-  background: #111f1b;
-  color: #f4ecd6;
-  transition:
-    --landing-accent 1.6s ease,
-    --landing-accent-light 1.6s ease,
-    --landing-shade 1.6s ease;
+  min-height: clamp(
+    440px,
+    calc(
+      100svh - var(--mast-height) - var(--step-size) + var(--overlap) - 28px
+    ),
+    min(55vw, 960px)
+  );
+  padding: clamp(48px, 6vh, 84px) var(--gutter)
+    calc(var(--overlap) + clamp(58px, 7vh, 100px));
+  background: var(--night);
+  color: var(--ivory);
 }
-.landing-hero[data-tone="dawn"] {
-  --landing-accent: #f0c27e;
-  --landing-accent-light: #fff1cf;
-  --landing-shade: #0b1417;
+.landing-hero[data-scene="anduin"] {
+  --sun: #ffd392;
 }
-.landing-hero[data-tone="ember"] {
-  --landing-accent: #ff8438;
-  --landing-accent-light: #ffd28c;
-  --landing-shade: #09090d;
+.landing-hero[data-scene="dol-guldur"] {
+  --sun: #ff8433;
 }
 .landing-scene,
+.landing-drift,
+.landing-drift :is(img, video),
 .landing-shade,
 .landing-atmosphere {
   position: absolute;
   inset: 0;
+  width: 100%;
+  height: 100%;
   pointer-events: none;
 }
 .landing-scene {
-  z-index: -1;
-  overflow: hidden;
+  z-index: -3;
 }
-.landing-landscape {
-  position: absolute;
-  inset: -100px -20px -30px;
+.landing-drift {
+  animation: approach var(--duration) ease-in-out infinite alternate;
 }
-.landing-landscape-drift {
-  position: absolute;
-  inset: 0;
-}
-/* Sceneries are stacked; the one in view fades in and drifts closer, and a
-   scenery that has left resets its zoom only once it is out of sight. */
-.landing-landscape-image {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
+.landing-drift :is(img, video) {
   object-fit: cover;
   opacity: 0;
-  transform: scale(1.02);
-  transition:
-    opacity 1.8s ease,
-    transform 0s linear 1.8s;
+  transition: opacity 1.8s;
 }
-.landing-landscape-image.is-active {
+.landing-drift img.is-active,
+.landing-drift video.river-playing {
   opacity: 1;
-  transform: scale(1.1);
-  transition:
-    opacity 1.8s ease,
-    transform 15s cubic-bezier(0.25, 0.4, 0.45, 1);
 }
 .landing-shade {
+  z-index: -2;
   background:
     linear-gradient(
-      90deg,
-      color-mix(in srgb, var(--landing-shade) 80%, transparent) 0%,
-      color-mix(in srgb, var(--landing-shade) 38%, transparent) 42%,
-      transparent 72%
-    ),
-    radial-gradient(
-      ellipse 26% 34% at 100% 0%,
-      color-mix(in srgb, var(--landing-shade) 62%, transparent),
-      transparent 78%
-    ),
-    radial-gradient(
-      ellipse 34% 30% at 100% 92%,
-      color-mix(in srgb, var(--landing-shade) 58%, transparent),
-      transparent 80%
+      0deg,
+      var(--night),
+      rgba(6, 16, 16, 0.58) 11%,
+      transparent 32%
     ),
     linear-gradient(
-      0deg,
-      #101d18 0%,
-      #101d1855 21%,
-      transparent 58%,
-      #0c181322 100%
+      90deg,
+      #051110d4 0%,
+      #0611109c 28%,
+      #06121378 40%,
+      transparent 55%
     );
 }
 .landing-atmosphere {
-  overflow: hidden;
+  z-index: -1;
+  mix-blend-mode: screen;
 }
-.landing-light {
-  position: absolute;
-  inset: -25% -15% 0 40%;
-  background: conic-gradient(
-    from 172deg at 62% 0%,
-    transparent 0deg,
-    #edda9221 14deg,
-    transparent 20deg,
-    #f3dfa016 26deg,
-    transparent 33deg
-  );
-  transform: rotate(-9deg);
-}
-.landing-mist {
-  position: absolute;
-  inset: 25% -20% -20% 25%;
-  background:
-    radial-gradient(ellipse at 70% 65%, #d6dcc029, transparent 53%),
-    radial-gradient(ellipse at 30% 80%, #b1c2a91c, transparent 50%);
-  animation: landing-mist 18s cubic-bezier(0.45, 0, 0.55, 1) infinite alternate;
-}
-/* The scenery's own fire: a low sun over the river, the burning tower. */
-.landing-glow {
+.sunbeam {
   position: absolute;
   inset: 0;
-  opacity: 0;
-  transition: opacity 1.8s ease;
-}
-.landing-hero[data-tone="dawn"] .landing-glow {
-  opacity: 1;
   background: radial-gradient(
-    ellipse 34% 30% at 80% 20%,
-    #ffd9903d,
-    transparent 70%
+    ellipse 31% 44% at 77% 27%,
+    #ffbf5a2e,
+    transparent
   );
+  animation: glimmer 5s ease-in-out infinite alternate;
 }
-.landing-hero[data-tone="ember"] .landing-glow {
-  opacity: 1;
-  background:
-    radial-gradient(ellipse 22% 26% at 77% 27%, #ff7a2452, transparent 70%),
-    radial-gradient(ellipse 60% 40% at 70% 100%, #ff5a1429, transparent 72%);
-  animation: landing-flicker 4.6s ease-in-out infinite;
-}
-.landing-mote {
+.landing-atmosphere i {
   position: absolute;
-  width: var(--drift-size, 3px);
-  height: var(--drift-size, 3px);
+  width: var(--radius);
+  height: var(--radius);
   border-radius: 50%;
-  background: var(--landing-accent-light);
-  box-shadow: 0 0 9px color-mix(in srgb, var(--landing-accent) 70%, transparent);
-  opacity: 0;
-  animation: landing-drift var(--drift-duration) var(--drift-delay)
-    cubic-bezier(0.4, 0, 0.6, 1) infinite;
-}
-.landing-mote:nth-of-type(n + 13) {
-  display: none;
-}
-/* Over the Necromancer's hill the motes are sparks: more of them, rising. */
-.landing-hero[data-tone="ember"] .landing-mote {
-  display: block;
-  background: #ffc37a;
+  background: #ffeac3;
   box-shadow:
-    0 0 6px #ff8a3c,
-    0 0 16px #ff5a1a9e;
-  animation-name: landing-ember;
-  animation-timing-function: cubic-bezier(0.3, 0, 0.7, 1);
+    0 0 6px 1px var(--sun),
+    0 0 10px 2px var(--sun);
+  animation: mote infinite ease-in;
 }
-.landing-foreground {
-  position: absolute;
-  inset: auto -2% -70px;
-  width: 104%;
-  height: 90%;
-  color: #0b1913;
-  opacity: 0.85;
-}
-.landing-frame {
-  position: absolute;
-  inset: 20px 22px;
-  border: 1px solid #d3bd7333;
-  pointer-events: none;
-  mask-image: linear-gradient(
-    90deg,
-    #000,
-    transparent 25%,
-    transparent 75%,
-    #000
-  );
-}
-.landing-waymark {
-  position: absolute;
-  right: 46px;
-  top: 38px;
-  display: flex;
-  align-items: center;
-  flex-direction: column;
-  color: #ecdeb6b3;
-  gap: 3px;
-  pointer-events: none;
-  text-shadow: 0 1px 6px #0b1813;
-}
-.landing-compass {
-  display: grid;
-}
-.landing-waymark span:first-child {
-  font-family: var(--serif);
-  font-size: 15px;
-}
-.landing-waymark span:last-child {
-  font-size: 10px;
-  letter-spacing: 2px;
-  margin-top: 5px;
+.landing-hero[data-moving="false"]
+  :is(
+    .landing-atmosphere i,
+    .sunbeam,
+    .landing-drift,
+    .landing-playback circle
+  ) {
+  animation-play-state: paused;
 }
 .landing-copy {
-  position: relative;
-  max-width: 680px;
-}
-.landing-eyebrow {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  color: #e5d4a4;
-  font-size: 14px;
-  font-weight: 500;
-  letter-spacing: 2.1px;
-  margin: 0 0 24px;
-}
-.landing-eyebrow > span {
-  width: 32px;
-  height: 1px;
-  background: #c4ac6b;
+  justify-self: start;
+  padding-left: clamp(0px, 1.2vw, 28px);
+  max-width: 100%;
 }
 .landing-copy h1 {
-  font-family: var(--serif);
-  font-size: clamp(72px, 8.4vw, 132px);
-  font-weight: 400;
-  line-height: 0.97;
-  letter-spacing: -2.5px;
-  margin: 0;
-  color: #f5efdd;
-  text-shadow: 0 3px 22px #0b18193d;
+  font: 500 clamp(76px, min(6.85vw, 12.4svh), 146px)/0.99 var(--display);
+  letter-spacing: -0.048em;
+  margin: 0 0 0 -0.035em;
+  color: #fff1cd;
+  filter: drop-shadow(0 4px 12px #010806a3);
 }
-/* Each line rises from behind its own edge. */
-.landing-title-line {
+.landing-copy h1 span {
   display: block;
-  overflow: hidden;
-  padding: 0.06em 0.04em 0.1em;
-  margin: -0.06em -0.04em -0.1em;
+  width: fit-content;
+  background: linear-gradient(#fff8e3 12%, #f6e7c4 75%, #e7d1a3);
+  background-clip: text;
+  color: transparent;
+  padding-inline: 0.03em;
 }
-.landing-title-line > * {
-  display: block;
+.landing-copy h1 span + span {
+  background-image: linear-gradient(#ffe8b3 6%, #f5d89e 38%, #d4a456 95%);
 }
 .landing-copy h1 em {
-  font-style: normal;
-  color: var(--landing-accent);
-  background: linear-gradient(
-    100deg,
-    var(--landing-accent) 0%,
-    var(--landing-accent) 38%,
-    var(--landing-accent-light) 50%,
-    var(--landing-accent) 62%,
-    var(--landing-accent) 100%
-  );
-  background-size: 260% 100%;
-  background-position: 100% 0;
-  -webkit-background-clip: text;
-  background-clip: text;
-  -webkit-text-fill-color: transparent;
-  text-shadow: none;
-  animation: landing-sheen 7s ease-in-out 1.6s infinite;
+  display: inline-block;
+  margin-left: -0.05em;
+  color: #ebc37d;
+  font: italic 0.84em/0.87 var(--body);
+  vertical-align: 0.03em;
 }
-.landing-vine {
+.flourish {
   display: block;
-  width: 270px;
-  max-width: 70%;
-  height: 22px;
-  margin: 26px 0 20px;
-  opacity: 0.8;
-}
-.landing-description {
-  margin: 0;
-  color: #e2deca;
-  font-size: 23px;
-  line-height: 1.5;
-  font-style: italic;
+  width: clamp(248px, 23vw, 400px);
+  height: auto;
+  fill: currentColor;
+  color: #dfbd78;
+  margin: clamp(14px, 2.3vh, 30px) 0;
 }
 .landing-actions {
   display: flex;
   align-items: center;
-  gap: 24px;
-  margin-top: 28px;
-  flex-wrap: wrap;
+  gap: clamp(20px, 2vw, 40px);
+  margin-top: clamp(15px, 3svh, 38px);
 }
-.landing-primary {
+.landing-actions button {
   display: inline-flex;
+  justify-content: center;
   align-items: center;
-  justify-content: space-between;
-  gap: 23px;
-  min-height: 56px;
-  padding: 7px 8px 7px 23px;
-  border: 1px solid #eedba2;
-  border-radius: 40px;
-  background: #ddc68e;
-  color: #1d2c20;
-  font-family: var(--body);
-  font-size: 18px;
-  font-weight: 600;
-  box-shadow:
-    inset 0 0 0 3px #c6aa692e,
-    0 5px 24px #111b1326;
+  gap: 10px;
+  font: 600 clamp(21px, 1.7vw, 32px)/1.18 var(--body);
+  border: none;
+  background: none;
+  color: #fff1cb;
+  min-height: 58px;
+  padding: 0;
   transition:
-    transform 0.35s cubic-bezier(0.22, 1, 0.36, 1),
-    background 0.35s cubic-bezier(0.22, 1, 0.36, 1);
-  animation: landing-beacon 3.4s ease-out 2s infinite;
+    transform 0.25s var(--ease-out),
+    filter 0.25s;
 }
-.landing-primary > span {
-  display: grid;
-  place-items: center;
-  width: 39px;
-  height: 39px;
-  border-radius: 50%;
-  background: #1b2b2112;
-  transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+.landing-actions .landing-primary {
+  color: #281a0f;
+  padding: 18px clamp(43px, 3.8vw, 76px);
+  min-height: clamp(69px, 5.3vw, 98px);
+  background: transparent url("/art/gilded-action.svg") center/100% 100%
+    no-repeat;
+  filter: drop-shadow(0 6px 10px #04090996);
+  text-shadow: 0 1px #ffedb8ad;
 }
-.landing-primary:hover {
-  background: #f1dfa9;
+.landing-actions .landing-learn {
+  text-shadow:
+    0 2px 4px #020606,
+    0 0 12px #020606;
+  font-weight: 500;
+}
+.landing-learn svg {
+  color: #edc681;
+  width: 24px;
+  height: 24px;
+}
+.landing-actions button:hover {
   transform: translateY(-2px);
+  filter: brightness(1.1) drop-shadow(0 0 18px #f6c87763);
 }
-.landing-primary:hover > span {
-  transform: translateX(2px);
-}
-.landing-primary:active {
+.landing-actions button:active {
   transform: scale(0.98);
 }
-.landing-learn {
-  display: inline-flex;
-  align-items: center;
-  gap: 9px;
-  min-height: 46px;
-  border: 0;
-  padding: 4px 0;
-  color: #f1e8cc;
-  background: transparent;
-  font-size: 18px;
-  text-underline-offset: 6px;
-}
-.landing-learn:hover {
-  text-decoration: underline;
-}
 .landing-save-note {
+  font: 500 19px/1.3 var(--body);
+  margin: 17px 0 0;
+  max-width: 35em;
   display: flex;
   align-items: center;
-  gap: 8px;
-  color: #cbcbb8;
-  font-size: 14px;
-  margin: 15px 0 0;
-}
-.landing-save-note svg {
-  flex-shrink: 0;
-  color: #d6bf86;
-}
-.landing-ready {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  min-height: 44px;
-  margin: -10px 0;
-  padding: 0;
-  border: none;
-  background: transparent;
-  color: var(--landing-accent-light);
-  text-align: left;
-  font: inherit;
-  font-size: 16px;
-}
-.landing-ready:hover span {
-  text-decoration: underline;
-  text-underline-offset: 4px;
+  gap: 10px;
+  color: #f9e1aa;
 }
 .landing-save-dot {
-  width: 5px;
-  height: 5px;
+  flex: none;
+  width: 7px;
+  height: 7px;
   border-radius: 50%;
-  background: #d6bf86;
-  flex-shrink: 0;
-}
-/* The fan of cards that belongs to the scenery in view. */
-.landing-fan {
-  --fan-card: clamp(140px, min(13.2vw, 24svh), 228px);
-  position: absolute;
-  right: clamp(64px, 8vw, 170px);
-  top: 45%;
-  width: calc(var(--fan-card) * 2.4);
-  height: calc(var(--fan-card) * 1.4 + 56px);
-  margin-top: calc((var(--fan-card) * 1.4 + 56px) / -2);
-  transform-style: preserve-3d;
-}
-.landing-fan-glow {
-  position: absolute;
-  inset: 4% -4% -8%;
-  background: radial-gradient(
-    closest-side,
-    color-mix(in srgb, var(--landing-accent) 42%, transparent),
-    transparent 74%
-  );
-  filter: blur(22px);
-  animation: landing-breathe 5.5s ease-in-out infinite alternate;
-}
-.landing-fan-cards {
-  position: absolute;
-  inset: 0;
-  display: grid;
-  place-items: center;
-  animation: landing-float 6.5s ease-in-out infinite alternate;
-}
-.landing-fan-cards img {
-  grid-area: 1 / 1;
-  width: var(--fan-card);
-  height: auto;
-  border-radius: 4.6% / 3.3%;
-  transform-origin: 50% 100%;
-  box-shadow:
-    0 0 0 1px #0000008c,
-    0 22px 44px #000000b3,
-    0 0 26px color-mix(in srgb, var(--landing-accent) 26%, transparent);
-  cursor: default;
-}
-.landing-fan-cards img.is-front {
-  z-index: 2;
+  background: #97cea6;
+  box-shadow: 0 0 9px #86ed8db0;
 }
 .landing-scenes {
   position: absolute;
-  right: 54px;
-  bottom: 104px;
-  display: grid;
-  justify-items: end;
-  gap: 8px;
-}
-.landing-scene-caption {
-  display: grid;
-  gap: 7px;
-  text-align: right;
-  color: #ebe2c5;
-  text-shadow: 0 1px 10px #060c0a;
-}
-.landing-pips {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 15px;
+  right: var(--gutter);
+  bottom: calc(var(--overlap) + 15px);
+  text-shadow: 0 1px 8px #000;
 }
-.landing-pips button {
-  min-height: 44px;
-  width: 44px;
-  padding: 13px 0;
-  border: 0;
+.landing-place {
+  color: #f2e4c7;
+  letter-spacing: 0.02em;
+  font: 500 20px/1.2 var(--body);
+  animation: appear 0.5s both;
+}
+.scene-picker {
+  display: flex;
+  align-items: center;
+}
+.scene-picker button {
+  position: relative;
   background: none;
-  cursor: pointer;
-}
-.landing-pips button.landing-playback {
   display: grid;
   place-items: center;
+  width: 31px;
+  height: 44px;
+  color: #f0dbab;
   padding: 0;
-  color: var(--landing-accent-light);
 }
-.landing-hero:not(.is-in-view) .landing-pips button.is-active i::after {
-  animation: none;
+.scene-picker span {
+  width: 8px;
+  height: 8px;
+  transform: rotate(45deg);
+  border: 1px solid #f7d99f;
+  transition:
+    background 0.3s,
+    box-shadow 0.3s;
 }
-.landing-pips i {
+.scene-picker button[aria-pressed="true"] span,
+.scene-picker button:hover span {
+  background: #f5d48e;
+  box-shadow: 0 0 9px #ffc35999;
+}
+.scene-picker button[aria-pressed="true"] span {
+  outline: 1px solid #ebc27ca8;
+  outline-offset: 3px;
+}
+.scene-picker .landing-playback {
+  margin-left: 5px;
+  width: 36px;
+}
+.landing-playback svg:last-child {
+  position: absolute;
+  transform: rotate(-90deg);
+  border-radius: 50%;
+  background: #0b191750;
+  border: 1px solid #e6c98e5c;
+}
+.landing-playback svg:first-child {
+  z-index: 1;
+}
+.landing-playback circle {
+  fill: none;
+  stroke: #f7d49b;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: scene-timer var(--duration) linear both;
+}
+
+.journey-steps {
+  z-index: 1;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: clamp(12px, 1.4vw, 32px);
+  margin: calc(-22px - var(--overlap)) -1.4vw 20px;
+}
+.journey-steps a {
+  display: flex;
+  isolation: isolate;
   position: relative;
-  display: block;
-  height: 2px;
-  border-radius: 2px;
-  background: #ebe2c54d;
-  overflow: hidden;
-  transition: background 0.3s ease;
+  justify-content: center;
+  flex-direction: column;
+  align-items: flex-start;
+  min-height: var(--step-size);
+  padding: 24px clamp(20px, 2.2vw, 48px);
+  color: var(--ivory);
+  text-decoration: none;
+  text-shadow:
+    0 1px 5px #000,
+    0 2px 12px #000;
+  transition: transform 0.32s var(--ease-out);
 }
-.landing-pips button:hover i {
-  background: #ebe2c599;
-}
-.landing-pips button.is-active i::after {
-  content: "";
+.journey-steps img,
+.journey-steps a::before {
   position: absolute;
   inset: 0;
-  background: var(--landing-accent-light);
-  transform-origin: left;
-  animation: landing-pip var(--scene-seconds, 9s) linear both;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  mask-image:
+    linear-gradient(90deg, transparent, black 13% 88%, transparent),
+    linear-gradient(0deg, transparent, black 17% 82%, transparent);
+  mask-composite: intersect;
 }
-.landing-scene-caption > span {
-  font-size: 11px;
-  letter-spacing: 2px;
+.journey-steps img {
+  object-fit: cover;
+  object-position: 70% 45%;
+  z-index: -2;
+  transition:
+    transform 0.55s var(--ease-out),
+    filter 0.5s;
 }
-.landing-scene-caption > em {
-  font-size: 19px;
+.journey-steps a::before {
+  content: "";
+  z-index: -1;
+  background: linear-gradient(
+    90deg,
+    #071211f2,
+    #071211b8 33%,
+    #07121133 61%,
+    transparent
+  );
 }
-.landing-bottom {
+.journey-steps .landing-ready img {
+  object-position: center 66%;
+}
+.journey-steps strong {
+  font: 600 clamp(25px, 2.2vw, 39px)/1.12 var(--body);
+  color: #ffefcb;
+  margin: 0 0 6px;
+}
+.journey-steps .step-value {
+  max-width: 77%;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: #f8f3e7;
+  font: 400 clamp(18px, 1.5vw, 25px)/1.24 var(--body);
+}
+.journey-steps svg {
   position: absolute;
-  bottom: 0;
-  inset-inline: var(--landing-gutter);
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 24px;
-  min-height: 83px;
-  border-top: 1px solid #d4c38b40;
+  left: clamp(20px, 2.2vw, 48px);
+  bottom: 12%;
+  width: 32px;
+  height: 25px;
+  color: #f5cd83;
+  filter: drop-shadow(0 1px 4px black);
+  opacity: 0;
+  transition:
+    transform 0.3s var(--ease-out),
+    opacity 0.3s;
 }
-.landing-facts {
-  display: flex;
-  align-items: center;
-  gap: clamp(20px, 3vw, 42px);
+.journey-steps a:is(:hover, :focus-visible) {
+  transform: translateY(-3px);
 }
-.landing-facts > span {
-  display: flex;
-  align-items: baseline;
-  gap: 9px;
-  color: #dbd9c6;
-  font-size: 15px;
+.journey-steps a:is(:hover, :focus-visible) img {
+  transform: scale(1.05);
+  filter: brightness(1.16);
 }
-.landing-facts strong {
-  color: var(--landing-accent);
-  font-variant-numeric: tabular-nums;
-  font-family: var(--serif);
-  font-size: 25px;
-  font-weight: 400;
-  font-size-adjust: none;
+.journey-steps a:is(:hover, :focus-visible) svg {
+  opacity: 1;
+  transform: translateX(5px);
 }
-.landing-explore {
-  display: flex;
-  align-items: center;
-  gap: 13px;
-  padding: 10px 0;
-  min-height: 44px;
-  border: 0;
-  color: #e4d8b8;
-  background: transparent;
-  font-size: 15px;
+.redbook .official-resources {
+  background: #0c191a;
+  border-color: var(--line);
+  border-radius: 4px;
+  color: #e6dec9;
 }
-.landing-explore svg {
-  transition: transform 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+.redbook .official-resources p,
+.redbook .lobby-footer {
+  color: #aebdb7;
 }
-.landing-explore:hover svg {
-  transform: translateY(4px);
+.redbook .official-resources a,
+.redbook .lobby-footer button,
+.redbook .lobby-footer button span {
+  color: #e1c388;
 }
-.landing-hero button:focus-visible {
-  outline: 2px solid #fff1b7;
-  outline-offset: 5px;
+.redbook .official-resources a:hover,
+.redbook .lobby-footer button:hover {
+  color: #ffeabe;
 }
-.landing-hero:not(.is-in-view)
-  :is(
-    .landing-mist,
-    .landing-mote,
-    .landing-glow,
-    .landing-fan-glow,
-    .landing-fan-cards,
-    .landing-primary,
-    .landing-copy h1 em,
-    .landing-pips i::after
-  ) {
-  animation-play-state: paused;
-}
-#fellowship-setup {
-  scroll-margin-top: 112px;
-}
-#fellowship-setup:focus {
-  outline: none;
-}
-#fellowship-setup:focus-visible {
-  outline: 2px solid #846b36;
-  outline-offset: 6px;
-}
-/* A ruled footer rather than a panel: with no side padding, a tinted
-   background left the text touching the edges of a visible box. */
-.redbook .lobby > .official-resources {
-  margin-top: 8px;
-  background: none;
-  border-width: 1px 0 0;
-  padding: 24px 0 8px;
-}
-@keyframes landing-mist {
+@keyframes approach {
   from {
-    transform: translate3d(-3%, 2%, 0);
+    scale: 1.023;
   }
   to {
-    transform: translate3d(4%, -3%, 0);
+    scale: 1.08;
   }
 }
-@keyframes landing-drift {
-  0%,
-  100% {
-    opacity: 0;
-    transform: translate3d(0, 14px, 0);
+@keyframes glimmer {
+  from {
+    opacity: 0.1;
   }
-  35% {
-    opacity: 0.65;
-  }
-  75% {
-    opacity: 0.25;
-  }
-  99% {
-    transform: translate3d(24px, -48px, 0);
+  to {
+    opacity: 0.92;
   }
 }
-@keyframes landing-ember {
+@keyframes mote {
   0% {
     opacity: 0;
-    transform: translate3d(0, 40px, 0) scale(0.6);
+    transform: translate3d(-26px, 45px, 0);
   }
-  20% {
-    opacity: 0.95;
+  30% {
+    opacity: 0.66;
   }
   60% {
-    opacity: 0.7;
-    transform: translate3d(-14px, -90px, 0) scale(1);
+    opacity: 0.22;
+    transform: translate3d(12px, -30px, 0);
+  }
+  78% {
+    opacity: 0.54;
   }
   100% {
     opacity: 0;
-    transform: translate3d(18px, -190px, 0) scale(0.4);
+    transform: translate3d(-3px, -100px, 0);
   }
 }
-@keyframes landing-flicker {
-  0%,
-  100% {
-    opacity: 0.85;
-  }
-  22% {
-    opacity: 1;
-  }
-  41% {
-    opacity: 0.72;
-  }
-  63% {
-    opacity: 0.96;
-  }
-  80% {
-    opacity: 0.78;
-  }
-}
-@keyframes landing-sheen {
-  0%,
-  55% {
-    background-position: 100% 0;
-  }
-  100% {
-    background-position: 0% 0;
-  }
-}
-@keyframes landing-beacon {
-  0% {
-    box-shadow:
-      inset 0 0 0 3px #c6aa692e,
-      0 5px 24px #111b1326,
-      0 0 0 0 color-mix(in srgb, var(--landing-accent-light) 55%, transparent);
-  }
-  60%,
-  100% {
-    box-shadow:
-      inset 0 0 0 3px #c6aa692e,
-      0 5px 24px #111b1326,
-      0 0 0 18px transparent;
-  }
-}
-@keyframes landing-float {
-  from {
-    transform: translate3d(0, -5px, 0);
-  }
+@keyframes scene-timer {
   to {
-    transform: translate3d(0, 7px, 0);
+    stroke-dashoffset: 0;
   }
 }
-@keyframes landing-breathe {
+@keyframes appear {
   from {
-    opacity: 0.6;
-    transform: scale(0.96);
+    opacity: 0;
+    transform: translateY(12px);
   }
   to {
     opacity: 1;
-    transform: scale(1.04);
+    transform: none;
   }
 }
-@keyframes landing-pip {
+@keyframes unveil {
   from {
-    transform: scaleX(0);
+    clip-path: inset(0 100% 0 0);
   }
   to {
-    transform: scaleX(1);
+    clip-path: inset(0);
   }
 }
-@media (min-width: 1520px) {
-  .redbook .lobby {
-    max-width: 1800px;
+@media (prefers-reduced-motion: no-preference) {
+  .landing-copy h1 span {
+    animation: appear 0.83s var(--ease-out) backwards;
+  }
+  .landing-copy h1 span + span {
+    animation-delay: 0.11s;
+  }
+  .flourish {
+    animation: unveil 0.9s 0.25s var(--ease-out) backwards;
+  }
+  .landing-actions,
+  .journey-steps a {
+    animation: appear 0.72s 0.28s var(--ease-out) backwards;
+  }
+  .landing-actions {
+    animation-delay: 0.36s;
+  }
+  .journey-steps a {
+    animation-delay: 0.43s;
+  }
+  .journey-steps a:nth-child(2) {
+    animation-delay: 0.5s;
+  }
+  .journey-steps a:nth-child(3) {
+    animation-delay: 0.57s;
   }
 }
-@media (max-width: 1099px) {
-  .landing-hero {
-    min-height: 660px;
-    padding-top: 62px;
+@media (max-width: 1080px) {
+  .landing-copy {
+    padding-left: 0;
   }
   .landing-copy h1 {
-    font-size: clamp(70px, 9vw, 96px);
+    font-size: 7.5vw;
   }
-  .landing-scene-caption,
-  .landing-fact-extra {
+  .landing-actions button {
+    padding-inline: 16px;
+    min-height: 50px;
+    font-size: 20px;
+  }
+  .landing-actions .landing-primary {
+    gap: 12px;
+  }
+  .journey-steps a {
+    padding: 17px;
+  }
+  .journey-steps strong {
+    font-size: 24px;
+    max-width: 99%;
+  }
+  .journey-steps svg {
     display: none;
   }
-  .landing-scenes {
-    right: var(--landing-gutter);
-    bottom: 88px;
-  }
-  .landing-facts {
-    gap: 22px;
-  }
-  .landing-facts > span {
-    font-size: 14px;
-  }
-  .landing-explore {
-    font-size: 0;
-  }
-  #fellowship-setup {
-    scroll-margin-top: 24px;
-  }
 }
-@media (max-width: 599px) {
+@media (max-width: 899px) {
   .redbook .lobby {
-    --landing-gutter: 16px;
+    --gutter: 24px;
+    --step-size: 142px;
   }
   .landing-hero {
-    min-height: 730px;
-    padding: 65px 24px 156px;
-    margin-bottom: 0;
-    justify-content: center;
-  }
-  .landing-landscape {
-    inset: -50px -20px -10px;
-  }
-  .landing-scenes {
-    inset: 14px auto auto 18px;
-  }
-  .landing-pips button {
-    padding: 21px 0;
-    width: 38px;
+    min-height: 550px;
+    padding-bottom: 96px;
   }
   .landing-shade {
     background:
-      linear-gradient(90deg, #0a1814b8, #0b1b1470 80%),
-      linear-gradient(0deg, #101d18, transparent 85%);
+      linear-gradient(0deg, var(--night), transparent 33%),
+      linear-gradient(90deg, #061211de, #06121195 40%, transparent 68%);
   }
-  .landing-frame {
-    inset: 12px;
-  }
-  .landing-waymark {
-    right: 23px;
-    top: 23px;
-  }
-  .landing-waymark svg {
-    width: 32px;
-    height: 32px;
-  }
-  .landing-waymark > span:not(.landing-compass) {
-    display: none;
-  }
-  .landing-eyebrow {
-    font-size: 14px;
-    letter-spacing: 1.4px;
-    max-width: 245px;
-    margin-bottom: 26px;
-  }
-  .landing-eyebrow > span {
-    display: none;
-  }
-  .landing-copy h1 {
-    font-size: clamp(59px, 13.5vw, 80px);
-    letter-spacing: -1.6px;
-  }
-  .landing-vine {
-    margin-block: 22px 17px;
-  }
-  .landing-description {
-    font-size: 20px;
-  }
-  .landing-line-break {
-    display: none;
+  .landing-scenes {
+    bottom: calc(var(--overlap) + 5px);
   }
   .landing-actions {
-    gap: 9px 24px;
-    margin-top: 26px;
+    gap: 10px;
   }
-  .landing-primary {
+  .landing-actions button {
+    font-size: 19px;
+    padding: 10px 13px;
+    gap: 7px;
+  }
+  .journey-steps {
+    gap: 10px;
+  }
+  .journey-steps a {
+    padding: 14px;
+    justify-content: flex-end;
+  }
+  .journey-steps a::before {
+    background:
+      linear-gradient(0deg, #061416f5, #08131361 70%, transparent),
+      linear-gradient(90deg, #06141685, transparent);
+  }
+  .journey-steps strong {
+    font-size: 23px;
+    max-width: none;
+    margin: 7px 0 4px;
+  }
+  .journey-steps .step-value {
     font-size: 17px;
-    gap: 17px;
-    min-height: 54px;
-  }
-  .landing-learn {
-    font-size: 17px;
-  }
-  .landing-save-note {
-    font-size: 14px;
-    align-items: flex-start;
-    max-width: 280px;
-  }
-  .landing-save-note svg,
-  .landing-save-dot {
-    margin-top: 5px;
-  }
-  .landing-bottom {
-    inset-inline: 24px;
-    min-height: 124px;
-    align-items: center;
-    gap: 12px;
-  }
-  .landing-facts {
-    flex: 1;
-    gap: 12px;
-    align-items: flex-start;
-  }
-  .landing-facts > span {
-    flex: 1;
-    flex-direction: column;
-    gap: 1px;
-    font-size: 14px;
-    line-height: 1.25;
-  }
-  .landing-facts strong {
-    font-size: 24px;
-  }
-  .landing-explore {
-    display: none;
   }
 }
-/* Keep the closed mobile masthead from leaking its long subtitle over the art. */
-@media (max-width: 899px) {
-  .redbook .sidebar {
-    overflow-x: clip;
+@media (max-width: 700px) {
+  .redbook .lobby {
+    --gutter: 16px;
+    --step-size: 126px;
+    --overlap: 12px;
+  }
+  .landing-hero {
+    text-align: center;
+    align-content: end;
+    min-height: clamp(500px, 67svh, 690px);
+    padding: 228px 16px 49px;
+  }
+  .landing-copy {
+    justify-self: center;
+    display: flex;
+    align-items: center;
+    flex-direction: column;
+    width: 100%;
+    min-width: 0;
+  }
+  .landing-scene {
+    height: 61%;
+  }
+  .landing-drift :is(img, video) {
+    object-position: 72% 40% !important;
+  }
+  .landing-shade {
+    background:
+      linear-gradient(
+        0deg,
+        var(--night) 0% 39%,
+        #091515bc 52%,
+        transparent 79%
+      ),
+      linear-gradient(180deg, #02060433, transparent 30%);
+  }
+  .landing-copy h1 {
+    font-size: clamp(45px, 13.1vw, 74px);
+    line-height: 1.02;
+  }
+  .landing-copy h1 span {
+    margin: auto;
+  }
+  .flourish {
+    width: 206px;
+    margin: 12px 0;
+  }
+  .landing-actions {
+    margin-top: 23px;
+    width: min(100%, 390px);
+    gap: 10px;
+    flex-direction: column;
+  }
+  .landing-actions button {
+    width: 100%;
+    font-size: 21px;
+    min-height: 49px;
+  }
+  .landing-actions .landing-learn {
+    width: auto;
+    min-height: 44px;
+    background: none;
+    border-color: transparent;
+  }
+  .landing-save-note {
+    margin: 8px 0 0;
+    font-size: 17px;
+  }
+  .landing-scenes {
+    top: 7px;
+    right: 10px;
+    bottom: auto;
+  }
+  .landing-place {
+    display: none;
+  }
+  .scene-picker {
+    background: #06110ea6;
+    padding: 0 4px;
+    border-radius: 30px;
+  }
+  .scene-picker button {
+    width: 36px;
+    height: 38px;
+  }
+  .journey-steps {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+  .journey-steps a {
+    justify-content: center;
+    padding: 16px 21px;
+  }
+  .journey-steps a::before {
+    background: linear-gradient(
+      90deg,
+      #071314ed,
+      #0713149e 46%,
+      transparent 81%
+    );
+  }
+  .journey-steps strong {
+    font-size: 26px;
+  }
+  .journey-steps img {
+    object-position: 70% 34%;
+  }
+  .journey-steps a:first-child img {
+    object-position: 70% 28%;
+  }
+}
+@media (max-width: 360px) {
+  .landing-hero {
+    padding-top: 189px;
+    padding-bottom: 28px;
+    min-height: 492px;
+  }
+  .landing-copy h1 {
+    font-size: 13vw;
   }
 }
 @media (prefers-reduced-motion: reduce) {
   .landing-hero *,
   .landing-hero *::before,
-  .landing-hero *::after {
+  .journey-steps * {
     animation: none !important;
     transition: none !important;
   }
-  .landing-mote {
-    opacity: 0.35;
+  .journey-steps a:hover,
+  .journey-steps a:hover img,
+  .landing-actions button:hover {
+    transform: none;
   }
-  .landing-copy h1 em {
-    background-position: 50% 0;
+}
+@media (forced-colors: active) {
+  .landing-copy h1 span {
+    color: CanvasText;
   }
 }

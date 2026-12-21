@@ -1,4 +1,5 @@
 import type { GameState } from "../game/types";
+import { renderTableSound, type TableSound } from "./table-sounds";
 import type {
   SignificantMoment,
   SignificantMomentKind,
@@ -17,8 +18,15 @@ export const AUDIO_CUES: Record<SignificantMomentKind, string> = {
 export interface AudioPreferences {
   muted: boolean;
   volume: number;
+  voice: boolean;
+  effects: boolean;
 }
-export const DEFAULT_AUDIO: AudioPreferences = { muted: false, volume: 0.3 };
+export const DEFAULT_AUDIO: AudioPreferences = {
+  muted: false,
+  volume: 0.3,
+  voice: true,
+  effects: true,
+};
 export function parseAudioPreferences(raw: string | null): AudioPreferences {
   try {
     const value = JSON.parse(raw ?? "null");
@@ -29,6 +37,12 @@ export function parseAudioPreferences(raw: string | null): AudioPreferences {
         typeof value?.volume === "number" && Number.isFinite(value.volume)
           ? Math.max(0, Math.min(1, value.volume))
           : DEFAULT_AUDIO.volume,
+      voice:
+        typeof value?.voice === "boolean" ? value.voice : DEFAULT_AUDIO.voice,
+      effects:
+        typeof value?.effects === "boolean"
+          ? value.effects
+          : DEFAULT_AUDIO.effects,
     };
   } catch {
     return { ...DEFAULT_AUDIO };
@@ -66,6 +80,7 @@ export class SignificantAudioPlayer {
   private gain: GainNode | null = null;
   private source: AudioBufferSourceNode | null = null;
   private buffers = new Map<string, Promise<AudioBuffer>>();
+  private effects = new Map<TableSound, AudioBuffer>();
   private seen = new Set<string>();
   private active: Cue | null = null;
   private pending: Cue | null = null;
@@ -99,13 +114,19 @@ export class SignificantAudioPlayer {
         preferences.volume,
         this.context.currentTime,
       );
-    if (preferences.muted || preferences.volume === 0) this.stop();
+    if (
+      preferences.muted ||
+      preferences.volume === 0 ||
+      (this.active ? !preferences.voice : !preferences.effects)
+    )
+      this.stop();
   }
   /** Called only by native pointer/key/touch gestures, including enabling sound. */
   unlock() {
     if (
       this.disposed ||
       this.preferences.muted ||
+      (!this.preferences.voice && !this.preferences.effects) ||
       this.preferences.volume === 0 ||
       document.hidden
     )
@@ -129,6 +150,44 @@ export class SignificantAudioPlayer {
       /* Optional audio cannot interrupt a game action. */
     }
   }
+  /** Effects are immediate and disposable. Never queue behind a spoken cue
+   * or play a burst of old sounds when a suspended context resumes. */
+  feedback(kind: TableSound) {
+    const context = this.context;
+    if (
+      !this.enabled ||
+      this.disposed ||
+      !this.gesture ||
+      this.preferences.muted ||
+      !this.preferences.effects ||
+      this.preferences.volume === 0 ||
+      document.hidden ||
+      context?.state !== "running" ||
+      !this.gain ||
+      this.active ||
+      this.source
+    )
+      return;
+    try {
+      let buffer = this.effects.get(kind);
+      if (!buffer) {
+        buffer = renderTableSound(context, kind);
+        this.effects.set(kind, buffer);
+      }
+      const source = context.createBufferSource();
+      source.buffer = buffer;
+      source.connect(this.gain);
+      source.onended = () => {
+        source.disconnect();
+        if (source === this.source) this.source = null;
+      };
+      this.source = source;
+      source.start();
+    } catch {
+      // Optional Web Audio support must never prevent a game action.
+      this.stop();
+    }
+  }
   announce(id: string, kind: SignificantMomentKind) {
     if (this.disposed || this.seen.has(id)) return;
     this.seen.add(id);
@@ -142,6 +201,7 @@ export class SignificantAudioPlayer {
     if (
       !this.enabled ||
       this.preferences.muted ||
+      !this.preferences.voice ||
       this.preferences.volume === 0 ||
       document.hidden ||
       !this.gesture ||
@@ -149,6 +209,7 @@ export class SignificantAudioPlayer {
     )
       return;
     const cue = { id, kind };
+    if (!this.active && this.source) this.stop();
     if (this.active) {
       if (endgame(cue)) this.stop();
       else if (endgame(this.active)) return;
@@ -185,6 +246,7 @@ export class SignificantAudioPlayer {
         !this.enabled ||
         document.hidden ||
         this.preferences.muted ||
+        !this.preferences.voice ||
         this.preferences.volume === 0 ||
         context.state !== "running"
       ) {
@@ -238,5 +300,6 @@ export class SignificantAudioPlayer {
     if (this.context && this.context.state !== "closed")
       void this.context.close().catch(() => {});
     this.buffers.clear();
+    this.effects.clear();
   }
 }

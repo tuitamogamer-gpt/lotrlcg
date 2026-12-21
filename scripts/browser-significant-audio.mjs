@@ -295,26 +295,34 @@ try {
     await play(p, "01013");
     await p.locator(".turn-actions .primary:visible").first().click();
     await reviewedState(p);
+    const actions = (await probe(p)).starts;
+    assert.equal(actions.length, 1, "one card sound, no generic phase sounds");
     assert.equal(
-      (await probe(p)).starts.length,
-      0,
-      "routine actions have no sound",
+      actions[0].src,
+      undefined,
+      "no voice or network asset for a card play",
     );
-    checks.push(`${width}-routine-silent`);
+    assert.ok(actions[0].duration > 0.15 && actions[0].duration < 0.17);
+    assert.ok(Math.abs(actions[0].volume - 0.3) < 0.00001);
+    checks.push(`${width}-local-card-sound`);
     await p
       .locator('button[aria-label="Table preferences"]:visible')
       .first()
       .click();
     const voice = p.getByRole("checkbox", { name: /Voice announcements/ });
+    const effects = p.getByRole("checkbox", { name: /Card and token sounds/ });
     assert.equal(await voice.isChecked(), true);
+    assert.equal(await effects.isChecked(), true);
     assert.equal(
       await p
-        .getByRole("slider", { name: "Voice volume", exact: true })
+        .getByRole("slider", { name: "Game volume", exact: true })
         .inputValue(),
       "30",
     );
     await voice.uncheck();
-    const volume = p.getByRole("slider", { name: "Voice volume", exact: true });
+    assert.equal(await effects.isChecked(), true);
+    await effects.uncheck();
+    const volume = p.getByRole("slider", { name: "Game volume", exact: true });
     await volume.focus();
     await volume.press("Home");
     for (let i = 0; i < 9; i++) await volume.press("ArrowRight");
@@ -327,9 +335,10 @@ try {
       .first()
       .click();
     assert.equal(await voice.isChecked(), false);
+    assert.equal(await effects.isChecked(), false);
     assert.equal(
       await p
-        .getByRole("slider", { name: "Voice volume", exact: true })
+        .getByRole("slider", { name: "Game volume", exact: true })
         .inputValue(),
       "45",
     );
@@ -349,9 +358,16 @@ try {
     );
     checks.push(`${width}-muted-silent`);
     await load(p, stage, true);
-    await p.locator('button[aria-label="Table preferences"]:visible').first().click();
+    await p
+      .locator('button[aria-label="Table preferences"]:visible')
+      .first()
+      .click();
     await voice.check();
-    await p.getByRole("button", { name: "Close dialog", exact: true }).last().click();
+    assert.equal(await effects.isChecked(), false);
+    await p
+      .getByRole("button", { name: "Close dialog", exact: true })
+      .last()
+      .click();
     await play(p, "01073");
     let s = await saved(p);
     await choose(p, s.choice.options.find((o) => o.code === W.cornered).id);

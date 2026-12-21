@@ -1,128 +1,49 @@
-/* An open collection of printed starter decks, shared by every setup flow. */
-#fellowship-setup {
-  scroll-margin-top: 100px;
-}
-.redbook .fellowship-builder .builder-heading h2 {
-  font-size: clamp(25px, 2.4vw, 35px);
-}
-.deck-picker-heading {
-  display: flex;
-  justify-content: space-between;
-  align-items: baseline;
-  gap: 16px;
-  margin: 24px 0 14px;
-}
-.deck-picker-heading h3 {
-  font-size: 21px;
-  color: #34392c;
-}
-.deck-picker-heading > span {
-  font-size: 14px;
-  color: #655e4e;
-  letter-spacing: 1px;
-}
+/* One deck picker, used in Adventures, My fellowship and campaign setup. */
 .deck-picker {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 16px;
 }
-.deck-picker-group {
+.redbook .deck-picker .deck-picker-group {
   grid-column: 1 / -1;
   margin: 12px 0 0;
-  color: #4b513d;
-  font-size: 19px;
-  font-weight: 600;
+  color: var(--setup-gold);
+  font: 500 20px/1.35 var(--body);
 }
 .deck-choice {
-  --sphere: #715584;
   position: relative;
   min-width: 0;
-  background: #f8f3e6;
-  color: #302d25;
-  border: 1px solid #a89b7b;
-  border-top: 4px solid var(--sphere);
-  border-radius: 3px 15px 3px 3px;
-  box-shadow: 0 4px 10px #3429140d;
   overflow: hidden;
   display: flex;
   flex-direction: column;
-}
-.deck-choice.sphere-tactics {
-  --sphere: #9b453d;
-}
-.deck-choice.sphere-spirit {
-  --sphere: #426c93;
-}
-.deck-choice.sphere-lore {
-  --sphere: #486d44;
-}
-.deck-choice.is-selected {
-  outline: 2px solid #455940;
-  outline-offset: 3px;
-  background: #fffbed;
-  box-shadow: 0 7px 18px #323e221c;
 }
 .deck-choice-select {
   display: flex;
   flex: 1;
   flex-direction: column;
-  width: 100%;
-  padding: 16px 13px 0;
   text-align: left;
-  background: transparent;
-  color: inherit;
-}
-.deck-choice-select:hover:not(:disabled) {
-  background: #ded1ad33;
+  min-width: 0;
 }
 .deck-choice-top {
   display: flex;
   justify-content: space-between;
   width: 100%;
   align-items: center;
-  margin-bottom: 9px;
-  color: var(--sphere);
-  font-weight: 700;
 }
 .deck-choice-top > span:first-child {
   display: flex;
   gap: 7px;
   align-items: center;
-  font-size: 17px;
 }
 .deck-check {
   display: grid;
   place-items: center;
-  width: 23px;
-  height: 23px;
-  border: 1px solid #9d9277;
+  border: 1px solid;
   border-radius: 50%;
-  color: #fff8df;
-}
-.is-selected .deck-check {
-  background: #455940;
-  border-color: #455940;
-}
-.deck-choice h3 {
-  font-size: clamp(20px, 1.7vw, 27px);
-  line-height: 1.15;
-  min-height: 2.3em;
-  margin-bottom: 8px;
-  color: #303b2d;
-}
-.deck-choice p {
-  font-size: 16px;
-  line-height: 1.35;
-  min-height: 4.05em;
-  margin: 0 0 15px;
-  color: #5f5848;
 }
 .deck-hero-triptych {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 6px;
-  width: 100%;
-  margin-top: auto;
+  max-width: 100%;
 }
 .deck-hero-triptych > span {
   min-width: 0;
@@ -130,18 +51,10 @@
 }
 .deck-hero-triptych img {
   display: block;
-  width: 100%;
-  aspect-ratio: 0.7;
-  object-fit: contain;
-  filter: drop-shadow(0 2px 2px #352e2755);
 }
 .deck-hero-triptych strong {
   display: block;
   margin-top: 7px;
-  font-weight: 600;
-  font-size: 15px;
-  line-height: 1.15;
-  color: #373a2e;
   overflow-wrap: anywhere;
 }
 .deck-choice-facts {
@@ -150,9 +63,6 @@
   flex-wrap: wrap;
   justify-content: space-between;
   gap: 4px 9px;
-  margin: 15px 0 12px;
-  color: #655e4e;
-  font-size: 14px;
 }
 .deck-choice-facts > span {
   display: flex;
@@ -160,17 +70,11 @@
   gap: 4px;
 }
 .deck-choice-state {
-  display: block;
-  padding: 9px 3px;
-  border-top: 1px solid #bdb193;
   width: 100%;
   text-align: center;
-  font-size: 15px;
-  color: #4e5943;
-  font-weight: 600;
-}
-.is-selected .deck-choice-state {
-  color: #32472e;
+  padding: 9px 3px;
+  border-top: 1px solid;
+  font: 600 15px/1.3 var(--body);
 }
 .deck-view {
   display: flex;
@@ -178,21 +82,206 @@
   align-items: center;
   gap: 10px;
   width: 100%;
+  margin-top: auto;
   padding: 10px;
-  background: #e5dcc5;
-  border-top: 1px solid #c8bc9d;
-  color: #4b4636;
-  font-size: 15px;
-}
-.deck-view:hover {
-  background: #dbd0b4;
-}
-.deck-choice.is-unavailable {
-  background: #e5dfd1;
 }
 .deck-choice-select:disabled {
-  opacity: 0.67;
   cursor: not-allowed;
+}
+.redbook .deck-picker .deck-choice {
+  --sphere: #e7c784;
+  scroll-snap-align: start;
+  border: 1px solid var(--setup-line);
+  background: linear-gradient(155deg, #1a302e, #0d1e1c 90%);
+  color: var(--setup-title);
+  border-radius: 7px;
+  box-shadow: 0 4px 12px #040b0c40;
+  transition:
+    border-color 0.25s,
+    box-shadow 0.25s,
+    translate 0.25s;
+}
+.redbook .deck-picker .sphere-leadership {
+  --sphere: #d6adeb;
+}
+.redbook .deck-picker .sphere-tactics {
+  --sphere: #faa48a;
+}
+.redbook .deck-picker .sphere-lore {
+  --sphere: #a1d69f;
+}
+.redbook .deck-picker .sphere-spirit {
+  --sphere: #90c8f4;
+}
+.redbook .deck-picker .deck-choice.is-selected {
+  outline: none;
+  border-color: var(--setup-gold);
+  box-shadow:
+    0 0 0 2px #d8b16e29,
+    0 8px 18px #04090c55;
+  background: linear-gradient(140deg, #284339, #162b26 76%);
+}
+.redbook .deck-picker .deck-choice-select {
+  padding: 16px 16px 0;
+  width: 100%;
+  background: transparent;
+  border: none;
+  color: inherit;
+  gap: 0;
+}
+.redbook .deck-picker .deck-choice-select:focus-visible,
+.redbook .deck-picker .deck-view:focus-visible {
+  outline-offset: -3px;
+}
+.redbook .deck-picker .deck-choice-top {
+  margin: 0 0 8px;
+  color: var(--sphere);
+}
+.redbook .deck-picker .deck-choice-top > span:first-child {
+  font: var(--setup-label);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  text-wrap: balance;
+}
+.redbook .deck-picker .deck-check {
+  width: 20px;
+  height: 20px;
+  flex-shrink: 0;
+  border-color: #90a89e70;
+  background: #0715147d;
+}
+.redbook .deck-picker .is-selected .deck-check {
+  background: var(--setup-gold);
+  color: #1e311d;
+  border-color: #fff1bf;
+}
+.redbook .deck-picker .deck-choice h3 {
+  min-height: 0;
+  color: var(--setup-title);
+  font: 600 clamp(21px, 1.8vw, 25px)/1.2 var(--body);
+  letter-spacing: -0.015em;
+  margin: 0 0 12px;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+.redbook .deck-picker .deck-choice p {
+  min-height: 0;
+  order: 1;
+  font: 16px/1.3 var(--body);
+  margin: 0 0 12px;
+  color: var(--setup-subtle);
+}
+.redbook .deck-picker .deck-hero-triptych {
+  width: 100%;
+  grid-template-columns: repeat(auto-fit, minmax(26%, 1fr));
+  gap: 5px;
+  margin: 0 0 12px;
+}
+.redbook .deck-picker .deck-hero-triptych > span {
+  width: 100%;
+  max-width: 135px;
+  justify-self: center;
+}
+.redbook .deck-picker .deck-portrait {
+  display: block;
+  position: relative;
+  overflow: hidden;
+  width: 100%;
+  aspect-ratio: 0.89;
+  border-radius: 4px;
+  border: 1px solid #e6cd9452;
+  background: #0f1c19;
+  isolation: isolate;
+}
+.redbook .deck-picker .deck-portrait img {
+  position: absolute;
+  top: -9%;
+  left: -52%;
+  width: 166%;
+  max-width: none;
+  filter: none;
+  transition: scale 0.65s cubic-bezier(0.18, 0.7, 0.2, 1);
+  transform-origin: 60% 27%;
+}
+.redbook .deck-picker .deck-portrait::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  box-shadow: inset 0 0 14px #150a0380;
+}
+.redbook .deck-picker .deck-hero-triptych strong {
+  color: var(--setup-title);
+  font: 500 15px/1.1 var(--body);
+}
+/* Full provenance is accessible in the independent View deck & heroes dialog. */
+.redbook
+  .deck-picker:not(.deck-picker-compact)
+  .deck-hero-triptych
+  .card-product-note,
+.redbook .deck-picker:not(.deck-picker-compact) .deck-product-note small,
+.redbook
+  .deck-picker
+  .deck-choice:not(.is-unavailable, .deck-choice-build)
+  .deck-choice-state {
+  display: none;
+}
+.redbook .deck-picker .deck-product-note {
+  order: 3;
+  border: 0;
+  padding: 0;
+  font: 14px/1.2 var(--body);
+  color: var(--setup-subtle);
+  margin: 0 0 12px;
+}
+.redbook .deck-picker .deck-product-note strong {
+  font-weight: 400;
+  color: var(--setup-subtle);
+}
+.redbook .deck-picker .deck-choice-facts {
+  order: 2;
+  font: 500 15px/1.25 var(--body);
+  padding: 12px 0 0;
+  margin: auto 0 6px;
+  color: var(--setup-title);
+  border-top: 1px solid var(--setup-line);
+}
+.redbook .deck-picker .deck-choice-facts svg {
+  color: var(--setup-gold);
+}
+.redbook .deck-picker .deck-view {
+  background: #0a131345;
+  border-top: 1px solid var(--setup-line);
+  color: var(--setup-gold);
+  min-height: 45px;
+  font: 500 13px var(--sans);
+  transition: background 0.25s;
+}
+.redbook .deck-picker .deck-view:hover {
+  background: #c4995215;
+}
+.redbook .deck-picker .deck-choice.is-unavailable .deck-choice-select {
+  opacity: 0.7;
+}
+.redbook .deck-picker .deck-choice-state {
+  order: 4;
+  color: #f4d2a0;
+  border-color: var(--setup-line);
+}
+.redbook .deck-picker .deck-choice-build {
+  border-style: dashed;
+  align-self: stretch;
+}
+.redbook .deck-picker .deck-choice-build .deck-choice-select {
+  justify-content: center;
+  align-items: center;
+  text-align: center;
+}
+.redbook .deck-picker .deck-choice-build .deck-choice-top {
+  display: none;
+}
+.redbook .deck-picker .build-emblem {
+  margin-bottom: 12px;
+  color: var(--setup-gold);
 }
 .setup-seats {
   display: grid;
@@ -207,14 +296,6 @@
   text-align: left;
   padding: 12px;
   gap: 10px;
-  color: #534f41;
-  background: #e4ddc9;
-  border: 1px solid #b6aa8b;
-}
-.setup-seats > button[aria-pressed="true"] {
-  background: #364632;
-  border-color: #364632;
-  color: #fff6dc;
 }
 .setup-seat-number {
   flex: 0 0 30px;
@@ -230,45 +311,8 @@
   gap: 3px;
   flex: 1;
 }
-.setup-seats small {
-  font-size: 13px;
-  letter-spacing: 0.7px;
-}
 .setup-seats strong {
   font-size: 19px;
-}
-.setup-seats span span {
-  font-size: 14px;
-}
-.selected-fellowship-summary {
-  display: grid;
-  gap: 5px;
-  margin: 18px 0;
-}
-.selected-fellowship-summary > span {
-  font-size: 13px;
-  letter-spacing: 1.6px;
-  color: #ceccb0;
-}
-.selected-fellowship-summary strong {
-  font-size: 22px;
-  color: #fff0c9;
-}
-.selected-fellowship-summary small {
-  color: #eee4c9;
-  font-size: 16px;
-}
-.selected-fellowship-summary button {
-  justify-self: start;
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  background: transparent;
-  padding: 5px 0;
-  color: #e3c584;
-  text-decoration: underline;
-  text-underline-offset: 4px;
-  font-size: 15px;
 }
 .deck-preview-heroes {
   display: grid;
@@ -282,8 +326,25 @@
   align-items: center;
   gap: 6px;
   padding: 12px;
-  background: #e6ddc7;
-  color: #323b2e;
+  background: #172b29;
+  color: var(--ivory);
+  border: 1px solid var(--hairline);
+  border-radius: 5px;
+  overflow-wrap: anywhere;
+}
+.deck-preview-heroes button:hover {
+  border-color: var(--brass);
+}
+.redbook dialog.modal > .deck-product-note {
+  font: 15px/1.4 var(--body);
+}
+.redbook dialog.modal > .deck-product-note strong {
+  color: var(--brass);
+}
+.redbook .deck-preview-heroes .card-product-note,
+.redbook .campaign-hero-picker .card-product-note,
+.redbook .deck-picker-compact .card-product-note {
+  color: var(--muted);
 }
 .deck-preview-heroes img {
   width: 100%;
@@ -300,10 +361,10 @@
   gap: 10px;
   margin: 16px 0;
 }
-.deck-picker-compact h3 {
+.redbook .deck-picker-compact .deck-choice h3 {
   font-size: 18px;
 }
-.deck-picker-compact .deck-choice-select {
+.redbook .deck-picker-compact .deck-choice-select {
   padding: 12px 9px 0;
 }
 .deck-picker-compact .deck-hero-triptych strong {
@@ -327,10 +388,10 @@
 .campaign-hero-choice {
   min-width: 0;
   border: 1px solid #c2b798;
-  background: #eee7d5;
+  background: #162927;
 }
 .campaign-hero-choice.is-selected {
-  outline: 2px solid #455940;
+  outline: 2px solid var(--brass);
 }
 .campaign-hero-choice > button:first-child {
   position: relative;
@@ -341,7 +402,7 @@
   width: 100%;
   height: calc(100% - 35px);
   padding: 6px;
-  color: #302d25;
+  color: var(--ivory);
   background: transparent;
 }
 .campaign-hero-choice img {
@@ -372,8 +433,8 @@
   width: 100%;
   min-height: 35px;
   padding: 4px;
-  background: #dbd1b7;
-  color: #3e4436;
+  background: #0c1919;
+  color: var(--brass);
   font-size: 13px;
 }
 .account-nav {
@@ -445,14 +506,14 @@
   width: 100%;
   min-height: 46px;
   padding: 10px 12px;
-  background: #fffaed;
+  background: #112220;
   border: 1px solid #a39676;
-  color: #302d25;
+  color: var(--ivory);
 }
 .account-form small,
 .account-note {
   font-size: 15px;
-  color: #665c46;
+  color: var(--muted);
 }
 .account-error {
   color: #892b23;
@@ -480,12 +541,6 @@
   .deck-picker {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-  .deck-choice h3 {
-    min-height: 0;
-  }
-  .deck-choice p {
-    min-height: 2.7em;
-  }
   .campaign-hero-options {
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
@@ -495,37 +550,6 @@
   .deck-picker {
     grid-template-columns: minmax(0, 1fr);
     gap: 12px;
-  }
-  .deck-choice-select {
-    padding: 14px 14px 0;
-  }
-  .deck-choice h3 {
-    font-size: 22px;
-    min-height: 0;
-  }
-  .deck-choice p {
-    font-size: 16px;
-    min-height: 0;
-  }
-  .deck-hero-triptych {
-    gap: 8px;
-  }
-  .deck-hero-triptych strong {
-    font-size: 15px;
-  }
-  .deck-choice-facts {
-    font-size: 14px;
-  }
-  .deck-choice-state,
-  .deck-view {
-    font-size: 14px;
-  }
-  .deck-picker-heading {
-    display: block;
-  }
-  .deck-picker-heading > span {
-    display: block;
-    margin-top: 6px;
   }
   .deck-preview-heroes {
     gap: 8px;
@@ -610,7 +634,7 @@
   flex-direction: column;
 }
 .modal:has(.campaign-hero-slots) .modal-top {
-  background: #eee8d8;
+  background: #112220;
   z-index: 5;
 }
 @media (max-width: 700px) {

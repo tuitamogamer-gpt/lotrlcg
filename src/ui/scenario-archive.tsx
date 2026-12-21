@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useState } from "react";
-import { ArrowRight, MagnifyingGlass } from "@phosphor-icons/react";
+import { ArrowLeft, ArrowRight, MagnifyingGlass } from "@phosphor-icons/react";
 import { normalizeSearchText } from "../search-text";
 import type { Card, ScenarioId } from "../game/types";
 import { automatedScenarioId } from "../game/support";
 import { SCENARIOS } from "../game/scenarios";
 import { Art } from "./card-art";
+import { useArchiveNavigation } from "./use-archive-navigation";
 
 interface Recipe {
   id: string;
@@ -58,6 +59,7 @@ export default function ScenarioArchive({
   useEffect(() => setMode("all"), [resetVersion]);
   const [selected, setSelected] = useState<string | null>(null);
   const [limit, setLimit] = useState(24);
+  const archive = useArchiveNavigation();
   useEffect(() => {
     let ignore = false;
     Promise.all(
@@ -146,7 +148,10 @@ export default function ScenarioArchive({
             key={r.id}
             className="published-product scenario-recipe"
             aria-pressed={r.id === selected}
-            onClick={() => setSelected(r.id)}
+            onClick={(event) => {
+              setSelected(r.id);
+              archive.showDetail(event.currentTarget);
+            }}
           >
             <span className="published-product-kind">{modeLabel(r)}</span>
             <strong>{r.name}</strong>
@@ -187,7 +192,14 @@ export default function ScenarioArchive({
         </div>
       )}
       {recipe && (
-        <div className="published-deck-detail">
+        <div
+          className="published-deck-detail"
+          tabIndex={-1}
+          ref={archive.detail}
+        >
+          <button className="text-link" onClick={archive.returnToList}>
+            <ArrowLeft /> Back to scenario lists
+          </button>
           <h2>{recipe.name}</h2>
           <p className="published-support">
             {modeLabel(recipe)} ·{" "}

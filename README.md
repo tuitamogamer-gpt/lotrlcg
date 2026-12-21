@@ -9,9 +9,17 @@ npm ci
 npm run dev -- --host 127.0.0.1 --port 5178
 ```
 
+See [Illustrated journey](docs/ILLUSTRATED-JOURNEY.md) for the scenery controls, new artwork and browser checks.
+
+### Playing at the table
+
+Click a card to inspect it. On desktop, hover or use Tab for a larger preview. Drag a playable card up from the hand to review it. If the card needs a target, eligible cards glow. Drop onto one to preselect it or onto the open table to choose in the review. Use Escape to cancel. Only the final **Play card** confirmation spends resources.
+
+The right side shows the round, phase, main action and threat dial. **Phase help** opens the current rules and coaching tips. **N** advances the primary action, **H** jumps to the hand, **U** undoes the last action, **Shift + U** redoes it and **?** opens settings. Sound effects and voice announcements can be switched independently. New profiles start at **Ranger’s Table**. Select **Follow the adventure** to change the landscape with each quest.
+
 ### Finding a quest
 
-Select **Review setup** on the landing page to jump straight to the prepared adventure. The archive lets you combine collection, difficulty and favorites. Search words can appear in any order. Use the arrow keys to browse, Enter to select, Tab to reach a star and Escape to return to search. Favorites are local to this browser and site.
+Select **Review & begin** on the landing page to jump straight to the prepared adventure. The archive lets you combine collection, difficulty and favorites. Search words can appear in any order. Use the arrow keys to browse, Enter to select, Tab to reach a star and Escape to return to search. Favorites are local to this browser and site. In a standalone single-player setup, the dice beside **Surprise me** open **Random adventure**. Reroll the matching quest and starter deck or choose **Use setup** to review the combination before committing.
 
 ### Card details and game history
 
@@ -51,7 +59,7 @@ Campaign victories unlock the next chapter and record boons, burdens, fallen her
 
 **Decks, difficulty and records.** The **Deck builder** assembles decks from the registered Core and expansion card pool under the Rules Reference limits (one to three heroes, at least 50 cards, at most three copies) and imports public RingsDB decklists, listing unsupported cards and quantity adjustments. Unfinished lists can be saved as drafts. Cards outside your heroes’ spheres carry payment advice; they remain legal deck choices. Custom decks play in classic solo and hot-seat games and continue through campaigns and retries. Resuming compares the original list and heroes, and imported saves recover missing custom decks on this device. **Easy mode** follows the official rules: each hero begins with one extra resource and the encounter cards marked for easy mode are set aside (Core: 27/32/30 cards; Hunt: 34; Carrock: 29; Emyn Muil: 38 after setup). Finished adventures are kept in **Your record** on the Adventures page; the lowest winning score is best.
 
-The adventure atlas uses Red Book parchment, oxblood leather, and distinct scenery for each quest. During play, an illustrated cloth tabletop with three selectable imagegen playmats shows full card scans, landscape quest cards, a separate active location, physical deck/discard piles, resource/damage/progress tokens, tucked attachments, sideways exhausted characters, and a two-wheel threat counter. Other fellowships remain visible beside the active player. The desktop table keeps the hand and turn controls inside the viewport, with independent scrolling for crowded zones. Player banners show each deck’s threat, resources, hand, and remaining cards. Mouse previews, full card inspection, hand sorting/filtering, discard browsing, and a shared quest forecast remain available. Table appearance preferences are saved on this device. Fellowship choices are saved locally for guests; connected accounts can save and restore their setup across devices using **Save choices**. **This release focuses on desktop; further mobile refinement is deferred.**
+The adventure atlas uses a forest backdrop with painted scenes and groups of cards. The table has seven selectable backgrounds and shows full card scans, landscape quest cards, a separate active location, physical deck/discard piles, resource/damage/progress tokens, tucked attachments, sideways exhausted characters, and a two-wheel threat counter. Other fellowships remain visible beside the active player. The desktop table keeps the hand and turn controls inside the viewport, with independent scrolling for crowded zones. Player banners show each deck’s threat, resources, hand, and remaining cards. Mouse previews, full card inspection, hand sorting/filtering, discard browsing, and a shared quest forecast remain available. Table appearance preferences are saved on this device. Fellowship choices are saved locally for guests; connected accounts can save and restore their setup across devices using **Save choices**. On mobile, use the four shortcuts above the bottom edge to move between the table, staging, fellowship and hand.
 
 Keyboard: **1 / 2 / 3 / 4** switches player seats, **N** advances the current phase or opens a pending review, **Enter** confirms an open event review, **U** undoes the last action, **H** jumps to your hand, **?** opens preferences and shortcuts, and **Esc** closes cards or menus. Shortcuts pause during dialogs and text entry. Escape, held keys, and double clicks cannot skip reviews.
 

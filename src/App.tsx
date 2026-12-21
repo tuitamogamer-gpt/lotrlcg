@@ -226,14 +226,12 @@ import {
   BookmarkSimple,
   BookOpen,
   Books,
-  Campfire,
   CaretRight,
   Check,
   Compass,
   Diamond,
   Eye,
   Feather,
-  List,
   Mountains,
   Moon,
   Plus,
@@ -248,14 +246,11 @@ import {
   Coins,
   FloppyDisk,
   Info,
-  SpeakerHigh,
-  SpeakerSlash,
   DownloadSimple,
   SlidersHorizontal,
   Stack,
   Keyboard,
   WarningCircle,
-  UserCircle,
   Lightbulb,
 } from "@phosphor-icons/react";
 import { coachTip } from "./ui/coach";
@@ -314,12 +309,7 @@ import { singlePoolCard } from "./game/expansion-passives";
 import { motion } from "motion/react";
 import { useReducedMotion } from "./ui/use-reduced-motion";
 import "./ui/recovery.css";
-import {
-  AnimatedNumber,
-  MovingCard,
-  tableSpring,
-  useDamageFeedback,
-} from "./ui/motion";
+import { AnimatedNumber, MovingCard, useDamageFeedback } from "./ui/motion";
 import { card, plain, name } from "./game/cards";
 import { BUILT_IN_DECKS } from "./game/built-in-decks";
 import {
@@ -515,10 +505,13 @@ import {
 } from "./ui/decisions";
 import {
   AttachmentStack,
+  FellowshipResources,
   JourneyArea,
   OtherFellowships,
+  RoundTrack,
   ShadowCards,
   TableDecks,
+  TableNavigation,
   TableToken,
   questFace,
   questStageLabel,
@@ -526,6 +519,8 @@ import {
 import { ThreatCounter } from "./ui/threat";
 import { StatBadge } from "./ui/stats";
 import { TableCollection, PLAYMATS, PLAYMAT_CHOICES } from "./ui/premium";
+import { Masthead, type Page } from "./ui/masthead";
+import { GuideContents } from "./ui/guide-contents";
 import { LandingHero } from "./ui/landing";
 import { QuestHeadline, QuestIndex, scenarioRelease } from "./ui/quest-index";
 
@@ -653,8 +648,6 @@ const readMode = (): PlayMode => {
 };
 const activeSaveKey = () =>
   readMode() === "campaign" ? CAMPAIGN_KEY : SAVE_KEY;
-type Page =
-  "adventures" | "library" | "fellowship" | "decks" | "guide" | "table";
 declare global {
   interface Window {
     render_game_to_text: () => string;
@@ -1733,7 +1726,7 @@ export default function App() {
   ] as const);
   const [playmat, setPlaymat] = usePreference(
     "playmat",
-    "adventure",
+    "ranger-table",
     PLAYMAT_CHOICES,
   );
   const activePlaymat =
@@ -1964,6 +1957,8 @@ export default function App() {
       if (milestone) {
         setSignificantMoment({ ...milestone, serial: ++momentSerial.current });
         audio.announce(game, next, milestone);
+      } else {
+        audio.feedback(game, next, action);
       }
       setHistory((h) => [...h.slice(-19), game]);
       setFuture([]);
@@ -2330,7 +2325,27 @@ export default function App() {
     setMenu(false);
     window.scrollTo({ top: 0, behavior: "instant" });
   };
-  const beginPlay = (u: Unit) => {
+  // A drop and a click use the same proposal. Only confirmation dispatches a play.
+  const choosePlayTarget = (
+    source: Unit,
+    host: Unit,
+    variableCost: number,
+    replay: boolean,
+  ) => {
+    if (!game) return;
+    const amount = ["01051", "19153"].includes(source.code)
+      ? Number(card(host.code).cost) || 0
+      : variableCost;
+    setTarget(host.id);
+    setXCost(amount);
+    const c = handPlayDefinition(game, source, amount);
+    setPayment(
+      replay
+        ? (eventReplayPayments(game, source, host.id, amount)[0] ?? {})
+        : planCardPayment(game, c, playCost(game, c, host), host),
+    );
+  };
+  const beginPlay = (u: Unit, targetId?: string) => {
     if (!game) return;
     setPlayDiscardIndex(null);
     setPlayDeck(false);
@@ -2344,6 +2359,12 @@ export default function App() {
     const c = handPlayDefinition(game, u);
     const costing = c.cost === "X" ? { ...c, cost: 1 } : c;
     const legalTargets = needsTarget(u) ? playTargets(game, u) : [];
+    const droppedOn = legalTargets.find((host) => host.id === targetId);
+    if (droppedOn) {
+      choosePlayTarget(u, droppedOn, 1, false);
+      setPlayCard(u);
+      return;
+    }
     const cost = legalTargets.length
       ? Math.min(...legalTargets.map((host) => playCost(game, costing, host)))
       : playCost(game, costing);
@@ -2628,7 +2649,7 @@ export default function App() {
         e.altKey ||
         e.repeat ||
         menu ||
-        document.querySelector("dialog[open]") ||
+        document.querySelector("dialog[open], .lifted-hand-card") ||
         (e.target instanceof Element &&
           e.target.closest('input,select,textarea,[contenteditable="true"]'))
       )
@@ -2715,7 +2736,7 @@ export default function App() {
     };
   }, [menu]);
   useEffect(() => {
-    const mobile = matchMedia("(max-width: 899px)");
+    const mobile = matchMedia("(max-width: 1020px)");
     const closeDesktopMenu = () => {
       if (!mobile.matches) setMenu(false);
     };
@@ -2814,245 +2835,48 @@ export default function App() {
       <a className="skip-link" href="#main-content">
         Skip to content
       </a>
-      {menu && (
-        <button
-          className="nav-scrim"
-          aria-label="Close navigation"
-          onClick={() => setMenu(false)}
-        />
-      )}
       <CardHoverPreview enabled={hoverCards === "on" && !menu} />
-      <aside
-        id="navigation-panel"
-        role={menu ? "dialog" : undefined}
-        aria-modal={menu ? true : undefined}
-        aria-label={menu ? "Main navigation" : undefined}
-        className={`sidebar ${menu ? "is-open" : ""}`}
-      >
-        <a
-          className="brand"
-          href="#"
-          onClick={(e) => {
-            e.preventDefault();
-            nav("adventures");
-          }}
-        >
-          <div className="brand-mark">
-            <Tree weight="duotone" size={38} />
-            <span className="brand-stars">· ✦ ·</span>
-          </div>
-          <span>
-            THE LORD <br />
-            OF THE RINGS<small>THERE & BACK AGAIN · THE CARD GAME</small>
-          </span>
-        </a>
-        <div className="sidebar-divider">
-          <Diamond weight="fill" size={7} />
-        </div>
-        <div className="nav-label">YOUR JOURNEY</div>
-        <nav>
-          {(
-            [
-              { id: "adventures", label: "Adventures", icon: Compass },
-              { id: "fellowship", label: "My fellowship", icon: UsersThree },
-              { id: "decks", label: "Deck builder", icon: Stack },
-              { id: "library", label: "Card library", icon: Books },
-              { id: "guide", label: "How to play", icon: BookOpen },
-            ] as const
-          ).map((item) => (
-            <button
-              key={item.id}
-              aria-label={item.label}
-              aria-current={page === item.id ? "page" : undefined}
-              title={item.label}
-              className={`nav-item ${page === item.id ? "active" : ""}`}
-              onClick={() => nav(item.id)}
-            >
-              <item.icon
-                size={20}
-                weight={page === item.id ? "duotone" : "regular"}
-              />
-              <span>{item.label}</span>
-              {page === item.id && <span className="nav-active-dot" />}
-            </button>
-          ))}
-        </nav>
-        {game && (
-          <button
-            className={`resume-side ${page === "table" ? "active" : ""}`}
-            aria-label="Return to adventure"
-            aria-current={page === "table" ? "page" : undefined}
-            title="Return to adventure"
-            onClick={() => nav("table")}
-          >
-            <Campfire size={21} />
-            <span>
-              {game.status === "playing"
-                ? "Return to adventure"
-                : "View last adventure"}
-              <small>
-                Round {game.round || 1} · {scenario(game.scenarioId).shortName}
-              </small>
-            </span>
-            <CaretRight size={14} />
-          </button>
-        )}
-        <div className="sidebar-bottom">
-          <Tree size={52} weight="thin" />
-          <p>
-            “Not all those who
-            <br />
-            wander are lost.”
-          </p>
-          <div className="build-info">
-            <span className="green-dot" /> THE RED BOOK · CORE SET
-          </div>
-        </div>
-      </aside>
-      <div className="main-shell">
-        <header className="topbar">
-          <div className="breadcrumbs">
-            <button
-              className="icon-button mobile-menu"
-              onClick={() => setMenu(!menu)}
-              aria-label={menu ? "Close navigation" : "Open navigation"}
-              aria-expanded={menu}
-              aria-controls="navigation-panel"
-            >
-              <List size={22} />
-            </button>
-            <span>Middle-earth</span>
-            <CaretRight size={12} />
-            <strong>
-              {page === "table"
-                ? scenario(game!.scenarioId).name
-                : page === "adventures"
-                  ? "Adventures"
-                  : page === "library"
-                    ? "Card library"
-                    : page === "fellowship"
-                      ? "My fellowship"
-                      : page === "decks"
-                        ? "Deck builder"
-                        : "How to play"}
-            </strong>
-          </div>
-          <div className="top-tools">
-            <button
-              className="account-nav"
-              onClick={() => setShowAccount(true)}
-              aria-label={
-                !account.configured
-                  ? "Local saves and offline play"
-                  : account.user
-                    ? "My account"
-                    : "Sign in or register"
+      <Masthead
+        page={page}
+        navigate={nav}
+        menu={menu}
+        setMenu={setMenu}
+        game={
+          game
+            ? {
+                title: scenario(game.scenarioId).name,
+                round: game.round || 1,
+                active: game.status === "playing",
               }
-            >
-              {account.configured ? (
-                <UserCircle size={21} />
-              ) : (
-                <FloppyDisk size={21} />
-              )}
-              <span>
-                {!account.configured
-                  ? "Local saves"
-                  : account.user
-                    ? "My account"
-                    : "Sign in"}
-              </span>
-            </button>
-            {page === "table" && (
-              <button
-                className="icon-button"
-                aria-label="Jump to your hand"
-                title="Your hand · H"
-                onClick={() =>
-                  document
-                    .querySelector("#your-hand")
-                    ?.scrollIntoView({ block: "center", behavior: "instant" })
-                }
-              >
-                <Books size={20} />
-              </button>
-            )}
-            <button
-              className="icon-button"
-              aria-label="Table preferences"
-              title="Table preferences & shortcuts"
-              onClick={() => setShowSettings(true)}
-            >
-              <SlidersHorizontal size={20} />
-            </button>
-            <span className="solo-label">
-              <UsersThree size={15} />{" "}
-              {game?.table && page === "table"
-                ? `${count(game.table.seats.length, "player")} · Solo hot-seat`
-                : "A solo journey"}
-            </span>
-            <button
-              className="icon-button"
-              title={sound ? "Mute sounds" : "Enable sounds"}
-              aria-label={sound ? "Mute sounds" : "Enable sounds"}
-              onClick={() => {
-                audio.setMuted(sound);
-                notify(
-                  sound
-                    ? "Voice announcements muted."
-                    : "Voice announcements on.",
-                );
-              }}
-            >
-              {sound ? <SpeakerHigh size={19} /> : <SpeakerSlash size={19} />}
-            </button>
-            <button
-              className="icon-button"
-              aria-label="How to play"
-              onClick={() => nav("guide")}
-            >
-              <BookOpen size={19} />
-            </button>
-          </div>
-        </header>
+            : undefined
+        }
+        account={
+          !account.configured ? "local" : account.user ? "user" : "guest"
+        }
+        onAccount={() => setShowAccount(true)}
+        onPreferences={() => setShowSettings(true)}
+        sound={sound}
+        onSound={() => {
+          audio.setMuted(sound);
+          notify(sound ? "Game audio muted." : "Game audio on.");
+        }}
+      />
+      <div className="main-shell">
         {page === "adventures" && (
           <main id="main-content" tabIndex={-1} className="lobby">
             <LandingHero
               questName={quest.shortName}
+              players={setupMode === "hotseat" ? seats.length : 1}
+              heroes={displayHeroes.length}
+              campaign={playMode === "campaign"}
               savedJourney={
                 resumable && game?.status === "playing"
                   ? `${scenario(game.scenarioId).shortName} · Round ${game.round || 1} · ${phaseTitle(game) ?? game.phase}`
                   : undefined
               }
-              campaigns={Object.keys(CAMPAIGN_TITLES).length}
               onResume={() => nav("table")}
               onLearn={() => nav("guide")}
             />
-            <nav className="journey-steps" aria-label="Prepare your adventure">
-              <a href="#fellowship-setup">
-                <span>01</span>
-                <div>
-                  <small>GATHER YOUR COMPANY</small>
-                  <strong>Your fellowship</strong>
-                </div>
-                <ArrowRight size={18} />
-              </a>
-              <a href="#quest-selection">
-                <span>02</span>
-                <div>
-                  <small>FIND YOUR NEXT CHAPTER</small>
-                  <strong>Choose an adventure</strong>
-                </div>
-                <ArrowRight size={18} />
-              </a>
-              <a href="#adventure-preview">
-                <span>03</span>
-                <div>
-                  <small>THE ROAD AWAITS</small>
-                  <strong>Review & begin</strong>
-                </div>
-                <ArrowRight size={18} />
-              </a>
-            </nav>
             <FellowshipSetup
               mode={setupMode}
               changeMode={setSetupMode}
@@ -3066,7 +2890,6 @@ export default function App() {
             />
             {encounterReserveControls(setupMode)}
             {treasureControls(setupMode)}
-            <AccountStrip account={account} open={() => setShowAccount(true)} />
             <section
               id="quest-selection"
               tabIndex={-1}
@@ -3074,12 +2897,11 @@ export default function App() {
               aria-label="Choose game mode"
             >
               <div className="mode-heading">
-                <span className="book-kicker">II · CHOOSE YOUR QUEST</span>
-                <h2>Where will the road lead?</h2>
+                <h2>Choose your quest</h2>
                 <p>
                   {playMode === "normal"
-                    ? `Choose from ${SCENARIOS.length} automated quests. Each adventure begins with a fresh fellowship.`
-                    : `${CAMPAIGN_TITLES[campaignKind]} • Follow the quests in order. Boons, burdens, fallen heroes, and your story carry forward.`}
+                    ? "Play a single quest with your chosen fellowship."
+                    : "Follow the chapters in order. Boons, burdens and fallen heroes carry forward."}
                 </p>
               </div>
               <div className="mode-tabs" role="group" aria-label="Game mode">
@@ -3099,7 +2921,7 @@ export default function App() {
                   <Books size={19} />
                   <span>
                     Campaign mode
-                    <small>One fellowship. Five campaigns.</small>
+                    <small>Five campaigns to explore</small>
                   </span>
                 </button>
               </div>
@@ -3259,9 +3081,51 @@ export default function App() {
             </section>
             <QuestIndex
               selected={quest.id}
-              locked={playMode === "campaign"}
+              soloSetup={
+                playMode === "normal" &&
+                (setupMode === "classic" || seats.length === 1)
+                  ? {
+                      mode: setupMode,
+                      deckId:
+                        setupMode === "classic"
+                          ? selectedDeck
+                          : seats[0].deckId,
+                      onPickDeck: (deck) => {
+                        if (setupMode === "classic") setSelectedDeck(deck.id);
+                        else
+                          setSeats([
+                            { deckId: deck.id, heroes: [...deck.heroes] },
+                          ]);
+                      },
+                    }
+                  : undefined
+              }
+              campaign={
+                playMode === "campaign"
+                  ? {
+                      title: CAMPAIGN_TITLES[campaignKind],
+                      chapterNumber:
+                        campaignKind === "saga" ? sagaChapterNumber : undefined,
+                      chapters:
+                        game?.campaign &&
+                        campaignKindOf(game.campaign) === campaignKind
+                          ? chaptersOf(game.campaign)
+                          : {
+                              saga: SAGA_CAMPAIGN_JOURNAL,
+                              angmar: ANGMAR_CAMPAIGN_ORDER,
+                              dreamchaser: DREAMCHASER_CAMPAIGN_ORDER,
+                              ered: ERED_CAMPAIGN_ORDER,
+                              mirkwood: mirkwoodPathsOrder({
+                                mini: mirkwoodStart === "the-oath",
+                              }),
+                            }[campaignKind],
+                    }
+                  : undefined
+              }
               completed={
-                game?.campaign?.completed.map((c) => c.scenarioId) ?? []
+                game?.campaign && campaignKindOf(game.campaign) === campaignKind
+                  ? game.campaign.completed.map((c) => c.scenarioId)
+                  : []
               }
               onSelect={setSelectedScenario}
             />
@@ -3271,9 +3135,9 @@ export default function App() {
               aria-labelledby="adventure-preview-title"
               className={`adventure-hero adventure-${quest.id}`}
             >
-              <div className="forest-bg" />
+              <div className={`forest-bg mat-${quest.id}`} key={quest.id} />
               <Ambient />
-              <div className="hero-copy">
+              <div className="hero-copy" key={`intro-${quest.id}`}>
                 <div className="eyebrow">
                   <span />{" "}
                   {playMode === "campaign"
@@ -3292,87 +3156,72 @@ export default function App() {
                                 )
                               ? `THE DARK OF MIRKWOOD · PART ${mirkwoodPart({ mini: true }, quest.id)}`
                               : `MIRKWOOD PATHS · PART ${mirkwoodPart(game?.campaign && campaignKindOf(game.campaign) === "mirkwood" ? game.campaign : {}, quest.id)}`
-                    : quest.tagline.toUpperCase()}
-                </div>
-                <div className="adventure-preview-meta">
-                  <span>{scenarioRelease(quest.id)}</span>
-                  <span>
-                    Difficulty <strong>{quest.difficulty}</strong> / 10
-                  </span>
+                    : quest.name}
                 </div>
                 <h2 id="adventure-preview-title">
                   <QuestHeadline id={quest.id} />
                 </h2>
                 <p>{quest.description}</p>
+                <div className="adventure-preview-meta">
+                  <span>
+                    <Compass size={16} />
+                    {scenarioRelease(quest.id)}
+                  </span>
+                  <span>
+                    <Diamond size={14} />
+                    Difficulty <strong>{quest.difficulty} / 10</strong>
+                  </span>
+                </div>
+              </div>
+              <div className="quest-config">
                 {resumable && game?.status === "playing" && (
                   <div className="resume-context">
                     <span className="green-dot" /> Saved journey · Round{" "}
                     {game.round || 1} · {phaseTitle(game)}
                   </div>
                 )}
-                {setupMode === "classic" && (
-                  <div className="selected-fellowship-summary">
-                    <span>YOUR FELLOWSHIP</span>
-                    <strong>
-                      {playMode === "campaign" && game?.campaign
+                <div className="selected-company">
+                  <UsersThree size={22} />
+                  <span>
+                    {setupMode === "hotseat"
+                      ? seats
+                          .map(
+                            (p, i) =>
+                              `${seats.length > 1 ? `P${i + 1} · ` : ""}${describeDeck(p.deckId, decks)?.name ?? "Choose a deck"}`,
+                          )
+                          .join("  /  ")
+                      : playMode === "campaign" &&
+                          game?.campaign &&
+                          campaignKindOf(game.campaign) === campaignKind
                         ? (BUILT_IN_DECKS.find((d) => d.id === game.deckId)
                             ?.name ?? "Campaign fellowship")
                         : starter.name}
-                    </strong>
                     <small>
-                      {displayHeroes
-                        .slice(0, 3)
-                        .map((code) => card(code).name)
-                        .join(" · ")}
+                      {setupMode === "hotseat" && seats.length > 1
+                        ? `${seats.length} players · ${displayHeroes.length} heroes · ${seats.length} decks`
+                        : displayHeroes
+                            .map((code) => card(code).name)
+                            .join(" · ")}
                     </small>
-                    <button
-                      onClick={() => {
-                        const el = document.getElementById("fellowship-setup");
-                        el?.scrollIntoView({
-                          behavior: reducedMotion ? "instant" : "smooth",
-                          block: "start",
-                        });
-                        el?.focus({ preventScroll: true });
-                      }}
-                    >
-                      Change fellowship <ArrowRight size={14} />
-                    </button>
-                  </div>
-                )}
-                {setupMode === "hotseat" && (
-                  <div className="selected-company">
-                    <UsersThree size={19} />
-                    <span>
-                      {seats
-                        .map(
-                          (p, i) =>
-                            `Player ${i + 1}: ${describeDeck(p.deckId, decks)?.name ?? "Choose a deck"}`,
-                        )
-                        .join(" · ")}
-                      <small>
-                        {seats.length}{" "}
-                        {seats.length === 1 ? "player" : "players"} ·{" "}
-                        {seats.reduce((n, p) => n + p.heroes.length, 0)} heroes
-                        · {seats.length} separate{" "}
-                        {seats.length === 1 ? "deck" : "decks"} · You control
-                        the whole company
-                      </small>
-                    </span>
-                  </div>
-                )}
-                {playMode === "campaign" && game?.campaign && (
-                  <small className="campaign-deck-note">
-                    Change your deck between chapters or start a new campaign.
-                  </small>
-                )}
+                  </span>
+                  <a href="#fellowship-setup">
+                    Change fellowship <ArrowRight size={15} />
+                  </a>
+                </div>
+                {playMode === "campaign" &&
+                  game?.campaign &&
+                  campaignKindOf(game.campaign) === campaignKind && (
+                    <small className="campaign-deck-note">
+                      Change your deck between chapters or start a new campaign.
+                    </small>
+                  )}
                 {!(resumable && game?.status === "playing") && (
                   <label className="preference-check easy-toggle">
                     <div>
                       <strong>Easy mode</strong>
                       <small>
-                        The official easy mode: each hero begins with 1 extra
-                        resource, and the encounter cards marked for easy mode
-                        stay out of the deck.
+                        Each hero starts with 1 extra resource. Set aside the
+                        marked encounter cards.
                       </small>
                     </div>
                     <input
@@ -3394,8 +3243,8 @@ export default function App() {
                         <strong>Nightmare mode</strong>
                         <small>
                           {playMode === "campaign"
-                            ? "For a new campaign: each chapter with a Nightmare Deck (The Black Riders, The Road Darkens, The Treason of Saruman and The Land of Shadow) adds its Nightmare setup card to the campaign card, and the other chapters are played as usual (never with easy mode)."
-                            : "The scenario's Nightmare Deck: its setup card removes standard encounter cards and shuffles in its own, and its rules stay active for the whole game (never with easy mode)."}
+                            ? "Use Nightmare setup cards in The Black Riders, The Road Darkens, The Treason of Saruman and The Land of Shadow. Other chapters play as usual."
+                            : "Replace some encounters with the Nightmare Deck and use its rules throughout the quest."}
                         </small>
                       </div>
                       <input
@@ -3643,30 +3492,6 @@ export default function App() {
                       <Art c={card(code)} />
                     </motion.button>
                   ))}
-                <div className="fan-caption">
-                  <span />{" "}
-                  {setupMode === "hotseat"
-                    ? `${seats.reduce((n, p) => n + p.heroes.length, 0)} HEROES. ${seats.length} FELLOWSHIP${seats.length === 1 ? "" : "S"}.`
-                    : `${starter.heroes.length} HEROES. ONE FELLOWSHIP.`}
-                  <span />
-                </div>
-              </div>
-              <div className="hero-bottom">
-                <span>
-                  <Compass size={17} /> {quest.name}
-                </span>
-                <span>
-                  <UsersThree size={15} />{" "}
-                  {setupMode === "hotseat"
-                    ? `${seats.length} ${seats.length === 1 ? "player" : "players"} · Solo hot-seat`
-                    : "1 player"}
-                </span>
-                <span>
-                  <Diamond size={14} /> {scenarioRelease(quest.id)}
-                </span>
-                <span className="difficulty">
-                  Difficulty {quest.difficulty} / 10
-                </span>
               </div>
             </section>
             {playMode === "campaign" &&
@@ -3774,6 +3599,7 @@ export default function App() {
                 </div>
               </section>
             </div>
+            <AccountStrip account={account} open={() => setShowAccount(true)} />
             <section
               className="official-resources"
               aria-label="About this fan project"
@@ -4001,7 +3827,8 @@ export default function App() {
               </div>
               <BookOpen size={45} weight="thin" />
             </div>
-            <div className="guide-intro">
+            <GuideContents />
+            <div className="guide-intro" id="guide-start" tabIndex={-1}>
               <Tree size={40} />
               <div>
                 <h2>Your first adventure</h2>
@@ -4025,7 +3852,7 @@ export default function App() {
                 </button>
               </div>
             </div>
-            <section className="guide-note">
+            <section className="guide-note" id="guide-pace" tabIndex={-1}>
               <h2>You set the pace</h2>
               <p>
                 Choose your reading pace in Table preferences. Hidden
@@ -4043,7 +3870,7 @@ export default function App() {
                 card-action windows.
               </p>
             </section>
-            <section className="guide-note">
+            <section className="guide-note" id="guide-company" tabIndex={-1}>
               <h2>One company. Separate fellowships.</h2>
               <p>
                 In hot-seat mode, choose a starter or custom deck for each
@@ -4071,7 +3898,7 @@ export default function App() {
                 rescue.
               </p>
             </section>
-            <section className="guide-note">
+            <section className="guide-note" id="guide-journey" tabIndex={-1}>
               <h2>Choose your journey</h2>
               <p>
                 <strong>Normal game:</strong> select any of the{" "}
@@ -4101,7 +3928,7 @@ export default function App() {
                 or move to another device.
               </p>
             </section>
-            <div className="guide-steps">
+            <div className="guide-steps" id="guide-phases" tabIndex={-1}>
               {[
                 {
                   name: "Resource",
@@ -4149,7 +3976,7 @@ export default function App() {
                 </section>
               ))}
             </div>
-            <section className="guide-note">
+            <section className="guide-note" id="guide-resources" tabIndex={-1}>
               <h2>A living adventure</h2>
               <p>
                 The registered play pool currently includes {HERO_CARDS.length}{" "}
@@ -4199,7 +4026,7 @@ export default function App() {
                 illustration generated for this project.
               </p>
             </section>
-            <section className="save-tools">
+            <section className="save-tools" id="guide-saves" tabIndex={-1}>
               <h3>Bring your journey with you</h3>
               <button
                 className="secondary"
@@ -4231,6 +4058,7 @@ export default function App() {
             id="main-content"
             tabIndex={-1}
             className="table-page card-table"
+            data-phase={game.phase}
           >
             {significantMoment &&
               !["victory", "defeat"].includes(significantMoment.kind) && (
@@ -4295,7 +4123,14 @@ export default function App() {
                   <ArrowLeft size={14} /> Adventures
                 </button>
                 <h1>{scenario(game.scenarioId).name}</h1>
-                <span className="game-mode-label">
+                <span
+                  className="game-mode-label"
+                  hidden={
+                    game.playMode !== "campaign" &&
+                    !game.epic &&
+                    !game.nightmareMode
+                  }
+                >
                   {game.playMode === "campaign"
                     ? `${CAMPAIGN_TITLES[campaignKindOf(game.campaign)]} · Campaign${game.nightmareMode ? " · Nightmare mode" : ""}`
                     : game.epic?.kind === "competitive"
@@ -4323,14 +4158,6 @@ export default function App() {
                   <span className={`playmat-swatch mat-${activePlaymat}`} />
                   <span>{PLAYMATS[activePlaymat].name}</span>
                   <SlidersHorizontal size={13} />
-                </button>
-                <button
-                  className="icon-button"
-                  aria-label="Table preferences"
-                  title="Table preferences & shortcuts"
-                  onClick={() => setShowSettings(true)}
-                >
-                  <SlidersHorizontal size={18} />
                 </button>
                 <span
                   className={`save-status ${saved ? "" : "unsaved"}`}
@@ -4380,13 +4207,17 @@ export default function App() {
                 </button>
                 <button
                   className="secondary compact"
+                  aria-label="Chronicle"
+                  title="Chronicle"
                   onClick={() => setShowLog(true)}
                 >
                   <Scroll /> Chronicle
                 </button>
               </div>
             </div>
-            <FellowshipSeats s={game} dispatch={dispatch} />
+            {game.table && game.table.seats.length > 1 && (
+              <FellowshipSeats s={game} dispatch={dispatch} />
+            )}
             {(game.prisoner || game.captiveMendor) && (
               <div className="prisoner-banner">
                 <Shield size={22} />
@@ -4417,54 +4248,6 @@ export default function App() {
                 )}
               </div>
             )}
-            <div className="round-strip">
-              <div className="round-number">
-                <span>ROUND</span>
-                <strong>
-                  {game.round ? <AnimatedNumber value={game.round} /> : "—"}
-                </strong>
-              </div>
-              <div className="phase-track">
-                {[
-                  { label: "Resource", key: "resource" },
-                  { label: "Planning", key: "planning" },
-                  { label: "Quest", key: "quest" },
-                  { label: "Travel", key: "travel" },
-                  { label: "Encounter", key: "encounter" },
-                  { label: "Combat", key: "attack" },
-                  { label: "Refresh", key: "refresh" },
-                ].map((p, i) => {
-                  const active =
-                    p.key === game.phase ||
-                    (p.key === "resource" && game.phase === "setup") ||
-                    (p.key === "quest" && game.phase === "staging") ||
-                    (p.key === "attack" && game.phase === "defense");
-                  return (
-                    <div
-                      key={p.key}
-                      className={active ? "active" : ""}
-                      aria-current={active ? "step" : undefined}
-                    >
-                      <span>{i + 1}</span>
-                      {p.label}
-                      {active && (
-                        <motion.i
-                          className="phase-cursor"
-                          layoutId="phase-cursor"
-                          transition={
-                            reducedMotion ? { duration: 0 } : tableSpring
-                          }
-                          aria-hidden="true"
-                        />
-                      )}
-                    </div>
-                  );
-                })}
-              </div>
-              <span className="shared-table-label">
-                <Tree size={14} /> A SHARED JOURNEY
-              </span>
-            </div>
             <EscapeTestSummary s={game} />
             <HideTestSummary s={game} />
             <SailingTestSummary s={game} />
@@ -4597,16 +4380,17 @@ export default function App() {
                   <TempleMap s={game} dispatch={dispatch} inspect={setDetail} />
                 )}
                 <div
+                  id="encounter-field"
+                  tabIndex={-1}
+                  aria-label="Staging and engaged enemies"
                   className={`encounter-field ${allEngaged(game).length ? "has-engaged" : ""} ${game.assaultOsgiliath?.controlled.length ? "has-controlled" : ""} ${game.stormcaller ? "has-stormcaller" : ""}`}
                 >
                   <motion.div layoutScroll className="encounter-zone">
                     <div className="zone-label">
-                      <span>
-                        <Eye size={16} /> STAGING AREA
-                      </span>
+                      <span>Staging</span>
                       <span>
                         <Eye size={15} aria-hidden="true" />{" "}
-                        {stagingThreat(game)} threat
+                        <AnimatedNumber value={stagingThreat(game)} /> threat
                       </span>
                     </div>
                     <motion.div layoutScroll className="board-cards">
@@ -4631,7 +4415,7 @@ export default function App() {
                     >
                       <div className="zone-label">
                         <span>
-                          <Compass size={15} /> STORMCALLER'S AREA
+                          <Compass size={15} /> Stormcaller's area
                         </span>
                         <span>Stage {game.stormcaller.enemyStage}</span>
                       </div>
@@ -4654,7 +4438,7 @@ export default function App() {
                     >
                       <div className="zone-label">
                         <span>
-                          <Shield size={15} /> CONTROLLED
+                          <Shield size={15} /> Controlled
                         </span>
                         <span>{game.assaultOsgiliath.controlled.length}</span>
                       </div>
@@ -4676,7 +4460,7 @@ export default function App() {
                     <motion.div layoutScroll className="engaged-zone">
                       <div className="zone-label">
                         <span>
-                          <Sword size={15} /> ENGAGED ENEMIES
+                          <Sword size={15} /> Engaged enemies
                         </span>
                       </div>
                       <motion.div layoutScroll className="board-cards">
@@ -4725,19 +4509,27 @@ export default function App() {
                     </motion.div>
                   )}
                 </div>
-                <motion.div layoutScroll className="fellowship-zone">
+                <motion.div
+                  layoutScroll
+                  id="fellowship-zone"
+                  tabIndex={-1}
+                  aria-label="Your fellowship"
+                  className="fellowship-zone"
+                >
                   <div className="zone-label">
                     <span>
-                      <UsersThree size={16} />{" "}
-                      {game.table
-                        ? `${seatName(game, activeSeat(game)).toUpperCase()}’S FELLOWSHIP`
-                        : "YOUR FELLOWSHIP"}
+                      {game.table && game.table.seats.length > 1
+                        ? `${seatName(game, activeSeat(game))}’s fellowship`
+                        : "Fellowship"}
                     </span>
                     <span>
-                      {questWill(game) > 0 && (
+                      {questWill(game) > 0 ? (
                         <>
-                          <Feather size={15} /> {questWill(game)} committed
+                          <Feather size={15} />{" "}
+                          <AnimatedNumber value={questWill(game)} /> committed
                         </>
+                      ) : (
+                        <FellowshipResources s={game} />
                       )}
                     </span>
                   </div>
@@ -4828,13 +4620,13 @@ export default function App() {
                 />
               </section>
               <aside className="turn-panel">
-                <ThreatCounter s={game} inspect={setDetail} />
-                <div className="turn-panel-top">
-                  <span className="green-dot" />{" "}
-                  {game.table
-                    ? seatName(game, activeSeat(game)).toUpperCase()
-                    : "YOUR TURN"}
-                </div>
+                <RoundTrack s={game} />
+                {game.table && game.table.seats.length > 1 && (
+                  <div className="turn-panel-top">
+                    <span className="green-dot" />{" "}
+                    {seatName(game, activeSeat(game))}
+                  </div>
+                )}
                 <h2 key={game.phase} className="phase-title">
                   {phaseTitle(game)}
                 </h2>
@@ -4844,23 +4636,7 @@ export default function App() {
                   review={() => setShowResolution(true)}
                   decision={showChoice ? undefined : () => setShowChoice(true)}
                 />
-                {coach === "on" &&
-                  (() => {
-                    const tip = coachingTip;
-                    return tip ? (
-                      <aside
-                        className={`coach-tip coach-${tip.tone}`}
-                        aria-label="Coaching tip"
-                      >
-                        <Lightbulb size={18} weight="light" />
-                        <div>
-                          <strong>{tip.title}</strong>
-                          <p>{tip.text}</p>
-                          {tip.danger && <em>{tip.danger}</em>}
-                        </div>
-                      </aside>
-                    ) : null;
-                  })()}
+                <ThreatCounter s={game} inspect={setDetail} />
                 {!!game.pendingWolfReturns?.length && (
                   <p className="turn-tip">
                     {game.pendingWolfReturns.length} Wolf Rider shadow
@@ -4870,8 +4646,27 @@ export default function App() {
                     to return to the encounter deck at the end of combat.
                   </p>
                 )}
-                <details className="table-guidance">
-                  <summary>Help with this phase</summary>
+                {["quest", "staging"].includes(game.phase) && (
+                  <QuestForecast s={game} />
+                )}
+                <details
+                  className="table-guidance"
+                  key={`help-${game.phase}`}
+                  open={coach === "on" && !!coachingTip?.danger}
+                >
+                  <summary>
+                    <Lightbulb size={19} /> Phase help
+                  </summary>
+                  {coach === "on" && coachingTip && (
+                    <aside
+                      className={`coach-tip coach-${coachingTip.tone}`}
+                      aria-label="Coaching tip"
+                    >
+                      <strong>{coachingTip.title}</strong>
+                      <p>{coachingTip.text}</p>
+                      {coachingTip.danger && <em>{coachingTip.danger}</em>}
+                    </aside>
+                  )}
                   <p>{phaseHelp(game)}</p>
                   <div className="turn-tip">
                     {game.phase === "quest"
@@ -4883,9 +4678,6 @@ export default function App() {
                           : "Hover to preview a card. Click to read its full rules."}
                   </div>
                 </details>
-                {["quest", "staging"].includes(game.phase) && (
-                  <QuestForecast s={game} />
-                )}
                 {game.lastQuest &&
                   ["quest", "staging", "travel"].includes(game.phase) && (
                     <div
@@ -4911,7 +4703,9 @@ export default function App() {
                   )}
                 <CooperativeActions s={game} dispatch={dispatch} />
                 <details className="table-history">
-                  <summary>Recent events</summary>
+                  <summary>
+                    <Scroll size={18} /> Recent events
+                  </summary>
                   {game.lastReveal && (
                     <div className="last-reveal">
                       <h3>Last encounter</h3>
@@ -4961,7 +4755,13 @@ export default function App() {
             {game.status === "playing" && (
               <footer className="mobile-action-bar">
                 <div>
-                  <small>ROUND {game.round || 1}</small>
+                  <small>
+                    {game.phase === "setup" ? "Setup" : `Round ${game.round}`}
+                    <span aria-label={`${game.threat} threat`}>
+                      <Eye size={14} aria-hidden="true" />
+                      <AnimatedNumber value={game.threat} />
+                    </span>
+                  </small>
                   <strong>{phaseTitle(game)}</strong>
                 </div>
                 <TurnActions
@@ -4970,6 +4770,7 @@ export default function App() {
                   review={() => setShowResolution(true)}
                   decision={showChoice ? undefined : () => setShowChoice(true)}
                 />
+                <TableNavigation />
               </footer>
             )}
           </main>
@@ -4998,8 +4799,8 @@ export default function App() {
             onClose={() => setTutorial("seen")}
           >
             <p className="tutorial-lead">
-              A round has seven phases, grouped here into five steps. The table
-              walks you through them; this is the whole rhythm.
+              Each round follows seven phases. The highlighted action on the
+              table shows you what to do next.
             </p>
             <ol className="tutorial-steps">
               <li>
@@ -5008,10 +4809,10 @@ export default function App() {
                 resources.
               </li>
               <li>
-                <strong>Quest.</strong> Commit characters; their quest strength
+                <strong>Quest.</strong> Commit characters. Their quest strength
                 must beat staging threat to place progress. Use willpower
                 normally, attack for Battle, and defense for Siege. Usually, one
-                encounter card is revealed per player; quest effects can change
+                encounter card is revealed per player. Quest effects can change
                 this.
               </li>
               <li>
@@ -5029,7 +4830,7 @@ export default function App() {
               </li>
             </ol>
             <p className="tutorial-note">
-              A lit lamp in the turn panel suggests a move for each decision.
+              Look for the lightbulb in the turn panel for help choosing a move.
               Enter confirms an event review. Press ? for shortcuts and
               preferences.
             </p>
@@ -5095,17 +4896,19 @@ export default function App() {
           title="Make the table yours"
           onClose={() => setShowSettings(false)}
         >
-          <AudioSettings
-            preferences={audio.preferences}
-            setMuted={audio.setMuted}
-            setVolume={audio.setVolume}
-          />
-          <OfflineSettings />
           <TableCollection
             selected={playmat}
             active={activePlaymat}
             select={setPlaymat}
           />
+          <AudioSettings
+            preferences={audio.preferences}
+            setEffects={audio.setEffects}
+            setVoice={audio.setVoice}
+            setMuted={audio.setMuted}
+            setVolume={audio.setVolume}
+          />
+          <OfflineSettings />
           <div className="preference-section">
             <h3>Card density</h3>
             <p>Choose more room to read, or more cards on screen.</p>
@@ -5173,7 +4976,7 @@ export default function App() {
               <strong>Coaching tips</strong>
               <small>
                 One suggestion for the current decision, computed from the
-                visible table. Numbers only; the choice stays yours.
+                visible table. You make the final choice.
               </small>
             </div>
             <input
@@ -5929,36 +5732,14 @@ export default function App() {
                                   : `${seatName(game, ownerOf(game, u))}’s fellowship`
                                 : undefined
                         }
-                        onSelect={() => {
-                          setTarget(u.id);
-                          const c = handPlayDefinition(game, playCard);
-                          const amount = ["01051", "19153"].includes(
-                            playCard.code,
+                        onSelect={() =>
+                          choosePlayTarget(
+                            playCard,
+                            u,
+                            xCost,
+                            playDiscardIndex !== null,
                           )
-                            ? Number(card(u.code).cost) || 0
-                            : xCost;
-                          if (["01051", "19153"].includes(playCard.code))
-                            setXCost(amount);
-                          setPayment(
-                            playDiscardIndex !== null
-                              ? (eventReplayPayments(
-                                  game,
-                                  playCard,
-                                  u.id,
-                                  amount,
-                                )[0] ?? {})
-                              : planCardPayment(
-                                  game,
-                                  c.cost === "X" ? { ...c, cost: amount } : c,
-                                  playCost(
-                                    game,
-                                    c.cost === "X" ? { ...c, cost: amount } : c,
-                                    u,
-                                  ),
-                                  u,
-                                ),
-                          );
-                        }}
+                        }
                       >
                         {!u.id.startsWith("discard-") &&
                           ["hero", "ally", "enemy"].includes(
@@ -5974,79 +5755,89 @@ export default function App() {
                   )}
                 </section>
               )}
-              <h3 className="payment-heading">
-                Pay{" "}
-                {playCost(
+              <section className="resource-payment">
+                <h3 className="payment-heading">
+                  Pay{" "}
+                  {playCost(
+                    game,
+                    handPlayDefinition(game, playCard, xCost),
+                    get(game, target),
+                  )}{" "}
+                  resources
+                </h3>
+                {["01036", "08143", "10085", "19149"].includes(
+                  playCard.code,
+                ) && <p>Use resources from three different heroes.</p>}
+                {["01067", "06083"].includes(playCard.code) && (
+                  <label className="field-label">
+                    Choose X
+                    <input
+                      aria-label="Choose X"
+                      type="number"
+                      min="1"
+                      max={eventXMaximum(game, playCard.code)}
+                      value={xCost}
+                      onChange={(e) => {
+                        const n = Number(e.target.value);
+                        setXCost(n);
+                        const c = handPlayDefinition(game, playCard);
+                        setPayment(
+                          planCardPayment(
+                            game,
+                            { ...c, cost: n },
+                            playCost(
+                              game,
+                              { ...c, cost: n },
+                              get(game, target),
+                            ),
+                            get(game, target),
+                          ),
+                        );
+                      }}
+                    />
+                  </label>
+                )}
+                {eligiblePayers(
                   game,
                   handPlayDefinition(game, playCard, xCost),
                   get(game, target),
-                )}{" "}
-                resources
-              </h3>
-              {["01036", "08143", "10085", "19149"].includes(playCard.code) && (
-                <p>Use resources from three different heroes.</p>
-              )}
-              {["01067", "06083"].includes(playCard.code) && (
-                <label className="field-label">
-                  Choose X
-                  <input
-                    aria-label="Choose X"
-                    type="number"
-                    min="1"
-                    max={eventXMaximum(game, playCard.code)}
-                    value={xCost}
-                    onChange={(e) => {
-                      const n = Number(e.target.value);
-                      setXCost(n);
-                      const c = handPlayDefinition(game, playCard);
-                      setPayment(
-                        planCardPayment(
-                          game,
-                          { ...c, cost: n },
-                          playCost(game, { ...c, cost: n }, get(game, target)),
-                          get(game, target),
-                        ),
-                      );
-                    }}
-                  />
-                </label>
-              )}
-              {eligiblePayers(
-                game,
-                handPlayDefinition(game, playCard, xCost),
-                get(game, target),
-              ).map((h) => (
-                <div className="payment-row" key={h.id}>
-                  <span>
-                    <Sphere sphere={card(h.code).sphere_code} />
-                    {name(h)} <small>({h.resources} available)</small>
-                  </span>
-                  <div className="stepper">
-                    <button
-                      disabled={!payment[h.id]}
-                      onClick={() =>
-                        setPayment((p) => ({ ...p, [h.id]: p[h.id] - 1 }))
-                      }
-                      aria-label={`Spend less from ${name(h)}`}
-                    >
-                      <Minus size={14} />
-                    </button>
-                    <span>{payment[h.id] ?? 0}</span>
-                    <button
-                      disabled={(payment[h.id] ?? 0) >= h.resources}
-                      onClick={() =>
-                        setPayment((p) => ({
-                          ...p,
-                          [h.id]: (p[h.id] ?? 0) + 1,
-                        }))
-                      }
-                      aria-label={`Spend more from ${name(h)}`}
-                    >
-                      <Plus size={14} />
-                    </button>
+                ).map((h) => (
+                  <div className="payment-row" key={h.id}>
+                    <span>
+                      <Sphere sphere={card(h.code).sphere_code} />
+                      {name(h)}{" "}
+                      <small>
+                        {h.resources} → {h.resources - (payment[h.id] ?? 0)}{" "}
+                        left
+                      </small>
+                    </span>
+                    <div className="stepper">
+                      <button
+                        disabled={!payment[h.id]}
+                        onClick={() =>
+                          setPayment((p) => ({ ...p, [h.id]: p[h.id] - 1 }))
+                        }
+                        aria-label={`Spend less from ${name(h)}`}
+                      >
+                        <Minus size={14} />
+                      </button>
+                      <span>{payment[h.id] ?? 0}</span>
+                      <button
+                        disabled={(payment[h.id] ?? 0) >= h.resources}
+                        onClick={() =>
+                          setPayment((p) => ({
+                            ...p,
+                            [h.id]: (p[h.id] ?? 0) + 1,
+                          }))
+                        }
+                        aria-label={`Spend more from ${name(h)}`}
+                      >
+                        <Plus size={14} />
+                      </button>
+                    </div>
                   </div>
-                </div>
-              ))}
+                ))}
+              </section>
             </section>
           </div>
         </DecisionDialog>
@@ -7361,6 +7152,7 @@ function BoardCard({
       <button
         ref={damageRef}
         className="board-card-art"
+        data-table-unit={u.id}
         onClick={inspect}
         aria-label={`Inspect ${name(u)}`}
         aria-description={
@@ -7619,6 +7411,7 @@ function CharacterCard({
       <button
         ref={damageRef}
         className="character-art"
+        data-table-unit={u.id}
         aria-description={`${u.exhausted ? "Exhausted. " : "Ready. "}${u.damage} damage. ${computed.health - u.damage} hit points remaining.`}
         onClick={
           canQuest

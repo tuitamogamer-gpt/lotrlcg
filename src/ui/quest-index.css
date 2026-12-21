@@ -17,66 +17,37 @@
   min-height: 44px;
   padding: 6px 14px;
   background: transparent;
-  border: 1px solid #ab976e;
-  border-radius: 3px;
-  color: #354930;
-  font: 500 17px var(--body);
-}
-.quest-favorites:hover {
-  background: #eee7d5;
-}
-.quest-favorites[aria-pressed="true"] {
-  color: #f8ebcd;
-  background: #354930;
-  border-color: #354930;
-}
-.quest-favorites[aria-pressed="true"] svg {
-  color: #efcc86;
+  border: 1px solid;
 }
 .quest-save-warning {
   grid-column: 1 / -1;
-  color: #8a3722;
 }
 .mission-index-heading.quest-heading {
   min-height: 54px;
   padding: 4px 14px;
 }
-.quest-heading .adventure-clear {
-  font: 500 16px var(--body);
-  letter-spacing: normal;
-  text-transform: none;
-}
-/* The star and the title act independently. Share the row's last column
-   with the difficulty so the text still has room at 320px. */
+/* Give the favorite control a full touch target beside each title. */
 .quest-row {
   display: grid;
-  grid-template-columns: minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr) 44px;
   margin-bottom: 4px;
 }
 .redbook .quest-row .mission-card {
   grid-area: 1 / 1;
-  grid-template-columns: 30px minmax(0, 1fr) 48px;
-  column-gap: 8px;
-  margin: 0;
-  padding: 9px 3px 9px 8px;
-  min-height: 72px;
   overflow-wrap: anywhere;
   scroll-margin-block: 64px 8px;
 }
 .quest-row .mission-difficulty {
-  margin-top: 34px;
   text-align: center;
 }
 .quest-star {
-  grid-area: 1 / 1;
   position: relative;
-  place-self: center end;
+  place-self: center;
   display: grid;
   place-items: center;
-  width: 48px;
+  width: 44px;
   height: 44px;
-  margin: 0 4px 26px 0;
-  color: #826439;
+  margin: 0;
   scroll-margin-block: 76px 32px;
 }
 .quest-star input {
@@ -97,9 +68,6 @@
   outline: 2px solid currentColor;
   outline-offset: 5px;
   border-radius: 2px;
-}
-.mission-card.selected + .quest-star {
-  color: #efcc86;
 }
 @media (max-width: 980px) {
   .redbook .quest-filters {

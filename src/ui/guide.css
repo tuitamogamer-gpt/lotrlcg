@@ -1,19 +1,17 @@
-/* How to play reads as one bound chapter: a single column width, headings in
-   the margin beside their text, and numbered phase cards on the same paper. */
 .redbook .content-page.guide {
-  max-width: 1120px;
+  max-width: 1200px;
 }
 .redbook .guide .page-heading > svg {
   flex-shrink: 0;
-  color: #a27b44;
+  color: var(--leaf-gold);
 }
 .redbook .guide-intro {
   max-width: none;
   align-items: flex-start;
   gap: 22px;
   padding: 28px 30px;
-  border-left: 3px solid #846b36;
-  box-shadow: 0 4px 12px #3429140d;
+  border-left: 3px solid var(--leaf-gold);
+  box-shadow: 0 4px 12px #0003;
 }
 .redbook .guide-intro > svg {
   flex-shrink: 0;
@@ -57,18 +55,18 @@
   margin: 16px 0 4px;
 }
 .redbook .guide-links a {
-  color: #5f4a28;
+  color: var(--leaf-gold);
   font-weight: 600;
   text-decoration: underline;
-  text-decoration-color: #846b3666;
+  text-decoration-color: var(--leaf-border);
   text-underline-offset: 4px;
 }
 .redbook .guide-links a:hover {
-  color: #3e4936;
+  color: var(--leaf-text);
   text-decoration-color: currentColor;
 }
 .redbook .guide-note .fine-print {
-  color: #74644a;
+  color: var(--leaf-caption);
   font-style: italic;
 }
 .redbook .guide-steps {
@@ -81,7 +79,7 @@
   grid-template-columns: 44px minmax(0, 1fr);
   align-items: start;
   column-gap: 16px;
-  padding: 20px 22px;
+  padding: 22px 4px;
 }
 .redbook .guide-steps section:last-child:nth-child(odd) {
   grid-column: 1 / -1;
@@ -92,10 +90,9 @@
   box-sizing: border-box;
   width: 44px;
   height: 44px;
-  padding: 9px;
-  border: 1px solid #a27b4466;
-  border-radius: 50%;
-  background: #f8f0dc;
+  padding: 5px;
+  border: 0;
+  background: none;
 }
 .redbook .guide-steps section > div {
   grid-column: 2;
@@ -106,8 +103,8 @@
   top: 14px;
   right: 18px;
   margin: 0;
-  font-size: 14px;
-  letter-spacing: 1px;
+  font-size: 20px;
+  letter-spacing: 0;
 }
 .redbook .guide-steps h3 {
   margin: 2px 0 6px;
@@ -121,7 +118,7 @@
   gap: 12px;
   margin-top: 22px;
   padding: 18px 22px;
-  border: 1px solid #a5835066;
+  border: 1px solid var(--leaf-border);
   border-radius: 3px;
 }
 .redbook .guide .save-tools h3 {
@@ -152,7 +149,7 @@
     padding: 20px 18px;
   }
   .redbook .guide-steps section {
-    padding: 18px 16px;
+    padding: 18px 2px;
     grid-template-columns: 38px minmax(0, 1fr);
     column-gap: 13px;
   }
@@ -166,5 +163,150 @@
   }
   .redbook .guide .save-tools h3 {
     flex-basis: 100%;
+  }
+}
+
+.redbook .guide-contents {
+  position: sticky;
+  top: var(--mast-height, 76px);
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 0 0 24px;
+  padding: 5px 12px;
+  border-bottom: 1px solid var(--leaf-border);
+  background: #0a1919;
+  color: var(--leaf-gold);
+
+  z-index: 5;
+}
+.redbook .guide-contents button {
+  padding: 10px 8px;
+  min-height: 44px;
+  background: transparent;
+  color: var(--leaf-caption);
+  font: 500 19px/1.25 var(--body);
+  border-bottom: 2px solid transparent;
+}
+.redbook .guide-contents button:hover,
+.redbook .guide-contents button[aria-current] {
+  color: var(--leaf-gold);
+  border-color: currentColor;
+}
+.redbook .guide-contents select {
+  display: none;
+}
+.redbook .guide > [id] {
+  scroll-margin-top: calc(var(--mast-height, 76px) + 78px);
+}
+.redbook .guide > [id]:focus {
+  outline: none;
+}
+.redbook .guide :is(.guide-steps section, .save-tools) {
+  color: var(--leaf-text);
+  background: none;
+  border: 0;
+  border-top: 1px solid var(--leaf-border);
+  border-radius: 0;
+}
+.redbook .guide .guide-intro {
+  background:
+    linear-gradient(90deg, #091b1bf7 0%, #0b1d1ce6 53%, #09171633 100%),
+    var(--art-anduin) 50% 54% / cover;
+  padding: clamp(20px, 3vw, 42px);
+  border: none;
+  box-shadow: none;
+}
+.redbook .guide .guide-intro p {
+  max-width: 60ch;
+  color: #e1e9dc;
+  text-shadow: 0 1px 3px #0008;
+}
+.redbook .guide .guide-note {
+  background: transparent;
+  border-width: 1px 0 0;
+  border-color: var(--leaf-border);
+  border-radius: 0;
+  padding-inline: 8px;
+}
+.redbook .guide .guide-note h2 {
+  color: var(--leaf-gold);
+  font-size: 26px;
+}
+.redbook .guide .guide-note strong,
+.redbook .guide .guide-number,
+.redbook .guide .guide-intro > svg,
+.redbook .guide .guide-steps section > svg {
+  color: var(--leaf-gold);
+}
+.redbook .guide :is(.guide-note, .guide-intro, .guide-steps section) p {
+  font: 400 20px/1.5 var(--body);
+}
+.redbook .guide .guide-steps h3 {
+  font-size: 25px;
+}
+.redbook .guide .guide-number {
+  font-family: var(--body);
+}
+.redbook .guide .guide-steps section:hover {
+  border-color: var(--leaf-gold);
+}
+@media (max-width: 920px) {
+  .redbook .guide-contents button {
+    display: none;
+  }
+  .redbook .guide-contents select {
+    display: block;
+    flex: 1;
+    background-color: transparent;
+    color: var(--leaf-text);
+    font: 500 18px var(--body);
+    min-height: 44px;
+    border: 0;
+  }
+  .redbook .guide .guide-intro {
+    background-image: linear-gradient(#091b1bec, #091b1bc4), var(--art-anduin);
+  }
+}
+
+.redbook .guide .guide-intro h2 {
+  font: 600 31px/1.1 var(--body);
+}
+.redbook .guide .guide-links a {
+  font-size: 18px;
+}
+.redbook .guide .guide-note .support-summary {
+  border: none;
+  margin-block: 0;
+}
+.redbook .guide .guide-contents > svg,
+.redbook .guide .page-heading > svg {
+  display: none;
+}
+.redbook .guide .guide-contents {
+  padding-inline: 0;
+}
+.redbook .guide .guide-steps section > svg {
+  width: 42px;
+  height: 42px;
+}
+.redbook .guide .guide-number {
+  font-family: var(--body);
+  color: var(--leaf-caption);
+}
+.redbook .guide .guide-steps section {
+  padding-inline: 4px;
+}
+.redbook .guide .guide-steps section h3 {
+  font-size: 24px;
+}
+@media (max-width: 600px) {
+  .redbook .guide .guide-intro > svg {
+    display: none;
+  }
+  .redbook .guide :is(.guide-note, .guide-intro, .guide-steps section) p {
+    font-size: 19px;
   }
 }

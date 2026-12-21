@@ -1,6 +1,11 @@
 import { startingThreat } from "../game/decks";
 import { useEffect, useMemo, useState } from "react";
-import { ArrowRight, MagnifyingGlass, Stack } from "@phosphor-icons/react";
+import {
+  ArrowLeft,
+  ArrowRight,
+  MagnifyingGlass,
+  Stack,
+} from "@phosphor-icons/react";
 import { isScriptedCard, loadCatalog, searchCards } from "../game/catalog";
 import { PRODUCTS, cardProductInfo } from "../game/products";
 import type { Card } from "../game/types";
@@ -9,6 +14,8 @@ import { CardProductNote } from "./product-note";
 import { DECK_CARDS, HERO_CARDS, deckProblems } from "../game/decks";
 import type { CustomDeck } from "../game/decks";
 import { SupportSummary } from "./support-summary";
+import { useArchiveNavigation } from "./use-archive-navigation";
+import { normalizeSearchText } from "../search-text";
 import "./catalog.css";
 
 interface PublishedDeck {
@@ -47,6 +54,7 @@ export default function PublishedContent({
   const [query, setQuery] = useState("");
   const [sphere, setSphere] = useState("all");
   const [limit, setLimit] = useState(18);
+  const archive = useArchiveNavigation();
   const [failed, setFailed] = useState(false);
   const [loading, setLoading] = useState(true);
   useEffect(() => {
@@ -119,8 +127,9 @@ export default function PublishedContent({
   const deck = decks.find((d) => d.id === selected);
   const bundled = (d: PublishedDeck) =>
     PRODUCTS.find((p) => p.id === d.productId)?.kind === "limited-starter";
+  const productTerm = normalizeSearchText(query);
   const visibleProducts = PRODUCTS.filter((p) =>
-    p.name.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase()),
+    normalizeSearchText(p.name).includes(productTerm),
   );
   const supportedHeroes = new Set(HERO_CARDS.map((c) => c.code));
   const supportedCards = new Set(DECK_CARDS.map((c) => c.code));
@@ -217,7 +226,10 @@ export default function PublishedContent({
                 key={d.id}
                 className="published-starter"
                 aria-pressed={selected === d.id}
-                onClick={() => setSelected(d.id)}
+                onClick={(event) => {
+                  setSelected(d.id);
+                  archive.showDetail(event.currentTarget);
+                }}
               >
                 <span className="published-product-kind">
                   {bundled(d)
@@ -251,7 +263,15 @@ export default function PublishedContent({
             ))}
           </div>
           {deck && (
-            <div className="published-deck-detail" aria-live="polite">
+            <div
+              className="published-deck-detail"
+              aria-live="polite"
+              tabIndex={-1}
+              ref={archive.detail}
+            >
+              <button className="text-link" onClick={archive.returnToList}>
+                <ArrowLeft /> Back to starter decks
+              </button>
               <div className="page-heading">
                 <div>
                   <h3>{deck.name}</h3>

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import type { GameState } from "../game/types";
+import type { Action, GameState } from "../game/types";
+import { tableSound } from "./table-sounds";
 import type { SignificantMoment } from "./significant-moments";
 import {
   AUDIO_KEY,
@@ -32,12 +33,15 @@ export function useSignificantAudio(active: boolean, journey?: number) {
     document.addEventListener("pointerdown", unlock, true);
     document.addEventListener("keydown", unlock, true);
     document.addEventListener("touchend", unlock, true);
+    // The native click bubbles after React applies the new mute settings.
+    document.addEventListener("click", unlock);
     document.addEventListener("visibilitychange", visibility);
     window.addEventListener("pagehide", pagehide);
     return () => {
       document.removeEventListener("pointerdown", unlock, true);
       document.removeEventListener("keydown", unlock, true);
       document.removeEventListener("touchend", unlock, true);
+      document.removeEventListener("click", unlock);
       document.removeEventListener("visibilitychange", visibility);
       window.removeEventListener("pagehide", pagehide);
       audio.dispose();
@@ -52,7 +56,6 @@ export function useSignificantAudio(active: boolean, journey?: number) {
     current.current = next;
     setPreferences(next);
     player.current?.setPreferences(next);
-    if (persist && !next.muted && next.volume > 0) player.current?.unlock();
     if (persist)
       try {
         localStorage.setItem(AUDIO_KEY, JSON.stringify(next));
@@ -74,6 +77,14 @@ export function useSignificantAudio(active: boolean, journey?: number) {
       (muted: boolean) => update({ ...current.current, muted }),
       [update],
     ),
+    setVoice: useCallback(
+      (voice: boolean) => update({ ...current.current, voice }),
+      [update],
+    ),
+    setEffects: useCallback(
+      (effects: boolean) => update({ ...current.current, effects }),
+      [update],
+    ),
     setVolume: useCallback(
       (volume: number) =>
         update({
@@ -83,6 +94,13 @@ export function useSignificantAudio(active: boolean, journey?: number) {
       [update],
     ),
     stop: useCallback(() => player.current?.stop(), []),
+    feedback: useCallback(
+      (before: GameState, after: GameState, action: Action) => {
+        const sound = tableSound(before, after, action);
+        if (sound) player.current?.feedback(sound);
+      },
+      [],
+    ),
     announce: useCallback(
       (before: GameState, after: GameState, moment: SignificantMoment) => {
         player.current?.announce(

@@ -24,7 +24,7 @@ export default defineConfig({
           })
             .map((name) => name.replaceAll("\\", "/"))
             .filter((name) =>
-              /^(?:[^/]+\.json|favicon\.svg|(?:art|audio|fonts|motion|cards\/thumbs)\/.+\.(?:webp|png|svg|mp3|woff2))$/.test(
+              /^(?:[^/]+\.json|favicon\.svg|(?:art|audio|fonts|motion|cards\/thumbs)\/.+\.(?:webp|png|svg|mp3|mp4|woff2))$/.test(
                 name,
               ),
             );

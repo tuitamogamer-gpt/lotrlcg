@@ -40,6 +40,7 @@ export function JourneyRecord({
   const [allQuests, setAllQuests] = useState(false);
   const [query, setQuery] = useState("");
   const [mode, setMode] = useState("all");
+  const [result, setResult] = useState("all");
   const [quest, setQuest] = useState<GameRecord["scenarioId"]>();
   const [error, setError] = useState("");
   const search = useRef<HTMLInputElement>(null);
@@ -61,10 +62,11 @@ export function JourneyRecord({
     [records],
   );
   const words = normalize(query).split(" ");
-  const filtering = !!query || mode !== "all";
+  const filtering = !!query || mode !== "all" || result !== "all";
   const matches = index.filter(
     ({ record, terms }) =>
       (!quest || quest === record.scenarioId) &&
+      (result === "all" || result === record.result) &&
       words.every((word) => terms.includes(word)) &&
       (mode === "all" ||
         mode === record.playMode ||
@@ -81,10 +83,12 @@ export function JourneyRecord({
     text: string,
     nextMode: string,
     id?: GameRecord["scenarioId"],
+    nextResult = result,
   ) {
     setQuery(text);
     setQuest(id);
     setMode(nextMode);
+    setResult(nextResult);
     recent.current?.scrollTo(0, 0);
     totals.current?.scrollTo(0, 0);
   }
@@ -159,6 +163,17 @@ export function JourneyRecord({
               <option value="easy">Easy</option>
               <option value="nightmare">Nightmare</option>
             </select>
+            <select
+              aria-label="Filter games by result"
+              value={result}
+              onChange={(event) =>
+                filter(query, mode, quest, event.target.value)
+              }
+            >
+              <option value="all">All results</option>
+              <option value="won">Victories</option>
+              <option value="lost">Defeats</option>
+            </select>
           </div>
           <p className="journey-record-note" role="status">
             {filtering ? (
@@ -169,7 +184,7 @@ export function JourneyRecord({
                 <button
                   className="record-link"
                   onClick={() => {
-                    filter("", "all");
+                    filter("", "all", undefined, "all");
                     search.current?.focus();
                   }}
                 >

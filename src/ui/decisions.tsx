@@ -16,7 +16,6 @@ import type { ReactNode } from "react";
 import {
   ArrowRight,
   Check,
-  Compass,
   Crown,
   Eye,
   Shield,
@@ -84,11 +83,7 @@ export function DecisionDialog({
     >
       <div className="decision-scroll">
         <header className="decision-header">
-          <span className="decision-emblem" aria-hidden="true">
-            <Compass size={28} weight="light" />
-          </span>
           <div>
-            <span className="decision-eyebrow">A choice before you</span>
             <h2 ref={heading} tabIndex={-1} id={id}>
               {title}
             </h2>
@@ -174,7 +169,7 @@ export function DecisionCard({
           )}
           {selected && (
             <span className="decision-check">
-              <Check size={15} weight="bold" /> Selected
+              <Check size={19} weight="bold" />
             </span>
           )}
         </span>
@@ -188,10 +183,12 @@ export function DecisionCard({
       </button>
       <button
         className="decision-inspect"
+        aria-label="Open full card"
+        aria-description={c.name}
         onClick={() => inspect(c)}
         title={`Inspect ${c.name}`}
       >
-        <Eye size={15} /> Open full card
+        <Eye size={19} /> Inspect
       </button>
     </div>
   );

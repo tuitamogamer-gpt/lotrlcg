@@ -1,8 +1,13 @@
-import { Check, Sparkle } from "@phosphor-icons/react";
+import { Check } from "@phosphor-icons/react";
 import type { ScenarioId } from "../game/types";
 import { CardBack, TableToken } from "./tabletop";
 
+type PlaymatId = ScenarioId | "ranger-table";
 export const PLAYMATS = {
+  "ranger-table": {
+    name: "Ranger’s Table",
+    detail: "Carved walnut and forest-green leather",
+  },
   "the-massing-at-osgiliath": {
     name: "Osgiliath",
     detail: "The Anduin crossing · A horde beyond expectations",
@@ -488,9 +493,10 @@ export const PLAYMATS = {
     name: "The West-door",
     detail: "Tentacles in the lake before Moria",
   },
-} satisfies Record<ScenarioId, { name: string; detail: string }>;
+} satisfies Record<PlaymatId, { name: string; detail: string }>;
 
 export const PLAYMAT_CHOICES = [
+  "ranger-table",
   "adventure",
   "mirkwood",
   "anduin",
@@ -617,27 +623,42 @@ export const PLAYMAT_CHOICES = [
   "shadow-and-flame",
 ] as const;
 
+// Each regional painting gets a single thumbnail. The selector below keeps
+// all named presets and the corresponding stored preference IDs available.
+const landscapes = [
+  "ranger-table",
+  "mirkwood",
+  "anduin",
+  "dol-guldur",
+  "the-siege-of-annuminas",
+  "we-must-away-ere-break-of-day",
+  "over-the-misty-mountains-grim",
+] as const satisfies readonly PlaymatId[];
+const presets = (Object.keys(PLAYMATS) as PlaymatId[]).sort((a, b) =>
+  PLAYMATS[a].name.localeCompare(PLAYMATS[b].name, "en"),
+);
+
 export function TableCollection({
   selected,
   active,
   select,
 }: {
   selected: (typeof PLAYMAT_CHOICES)[number];
-  active: ScenarioId;
+  active: PlaymatId;
   select: (value: (typeof PLAYMAT_CHOICES)[number]) => void;
 }) {
   return (
     <section className="table-collection" aria-labelledby="collection-title">
       <div className="collection-heading">
-        <span>
-          <Sparkle size={13} weight="duotone" /> THE COLLECTOR’S TABLE
-        </span>
-        <h3 id="collection-title">A place for your adventure.</h3>
-        <p>Illustrated playmats, gilded card backs & tabletop tokens.</p>
+        <h3 id="collection-title">Choose your playmat</h3>
+        <p>Choose a table or let the quest set the scene.</p>
       </div>
-      <div className={`collection-preview mat-${active}`} aria-hidden="true">
+      <div
+        key={active}
+        className={`collection-preview mat-${active}`}
+        aria-hidden="true"
+      >
         <div className="collection-preview-caption">
-          <span>YOUR PLAYMAT</span>
           <strong>{PLAYMATS[active].name}</strong>
           <small>{PLAYMATS[active].detail}</small>
         </div>
@@ -656,7 +677,7 @@ export function TableCollection({
         role="group"
         aria-label="Playmat artwork"
       >
-        {(Object.keys(PLAYMATS) as ScenarioId[]).map((id) => (
+        {landscapes.map((id) => (
           <button
             key={id}
             aria-label={`${PLAYMATS[id].name} playmat`}
@@ -671,6 +692,20 @@ export function TableCollection({
           </button>
         ))}
       </div>
+      <label className="playmat-preset">
+        Quest presets
+        <select
+          value={selected}
+          onChange={(event) => select(event.target.value as typeof selected)}
+        >
+          <option value="adventure">Follow the adventure</option>
+          {presets.map((id) => (
+            <option key={id} value={id}>
+              {PLAYMATS[id].name} · {PLAYMATS[id].detail}
+            </option>
+          ))}
+        </select>
+      </label>
       <label className="playmat-follow">
         <input
           type="checkbox"

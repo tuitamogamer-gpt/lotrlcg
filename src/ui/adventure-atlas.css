@@ -1,374 +1,387 @@
-/* A readable route from choosing a fellowship to opening the next chapter. */
-.journey-steps {
+/* Adventure archive and its search tools. */
+.redbook .lobby .quest-filters {
   grid-column: 1 / -1;
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 0;
-  margin: -20px 0 10px;
-  border-block: 1px solid #9c825c55;
-  background: #f9f4e6b8;
-}
-.journey-steps a {
-  display: flex;
-  align-items: center;
-  gap: 16px;
-  padding: 22px;
+  padding: 0;
+  margin: 0 0 -4px;
   min-width: 0;
-  color: #354631;
-  text-decoration: none;
+  color: var(--setup-subtle);
 }
-.journey-steps a + a {
-  border-left: 1px solid #9c825c44;
-}
-.journey-steps a:hover {
-  background: #e9dfc8;
-}
-.journey-steps a > span {
-  font: 30px var(--body);
-  color: #92703d;
-}
-.journey-steps a > div {
-  flex: 1;
-  min-width: 0;
-}
-.journey-steps small {
-  display: block;
-  font-size: 11px;
-  letter-spacing: 1.2px;
-  color: #776246;
-}
-.journey-steps strong {
-  display: block;
-  margin-top: 4px;
-  font: 21px var(--serif);
-}
-.journey-steps svg {
-  flex-shrink: 0;
-}
-#quest-selection,
-#adventure-preview {
-  scroll-margin-top: 112px;
-}
-#quest-selection:focus,
-#adventure-preview:focus {
-  outline: none;
-}
-.journey-steps a:focus-visible,
-.adventure-filters :focus-visible,
-.mission-selection button:focus-visible,
-#quest-selection:focus-visible,
-#adventure-preview:focus-visible {
-  outline: 2px solid #89632b;
-  outline-offset: 4px;
-}
-.redbook .mode-heading h2 {
-  font-size: clamp(27px, 2.7vw, 38px);
-  line-height: 1.15;
-}
-.adventure-filters {
-  grid-column: 1 / -1;
+.quest-filters .adventure-search {
   display: flex;
+  gap: 10px;
   align-items: center;
-  flex-wrap: wrap;
-  gap: 16px;
-  padding: 16px 20px;
-  margin-bottom: -8px;
-  border: 1px solid #a58a6055;
-  background: #f8f3e6;
-  border-radius: 5px;
-}
-.adventure-search {
-  display: flex;
-  align-items: center;
-  flex: 1 1 270px;
-  gap: 12px;
   min-width: 0;
-  color: #596348;
+  padding: 0 14px;
+  border-bottom: 1px solid var(--setup-line);
+  background: transparent;
+  color: var(--setup-gold);
 }
-.adventure-search input {
+.quest-filters .adventure-search:focus-within {
+  border-color: var(--setup-gold);
+}
+.redbook .lobby .quest-filters .adventure-search input {
+  min-height: 44px;
+  min-width: 0;
   width: 100%;
-  min-width: 0;
-  min-height: 44px;
-  border: 0;
-  border-bottom: 1px solid #ad96735c;
-  border-radius: 0;
   background: transparent;
-  color: #302f25;
-  padding: 8px 4px;
+  color: var(--setup-title);
   font: 19px var(--body);
+  border: none;
+  outline: none;
+  padding: 0;
 }
-.adventure-search input::placeholder {
-  color: #756b58;
-  opacity: 1;
-}
-.adventure-release {
+.quest-filters .adventure-release {
+  display: flex;
   min-width: 0;
-  display: flex;
-  gap: 12px;
-  align-items: center;
-  color: #655740;
 }
-.adventure-release > span {
-  font-size: 14px;
+.redbook .quest-filters .quest-favorites {
+  font: 500 19px var(--body);
+  color: var(--setup-title);
+  background: none;
+  border: none;
+  border-bottom: 1px solid var(--setup-line);
+  border-radius: 0;
+  min-height: 46px;
+  transition:
+    background 0.22s,
+    border-color 0.22s;
 }
-.adventure-release select {
-  min-height: 44px;
-  max-width: 260px;
-  padding: 8px 32px 8px 12px;
-  background: #eee7d5;
-  color: #36442f;
-  border: 1px solid #b9a684;
-  border-radius: 3px;
-  font: 17px var(--body);
+.redbook .quest-filters .quest-favorites:is(:hover, [aria-pressed="true"]) {
+  color: var(--setup-gold);
+  border-color: var(--setup-gold);
+  background: #23362e;
 }
-.adventure-results {
-  color: #6d624d;
-  font-size: 16px;
-  white-space: nowrap;
+.redbook .quest-filters .quest-favorites svg {
+  color: var(--setup-gold);
 }
-.adventure-clear {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  min-height: 44px;
-  padding: 6px 10px;
-  background: transparent;
-  color: #4a5d3b;
-  border: 1px solid #a58a6066;
-  border-radius: 3px;
+.redbook .quest-filters .quest-save-warning {
+  color: #ffba9a;
 }
-.redbook .mission-selection {
+.redbook .lobby .mission-selection {
   display: flex;
   flex-direction: column;
-  min-height: 570px;
-  border-radius: 5px;
-  background: #f8f3e6;
-  box-shadow: 0 8px 24px #51361612;
+  min-width: 0;
+  min-height: 492px;
+  border: none;
+  border-radius: 0;
+  color: var(--setup-title);
+  background: transparent;
+  box-shadow: none;
 }
-.redbook .mission-selection::after {
+.redbook .lobby .mission-selection::after {
   display: none;
 }
-.mission-index-heading {
+.mission-selection .mission-index-heading {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: 18px 18px 15px;
-  border-bottom: 1px solid #b49b7055;
-  color: #675537;
-  font-size: 12px;
-  font-weight: 600;
-  letter-spacing: 1.2px;
-  text-transform: uppercase;
+  flex-wrap: wrap;
+  gap: 0 10px;
+  border-bottom: 1px solid var(--setup-line);
+  color: var(--setup-subtle);
+  font: var(--setup-label);
+  letter-spacing: 0;
+  text-transform: none;
 }
-.redbook .mission-index {
+.quest-heading > button,
+.quest-draw > button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 44px;
+  background: none;
+  color: var(--setup-gold);
+  border: none;
+  font: 500 18px/1.3 var(--body);
+  letter-spacing: 0;
+  text-transform: none;
+  padding: 0;
+}
+.quest-heading > button:hover,
+.quest-draw > button:hover {
+  color: #fff1d1;
+}
+.quest-draw {
+  display: flex;
+  align-items: center;
+}
+.quest-draw .random-adventure {
+  min-width: 44px;
+}
+.adventure-shuffle + .random-adventure {
+  margin-left: 9px;
+  position: relative;
+}
+.adventure-shuffle + .random-adventure::before {
+  content: "";
+  position: absolute;
+  inset: 26% auto 26% 0;
+  border-left: 1px solid var(--setup-line);
+}
+.random-dialog .draw-quest,
+.random-dialog .draw-company {
+  display: grid;
+  justify-items: center;
+  text-align: center;
+  text-wrap: balance;
+  gap: 6px;
+  font: 18px/1.2 var(--body);
+  color: var(--dialog-secondary);
+}
+.random-dialog .draw-quest {
+  margin: 0 calc(-1 * var(--inset));
+  min-height: clamp(108px, 19svh, 178px);
+  align-content: center;
+  padding: 18px var(--inset);
+  background:
+    linear-gradient(#06101166, #081212dd),
+    var(--playmat-art, var(--art-mirkwood)) center 38% / cover;
+  color: #ffdf96;
+  text-shadow: 0 2px 5px #000;
+}
+.app.redbook dialog.modal.random-dialog .modal-top {
+  margin-bottom: 0;
+}
+.random-dialog .draw-quest strong {
+  font: 600 clamp(24px, 4vw, 35px)/1.05 var(--body);
+  color: var(--ivory);
+}
+.random-dialog .draw-company strong {
+  font: 600 23px/1.1 var(--body);
+  color: var(--dialog-highlight);
+}
+.draw-heroes {
+  display: flex;
+  justify-content: center;
+  gap: 3%;
+  width: 100%;
+  padding-block: clamp(14px, 3vh, 28px) 10px;
+}
+.draw-heroes img {
+  width: min(30%, 16svh, 128px);
+  aspect-ratio: 5/7;
+  border-radius: 5%;
+  box-shadow: 0 6px 16px #0008;
+}
+.app.redbook dialog.modal.random-dialog .modal-actions {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+}
+.app.redbook dialog.modal.random-dialog .modal-actions button {
+  width: auto;
+  flex: 1 1 auto;
+  padding-inline: 10px;
+}
+@media (max-width: 470px) {
+  .app.redbook dialog.modal.random-dialog .modal-actions .primary {
+    flex-basis: 100%;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .draw-heroes img {
+    animation: draw-hero 320ms ease-out both;
+  }
+  .draw-heroes img:nth-child(2) {
+    animation-delay: 55ms;
+  }
+  .draw-heroes img:nth-child(3) {
+    animation-delay: 110ms;
+  }
+  .quest-draw .random-adventure svg {
+    transition: transform 280ms;
+  }
+  .quest-draw .random-adventure:hover svg {
+    transform: rotate(25deg);
+  }
+  @keyframes draw-hero {
+    from {
+      opacity: 0;
+      transform: translate(12px, 8px) rotate(6deg);
+    }
+  }
+}
+.redbook .lobby .mission-index {
   position: relative;
   inset: auto;
   flex: 1 1 0;
   min-height: 0;
-  padding: 0 8px 12px;
+  padding: 0 8px 8px;
   scrollbar-gutter: stable;
-  background: #f8f3e6;
+  scrollbar-color: #bc9866 #1d3430;
+  scroll-padding-top: 44px;
 }
-.redbook .mission-group h3 {
-  background: #f8f3e6;
-  font-size: 12px;
+.redbook .lobby .mission-group h3 {
+  color: var(--setup-gold);
+  background: #0c1a1a;
+  font: var(--setup-label);
+  letter-spacing: 0;
+  text-transform: none;
+  padding: 14px 8px 10px;
 }
-.redbook .mission-card {
-  column-gap: 9px;
-  padding: 12px 9px;
+.redbook .mission-group .mission-card {
+  grid-template-columns: 30px minmax(0, 1fr) 48px;
+  gap: 8px;
+  min-height: 52px;
+  margin-bottom: 3px;
+  padding: 9px 3px 9px 8px;
+  background: transparent;
+  color: var(--setup-title);
   border-radius: 4px;
-  grid-template-columns: 32px minmax(0, 1fr) auto;
 }
-.redbook .mission-card .mission-number {
-  border: none;
-  background: #e9dfc9;
+.redbook .mission-group .quest-row .mission-card {
+  grid-template-columns: minmax(0, 1fr) 48px;
+  padding-left: 12px;
+}
+.redbook .mission-group .quest-row .mission-number {
+  display: none;
+}
+.redbook .mission-group .mission-card:not(:disabled):hover {
+  background: linear-gradient(90deg, #d9d5af10, transparent);
+  border-color: transparent;
+}
+.redbook .mission-group .mission-card.selected,
+.redbook .mission-group .mission-card.selected:not(:disabled):hover {
+  color: #ffefc7;
+  background: linear-gradient(90deg, #dec47c2e, #dec47c05);
+  border-color: transparent;
+  box-shadow: inset 2px 0 var(--setup-gold);
+}
+.redbook .mission-group .mission-card .mission-number {
+  border: 0;
   width: 30px;
   height: 30px;
   border-radius: 50%;
-  font-size: 12px;
+  font: 500 17px/1 var(--body);
+  background: transparent;
+  color: var(--setup-gold);
 }
-.redbook .mission-card strong {
-  font-size: 16px;
-  line-height: 1.35;
+.redbook .lobby .mission-card.selected .mission-number {
+  color: var(--setup-gold);
+  background: transparent;
 }
-.redbook .mission-card em {
-  font-size: 14px;
+.redbook .mission-group .mission-card strong {
+  font: 500 20px/1.15 var(--body);
 }
-.redbook .mission-card.selected {
-  background: #354930;
-  border-color: #354930;
-  box-shadow: inset 3px 0 #d5b370;
+.redbook .mission-group .mission-card em {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  clip-path: inset(50%);
+  overflow: hidden;
 }
-.mission-current {
+.redbook .mission-group .mission-difficulty {
+  font: 500 17px/1.15 var(--body);
+  letter-spacing: 0;
+  text-align: center;
+  color: #c5cdbc;
+}
+.redbook .mission-group .quest-star {
+  color: #a2b5a6;
+}
+.redbook .mission-group .quest-star:has(input:checked),
+.redbook .mission-card.selected .mission-difficulty {
+  color: var(--setup-gold);
+}
+.redbook .lobby .mission-current {
+  width: 100%;
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
-  padding: 16px 18px;
-  border-top: 1px solid #b49b7077;
-  background: #eae4d2;
-  color: #34472e;
+  justify-content: space-between;
+  gap: 10px;
   text-align: left;
+  padding: 14px 16px;
+  color: var(--setup-gold);
+  border-top: 1px solid var(--setup-line);
+  background: transparent;
+  transition: background 0.25s;
 }
-.mission-current > span:first-child {
-  flex: 1;
+.redbook .lobby .mission-current:focus-visible {
+  outline-offset: -4px;
+}
+.redbook .lobby .mission-current:hover {
+  background: #1a3431;
 }
 .mission-current small {
+  font: var(--setup-label);
+  color: var(--setup-subtle);
   display: block;
-  color: #6d6148;
-  font-size: 10px;
-  letter-spacing: 1.1px;
+  text-transform: none;
+  letter-spacing: 0;
 }
 .mission-current strong {
   display: block;
-  margin-top: 4px;
-  font-size: 18px;
-  line-height: 1.15;
+  font: 600 21px/1.15 var(--body);
+  margin-top: 5px;
 }
-.mission-current-action {
-  flex-basis: 100%;
-  font-size: 14px;
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
-.mission-current:hover {
-  background: #ded6bf;
+.mission-current svg {
+  flex-shrink: 0;
 }
 .adventure-empty {
-  padding: 30px 14px;
-  color: #61563f;
   text-align: center;
+  padding: 30px 12px;
+  color: var(--setup-subtle);
 }
 .adventure-empty h3 {
-  font: 23px var(--serif);
-  margin: 12px 0;
-  color: #36442f;
+  font: 600 22px/1.3 var(--body);
+  color: var(--setup-title);
+  margin: 10px 0;
 }
 .adventure-empty p {
-  font-size: 17px;
-  line-height: 1.5;
+  margin: 0;
+  font: 17px/1.4 var(--body);
 }
 .adventure-empty button {
   display: inline-flex;
-  gap: 8px;
   align-items: center;
+  justify-content: center;
+  gap: 10px;
+  color: var(--setup-gold);
+  background: #192f2c;
+  border: 1px solid var(--setup-line);
+  border-radius: 4px;
   min-height: 44px;
   margin-top: 18px;
   padding: 10px 14px;
-  background: #354930;
-  color: #f7ecd4;
-  border-radius: 3px;
-}
-.redbook .adventure-hero {
-  border-radius: 5px;
-}
-.redbook .adventure-hero .hero-copy {
-  padding-top: 30px;
-}
-.redbook .adventure-hero .eyebrow {
-  font-size: 11px;
-  letter-spacing: 1.4px;
-}
-.adventure-preview-meta {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin: 18px 0;
-  color: #f4e7c7;
-  font-size: 14px;
-}
-.adventure-preview-meta > span {
-  padding: 5px 10px;
-  border: 1px solid #d6bf8655;
-  background: #18291dd9;
-  border-radius: 3px;
-}
-.adventure-preview-meta strong {
-  color: #eed49c;
-}
-@media (max-width: 1100px) {
-  .journey-steps a {
-    padding: 18px 14px;
-    gap: 10px;
-  }
-  .journey-steps strong {
-    font-size: 18px;
-  }
-  .journey-steps small {
-    font-size: 10px;
-  }
+  font: 500 18px var(--body);
 }
 @media (max-width: 899px) {
-  #quest-selection,
-  #adventure-preview {
-    scroll-margin-top: 80px;
-  }
-  .redbook .mission-selection {
+  .redbook .lobby .mission-selection {
     min-height: 0;
-    height: 500px;
+    height: auto;
+    max-height: clamp(355px, 55svh, 498px);
   }
-  .adventure-filters {
-    gap: 12px;
+  .redbook .lobby .mission-index {
+    flex: 1 1 auto;
   }
-  .adventure-search {
-    flex-basis: 100%;
-  }
-  .adventure-release {
-    flex: 1;
-  }
-  .adventure-release select {
-    flex: 1;
-    max-width: none;
-    min-width: 0;
-  }
-  .journey-steps a {
-    padding: 16px 12px;
-    align-items: flex-start;
-    gap: 8px;
-  }
-  .journey-steps a > span {
-    font-size: 20px;
-  }
-  .journey-steps small,
-  .journey-steps svg {
-    display: none;
-  }
-  .journey-steps strong {
-    margin: 0;
-    font-size: 17px;
-    line-height: 1.2;
+  .redbook .lobby .mission-current {
+    flex-shrink: 0;
   }
 }
 @media (max-width: 599px) {
-  .journey-steps {
-    margin-top: -20px;
+  .redbook .lobby .quest-filters .adventure-release select {
+    padding-inline: 7px;
   }
-  .journey-steps a {
-    flex-direction: column;
-    padding: 14px 10px;
+  .redbook .quest-filters .quest-favorites {
+    padding-inline: 9px;
+    font-size: 17px;
   }
-  .journey-steps strong {
-    font-size: 16px;
+  .redbook .lobby .mission-index {
+    padding-inline: 5px;
   }
-  .adventure-filters {
-    padding: 12px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .mission-selection .quest-star input:checked + svg {
+    animation: deck-ready 0.3s cubic-bezier(0.2, 0.8, 0.36, 1.5);
   }
-  .adventure-release {
-    flex-basis: 100%;
+  .mission-selection .mission-card.selected .mission-number {
+    animation: quest-title 0.28s ease-out;
   }
-  .adventure-results {
-    flex: 1;
+  .mission-selection .mission-current svg {
+    transition: transform 0.3s;
   }
-  .redbook .mission-selection {
-    height: 475px;
-  }
-  .redbook .mission-index {
-    padding: 0 6px 10px;
-  }
-  .redbook .adventure-hero .hero-copy {
-    padding-inline: 20px;
-  }
-  .redbook .hero-copy h2 {
-    font-size: 31px;
+  .mission-selection .mission-current:hover svg {
+    transform: translateX(4px);
   }
 }

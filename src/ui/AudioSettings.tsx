@@ -4,41 +4,61 @@ import "./audio-settings.css";
 export function AudioSettings({
   preferences,
   setMuted,
+  setVoice,
+  setEffects,
   setVolume,
 }: {
   preferences: AudioPreferences;
   setMuted: (muted: boolean) => void;
+  setVoice: (voice: boolean) => void;
+  setEffects: (effects: boolean) => void;
   setVolume: (volume: number) => void;
 }) {
   return (
     <section
       className="preference-section audio-settings"
-      aria-label="Spoken announcements"
+      aria-label="Game audio"
     >
-      <h3>Spoken announcements</h3>
-      <p>
-        A brief voice for new chapters, completed side quests, fallen heroes and
-        the end of an adventure.
-      </p>
+      <h3>
+        <label className="preference-check">
+          Game audio
+          <input
+            type="checkbox"
+            checked={!preferences.muted}
+            onChange={(e) => setMuted(!e.target.checked)}
+          />
+        </label>
+      </h3>
+      <label className="preference-check">
+        <span>
+          <strong>Card and token sounds</strong>
+          <small>Hear cards slide and tokens tap the table.</small>
+        </span>
+        <input
+          type="checkbox"
+          checked={preferences.effects}
+          onChange={(e) => setEffects(e.target.checked)}
+        />
+      </label>
       <label className="preference-check">
         <span>
           <strong>Voice announcements</strong>
           <small>
-            Play during significant moments, including with reduced motion.
+            Hear key moments, from quest advances to victory or defeat.
           </small>
         </span>
         <input
           type="checkbox"
-          checked={!preferences.muted}
-          onChange={(e) => setMuted(!e.target.checked)}
+          checked={preferences.voice}
+          onChange={(e) => setVoice(e.target.checked)}
         />
       </label>
       <label className="audio-volume">
         <span>
-          Voice volume <output>{Math.round(preferences.volume * 100)}%</output>
+          Game volume <output>{Math.round(preferences.volume * 100)}%</output>
         </span>
         <input
-          aria-label="Voice volume"
+          aria-label="Game volume"
           type="range"
           min="0"
           max="100"

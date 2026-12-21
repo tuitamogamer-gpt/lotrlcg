@@ -1,0 +1,385 @@
+/* A card has two independent motions. MovingCard travels between zones.
+   Its button pivots around the bottom edge to form the arc of the hand. */
+@media (min-width: 1100px) {
+  #your-hand {
+    --tray: var(--hand-zone, clamp(140px, 21svh, 250px));
+    --face-height: calc(var(--tray) * 0.93);
+    --face-width: calc(var(--face-height) * 0.707);
+    --lift-space: calc(var(--tray) * 0.85);
+    --controls: clamp(156px, 13vw, 194px);
+    position: relative;
+    z-index: 4;
+    display: grid;
+    grid-template-columns: var(--controls) minmax(0, 1fr);
+    grid-template-rows: 0.85fr 1.15fr;
+    align-items: stretch;
+    gap: 0;
+    height: var(--tray);
+    padding: 0;
+    margin: 0;
+    min-height: 0;
+    overflow: visible;
+    border: none;
+    background: transparent;
+    box-shadow: none;
+    color: var(--ivory);
+    text-shadow: 0 2px 6px #020807;
+    font-size-adjust: none;
+  }
+  #your-hand .zone-label {
+    grid-area: 1 / 1;
+    border: 0;
+    align-items: end;
+    margin: 0;
+    padding: 0 0 6px 12px;
+  }
+  #your-hand .zone-label > span:first-child {
+    font: 600 19px/1.1 var(--body);
+    color: var(--ivory);
+    letter-spacing: 0;
+    overflow-wrap: anywhere;
+    text-transform: none;
+    & svg {
+      width: 20px;
+      height: 20px;
+    }
+    & b {
+      padding: 0;
+      margin: 0;
+      background: none;
+      font: 600 19px/1 var(--body);
+      color: var(--brass);
+    }
+  }
+  #your-hand .hand-toolbar {
+    grid-area: 2 / 1;
+    padding: 0 0 0 9px;
+    gap: 0;
+    justify-content: start;
+    flex-direction: column;
+    align-items: stretch;
+    border: 0;
+    & label > span,
+    & .hand-now {
+      display: none;
+    }
+    & :is(.filter-toggle, select) {
+      justify-content: start;
+      gap: 7px;
+      padding: 3px;
+      width: 100%;
+      cursor: pointer;
+      border-radius: 4px;
+      color: #f7edd1;
+      text-shadow: 0 1px 5px #030908;
+      background: transparent;
+      font: 500 17px/1.1 var(--body);
+      min-height: 33px;
+      border: 1px solid transparent;
+      & svg {
+        width: 17px;
+        height: 17px;
+        color: var(--brass);
+      }
+      &:hover,
+      &:focus-visible,
+      &[aria-pressed="true"] {
+        border-color: #dfbe8255;
+        color: #ffe3a7;
+        background: #0e211de6;
+      }
+      & option {
+        background: #122221;
+      }
+    }
+  }
+  #your-hand .hand-cards {
+    grid-area: 1 / 2 / 3 / 3;
+    container-type: inline-size;
+    display: flex;
+    align-items: end;
+    align-self: end;
+    justify-content: safe center;
+    flex-wrap: nowrap;
+    gap: 0;
+    isolation: isolate;
+    min-width: 0;
+    max-height: none;
+    height: calc(var(--tray) + var(--lift-space));
+    margin: calc(-1 * var(--lift-space)) 0 0;
+    padding: var(--lift-space) 26px 0;
+    overflow: auto hidden;
+    scrollbar-width: thin;
+    scroll-snap-type: none;
+    pointer-events: none;
+  }
+  #your-hand .hand-cards .hand-card {
+    --stride: clamp(
+      var(--face-width) * 0.56,
+      (100cqi - var(--face-width)) / var(--fan-slots),
+      var(--face-width) * 0.73
+    );
+    width: var(--face-width);
+    height: var(--tray);
+    flex: 0 0 var(--face-width);
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: end;
+    align-items: center;
+    position: relative;
+    overflow: visible;
+    border: 0;
+    background: none;
+    box-shadow: none;
+    color: var(--ivory);
+    pointer-events: auto;
+    &:not(:first-child) {
+      margin-left: calc(var(--stride) - var(--face-width));
+    }
+    &:hover,
+    &:focus-within {
+      z-index: 6;
+      transform: none;
+    }
+    &:hover {
+      z-index: 7;
+    }
+    &[inert] {
+      pointer-events: none;
+    }
+  }
+  #your-hand .hand-cards .hand-card .hand-art {
+    position: absolute;
+    top: -5%;
+    height: var(--face-height);
+    width: var(--face-width);
+    display: block;
+    background: #102321;
+    padding: 0;
+    margin: 0;
+    border-radius: 6px;
+    transform-origin: 50% 100%;
+    transform: translateY(var(--fan-drop)) rotate(var(--fan-angle));
+    box-shadow:
+      -3px 1px 10px #020606c7,
+      0 6px 12px #010303bb,
+      0 0 0 1px #99805f;
+    transition:
+      transform 0.26s cubic-bezier(0.18, 0.82, 0.19, 1),
+      box-shadow 0.23s ease;
+    overflow: visible;
+    user-select: none;
+    & > img {
+      object-fit: contain;
+      width: 100%;
+      height: 100%;
+      border-radius: inherit;
+      -webkit-user-drag: none;
+    }
+    & .printed-cost {
+      position: absolute;
+      display: grid;
+      place-items: center;
+      background: radial-gradient(ellipse at top, #564530, #17150f);
+      border-radius: 50%;
+      border: 1px solid #e7c68f;
+      width: clamp(24px, 3vh, 32px);
+      height: clamp(24px, 3vh, 32px);
+      font: 650 18px/1 var(--body);
+      top: 9%;
+      left: 19%;
+      transform: translate(-50%, -50%);
+      color: #ffeac0;
+      box-shadow: 0 2px 6px #070c0bc9;
+      pointer-events: none;
+    }
+    &[data-can-lift] {
+      cursor: grab;
+    }
+    &[data-lift] {
+      opacity: 0.35;
+      cursor: grabbing;
+    }
+  }
+  #your-hand .hand-cards .hand-card.playable .hand-art {
+    box-shadow:
+      0 0 0 2px #ffdf8e,
+      0 0 5px #ffd36b,
+      0 0 19px 4px #eca52b7a,
+      -6px 3px 10px #010604b8;
+  }
+  #your-hand .hand-cards .hand-card:is(:hover, :focus-within) .hand-art {
+    transform: translateY(-14%) scale(1.2);
+    box-shadow:
+      0 0 0 2px #e7c582,
+      0 9px 24px #000b;
+  }
+  #your-hand
+    .hand-cards
+    .hand-card.playable:is(:hover, :focus-within)
+    .hand-art {
+    transform: translateY(-42px) scale(1.2);
+    box-shadow:
+      0 0 0 2px #ffe6a6,
+      0 0 17px #f1c0609c,
+      0 8px 20px #000a;
+  }
+  #your-hand .hand-cards .hand-card .hand-play {
+    position: relative;
+    z-index: 2;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex: none;
+    width: max-content;
+    min-width: 96px;
+    max-width: max(100%, 135px);
+    margin: 0 0 4px;
+    min-height: 38px;
+    height: auto;
+    border-radius: 5px;
+    font: 600 17px/1.1 var(--body);
+    color: #142220;
+    text-shadow: none;
+    padding: 5px 9px;
+    gap: 5px;
+    animation: none;
+    opacity: 0;
+    transition:
+      opacity 0.14s ease,
+      filter 0.18s ease;
+    &:hover {
+      filter: brightness(1.14);
+    }
+    &:disabled {
+      color: #c9c9c0;
+    }
+  }
+  #your-hand .hand-cards .hand-card .hand-ability {
+    pointer-events: none;
+  }
+  #your-hand .hand-cards .hand-card:is(:hover, :focus-within) .hand-play {
+    opacity: 1;
+    pointer-events: auto;
+  }
+  #your-hand .hand-cards .hand-card:has(.hand-art[data-lift]) .hand-play {
+    opacity: 0;
+  }
+  #your-hand .deck-top-label {
+    position: absolute;
+    bottom: 2px;
+    left: -9px;
+    color: #f5dab4;
+    font: 600 16px/1.15 var(--body);
+    text-align: center;
+    background: #0e211deb;
+    padding: 3px 6px;
+    border: 1px solid #ddb26f;
+    border-radius: 4px;
+    pointer-events: none;
+  }
+  #your-hand .deck-top.playable:is(:hover, :focus-within) .deck-top-label {
+    display: none;
+  }
+  #your-hand .hand-empty {
+    pointer-events: auto;
+    align-self: center;
+    color: var(--ivory);
+    font: 500 18px/1.2 var(--body);
+  }
+  @media (hover: none) {
+    #your-hand .hand-cards .hand-card {
+      --stride: max(104px, var(--face-width) * 0.77);
+    }
+    #your-hand .hand-cards .hand-card .hand-play {
+      opacity: 1;
+      pointer-events: auto;
+    }
+  }
+}
+
+/* A pointer-captured drag travels above the scrollable mat. */
+.lifted-hand-card {
+  position: fixed;
+  pointer-events: none;
+  z-index: 120;
+  width: clamp(105px, 14.6svh, 164px);
+  transform: translate(-50%, -55%) rotate(-3deg);
+  filter: drop-shadow(0 13px 16px #000b);
+  transition:
+    transform 0.19s var(--table-ease),
+    filter 0.19s ease;
+  & > img {
+    width: 100%;
+    display: block;
+    border-radius: 7px;
+  }
+  & > .printed-cost {
+    display: none;
+  }
+  & strong {
+    position: absolute;
+    bottom: 5px;
+    left: 50%;
+    transform: translateX(-50%);
+    white-space: nowrap;
+    font: 600 18px/1.15 var(--body);
+    padding: 7px 13px;
+    border-radius: 4px;
+    background: #091c1bec;
+    color: #ffe6a6;
+  }
+  &[data-ready="true"] {
+    transform: translate(-50%, -55%) rotate(0) scale(1.05);
+    filter: drop-shadow(0 0 9px #ffd070aa) drop-shadow(0 12px 13px #000b);
+    & strong {
+      color: #122521;
+      background: #eed099;
+    }
+  }
+}
+body:has(.lifted-hand-card) .hover-preview {
+  display: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .lifted-hand-card {
+    transition: none;
+  }
+}
+@media (max-width: 1099px) {
+  .redbook
+    .table-page.card-table
+    #your-hand
+    .hand-toolbar
+    :is(select, .filter-toggle),
+  .redbook .table-page.card-table #your-hand .hand-play,
+  .redbook .table-page.card-table #your-hand .deck-top-label,
+  .redbook .table-page.card-table #your-hand .hand-caption small {
+    font: 500 16px/1.2 var(--body);
+    font-size-adjust: none;
+  }
+  #your-hand .zone-label > span:first-child {
+    text-transform: none;
+    font: 600 18px/1.15 var(--body);
+    letter-spacing: 0;
+  }
+}
+
+/* These marks live only while dragging a card that needs a target. */
+.gameboard [data-table-unit][data-receiving="possible"] {
+  outline: 2px solid #8bd7bd;
+  outline-offset: 4px;
+  filter: drop-shadow(0 0 7px #72f1bca3);
+}
+.gameboard [data-table-unit][data-receiving="selected"] {
+  outline: 3px solid #ffe7a1;
+  outline-offset: 5px;
+  filter: brightness(1.12) drop-shadow(0 0 15px #ffc86fd6);
+}
+.lifted-hand-card strong {
+  max-width: 320px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}

@@ -2,15 +2,23 @@ import { cityPlayerAbilityAnyPlayer } from "../game/city-player";
 import { isHero } from "../game/card-types";
 import { gramQuestUnit } from "../game/mount-gram-support";
 import { selectedSideQuest } from "../game/side-quest-support";
+import { useEffect, useState } from "react";
 import {
+  Cards,
+  Check,
   Coins,
   Hourglass,
   Compass,
   Crown,
+  Eye,
+  Feather,
   Heart,
   Leaf,
   Stack,
+  SunHorizon,
+  Sword,
   Tree,
+  UsersThree,
 } from "@phosphor-icons/react";
 import type { Action, Card, GameState, Unit } from "../game/types";
 import { card, imageUrl, name } from "../game/cards";
@@ -49,6 +57,144 @@ import { currentQuestInspection } from "./quest-inspection";
 import { questFace, questStageLabel } from "./quest-display";
 
 export { questFace, questStageLabel };
+
+const phases = [
+  { key: "resource", label: "Resource", Icon: Coins },
+  { key: "planning", label: "Planning", Icon: Cards },
+  { key: "quest", label: "Quest", Icon: Feather },
+  { key: "travel", label: "Travel", Icon: Compass },
+  { key: "encounter", label: "Encounter", Icon: Eye },
+  { key: "attack", label: "Combat", Icon: Sword },
+  { key: "refresh", label: "Refresh", Icon: SunHorizon },
+] as const;
+
+export function RoundTrack({ s }: { s: GameState }) {
+  const reduced = useReducedMotion();
+  const phase =
+    s.phase === "staging"
+      ? "quest"
+      : s.phase === "defense"
+        ? "attack"
+        : s.phase;
+  const current = phases.findIndex(({ key }) => key === phase);
+  return (
+    <div className="round-strip">
+      <div className="round-number">
+        {s.phase === "setup" ? (
+          <span aria-current="step">Setup</span>
+        ) : (
+          <>
+            <span>Round</span>
+            <strong>
+              <AnimatedNumber value={s.round} />
+            </strong>
+          </>
+        )}
+      </div>
+      <div className="phase-track" role="list" aria-label="Round phases">
+        {phases.map(({ key, label, Icon }, i) => (
+          <div
+            key={key}
+            role="listitem"
+            className={i === current ? "active" : i < current ? "complete" : ""}
+            aria-current={i === current ? "step" : undefined}
+            aria-label={`${i + 1}. ${label}${i < current ? ", completed" : ""}`}
+            title={`${i + 1}. ${label}`}
+          >
+            <span aria-hidden="true">
+              {i < current ? (
+                <Check size={15} weight="bold" />
+              ) : (
+                <Icon size={17} weight="duotone" />
+              )}
+            </span>
+            <b>{label}</b>
+            {i === current && (
+              <motion.i
+                className="phase-cursor"
+                layoutId="phase-cursor"
+                transition={reduced ? { duration: 0 } : tableSpring}
+                aria-hidden="true"
+              />
+            )}
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+export function FellowshipResources({ s }: { s: GameState }) {
+  const resources = s.heroes.reduce((total, hero) => total + hero.resources, 0);
+  return (
+    <span className="company-resources" title="Resources on your heroes">
+      <Coins size={16} weight="duotone" aria-hidden="true" />
+      <AnimatedNumber value={resources} />{" "}
+      {resources === 1 ? "resource" : "resources"}
+    </span>
+  );
+}
+
+// The mobile table is a continuous page. Jump without changing the URL, the
+// selected player, or an open decision. Each destination remains keyboard usable.
+const zones = [
+  { id: "main-content", text: "Table", Icon: Compass },
+  { id: "encounter-field", text: "Staging", Icon: Eye },
+  { id: "fellowship-zone", text: "Fellowship", Icon: UsersThree },
+  { id: "your-hand", text: "Hand", Icon: Cards },
+];
+const bottomUp = [...zones].reverse();
+
+export function TableNavigation() {
+  const reduced = useReducedMotion();
+  const [current, setCurrent] = useState(zones[0].id);
+  useEffect(() => {
+    const mobile = matchMedia("(max-width: 1099px)");
+    const update = () => {
+      if (!mobile.matches) return;
+      // Read live elements: a seat switch remounts the hand.
+      const atEnd =
+        scrollY + innerHeight >= document.documentElement.scrollHeight - 1;
+      const line = atEnd
+        ? innerHeight
+        : Math.max(84, Math.min(190, innerHeight * 0.28));
+      const visible = bottomUp.find(({ id }) => {
+        const element = document.getElementById(id);
+        return element && element.getBoundingClientRect().top <= line;
+      });
+      setCurrent(visible?.id ?? zones[0].id);
+    };
+    update();
+    window.addEventListener("scroll", update, { passive: true });
+    window.addEventListener("resize", update);
+    return () => {
+      window.removeEventListener("scroll", update);
+      window.removeEventListener("resize", update);
+    };
+  }, []);
+  return (
+    <nav className="table-jumps" aria-label="Table sections">
+      {zones.map(({ id, text, Icon }) => (
+        <button
+          key={id}
+          aria-controls={id}
+          aria-current={current === id ? "location" : undefined}
+          onClick={() => {
+            const target = document.getElementById(id);
+            target?.focus({ preventScroll: true });
+            target?.scrollIntoView({
+              block: "start",
+              behavior: reduced ? "instant" : "smooth",
+            });
+          }}
+        >
+          <Icon size={17} weight="duotone" aria-hidden="true" />
+          {text}
+        </button>
+      ))}
+    </nav>
+  );
+}
 
 export function TableToken({
   kind,
@@ -124,6 +270,7 @@ export function JourneyArea({
         layoutId={reduced ? undefined : `card-${u.id}`}
         transition={reduced ? { duration: 0 } : tableSpring}
         className="location-card"
+        data-table-unit={u.id}
         onClick={() => inspect(card(u.code))}
         aria-label={`Inspect active location: ${name(u)}`}
       >
@@ -190,7 +337,7 @@ export function JourneyArea({
   return (
     <aside className="journey-area" aria-label="Quest and active location">
       <div className="tabletop-label">
-        <Compass size={13} /> THE JOURNEY{" "}
+        Stage{" "}
         <span>
           {s.stage} /{" "}
           {nightmareStageCount(s) ?? scenarioStageCount(s.scenarioId)}
@@ -235,6 +382,7 @@ export function JourneyArea({
             : `Quest ${villagerQuest ? "villagers" : resourceQuest ? "resources" : "progress"}: ${questValue} of ${questGoal || "special objective"}`
         }
       >
+        <strong className="journey-title">{q.name}</strong>
         <TableToken
           kind={
             resourceQuest || villagerQuest || captiveQuest
@@ -295,7 +443,7 @@ export function JourneyArea({
       >
         <div className="tabletop-label">
           <Compass size={12} />{" "}
-          {active.length > 1 ? "ACTIVE LOCATIONS" : "ACTIVE LOCATION"}
+          {active.length > 1 ? "Active locations" : "Active location"}
         </div>
         {s.temple ? (
           <div className="location-slot">
@@ -306,6 +454,7 @@ export function JourneyArea({
         ) : active.length === 1 ? (
           <>
             {locationCard(active[0])}
+            <strong className="journey-title">{name(active[0])}</strong>
             <span>
               {active[0].progress} / {locationQuest(s, active[0])} progress
             </span>
@@ -323,7 +472,7 @@ export function JourneyArea({
             ))}
           </div>
         ) : (
-          <div className="location-slot">
+          <div className="location-slot empty-location">
             <Tree size={25} weight="thin" />
             <span>No active location</span>
             <small>Travel here from staging</small>
@@ -370,7 +519,10 @@ export function TableDecks({
       className={`table-decks ${kind}-decks`}
       aria-label={`${encounter ? "Encounter" : "Player"} deck and discard`}
     >
-      <div className="deck-on-table">
+      <div
+        className="deck-on-table"
+        title={`${count} cards in ${encounter ? "the encounter deck" : "your deck"}`}
+      >
         <div
           className={`physical-deck ${count ? "" : "deck-empty"}`}
           aria-label={`${count} cards in ${kind} deck`}
@@ -385,6 +537,7 @@ export function TableDecks({
       <button
         className={`discard-on-table ${top ? "has-cards" : ""}`}
         onClick={openDiscard}
+        title={`Browse ${kind} discard · ${discard.length} cards`}
         aria-label={`Browse ${kind} discard: ${discard.length} cards`}
       >
         <span className="discard-card">

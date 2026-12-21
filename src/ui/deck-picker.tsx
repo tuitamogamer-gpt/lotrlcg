@@ -8,6 +8,7 @@ import {
   Sword,
   Feather,
   Leaf,
+  Plus,
 } from "@phosphor-icons/react";
 import { card, imageUrl, plain } from "../game/cards";
 import { BUILT_IN_DECKS } from "../game/built-in-decks";
@@ -131,20 +132,25 @@ export function DeckPicker({
               >
                 <span className="deck-choice-top">
                   <span>
-                    <Icon size={19} /> {d.subtitle}
+                    <Icon size={19} />{" "}
+                    {d.group === "collector" ? "Limited starter" : d.subtitle}
                   </span>
                   <span className="deck-check">
                     {selected ? <Check weight="bold" size={17} /> : <span />}
                   </span>
                 </span>
-                <h3>{d.name}</h3>
-                {!compact && <p>{d.description}</p>}
+                <h3>{d.group === "collector" ? d.subtitle : d.name}</h3>
+                {!compact && (d.group === "core" || d.custom) && (
+                  <p>{d.description}</p>
+                )}
                 <DeckProductNote deck={d} compact={compact} brief />
                 {showHeroes && (
                   <span className="deck-hero-triptych">
                     {d.heroes.map((code) => (
                       <span key={code}>
-                        <HeroThumb c={card(code)} />
+                        <span className="deck-portrait">
+                          <HeroThumb c={card(code)} />
+                        </span>
                         <strong>{card(code).name}</strong>
                         <CardProductNote c={card(code)} />
                       </span>
@@ -192,7 +198,7 @@ export function DeckPicker({
                   onClick={() => inspect(d.id)}
                   aria-label={`View ${choiceName} deck and heroes`}
                 >
-                  View deck & heroes <Eye size={15} />
+                  <Eye size={18} /> Inspect deck
                 </button>
               )}
             </article>
@@ -211,6 +217,7 @@ export function DeckPicker({
                   <Stack size={19} /> Custom
                 </span>
               </span>
+              <Plus className="build-emblem" size={40} />
               <h3>Build your own deck</h3>
               <span className="deck-product-note" data-deck-origin="custom">
                 <strong>Custom deck · Supported play pool</strong>

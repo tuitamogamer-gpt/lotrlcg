@@ -1,0 +1,935 @@
+/* Shared frame for native dialogs, including stacked card inspections.
+   Keep their original focus, scroll and action-bar behavior. */
+.app.redbook dialog:is(.modal, .decision-dialog, .resolution-dialog) {
+  --dialog-fill: #102120;
+  --dialog-edge: #d6b5794a;
+  --dialog-secondary: #bccbc2;
+  --dialog-highlight: #ebca87;
+  --event-muted: var(--dialog-secondary);
+  --event-ink: var(--ivory);
+  --serif: var(--display);
+  color: var(--ivory);
+  color-scheme: dark;
+  background: linear-gradient(157deg, #192f2d, #0e1e1e 72%);
+  border: 1px solid #bb9d62ab;
+  border-radius: 10px;
+  box-shadow:
+    0 24px 100px #000a,
+    0 2px 14px #0006;
+  scrollbar-color: #9a8050 #0a1919;
+  font-size-adjust: none;
+  overscroll-behavior: contain;
+}
+.app.redbook dialog::backdrop {
+  background: #020b0cbe;
+  backdrop-filter: blur(7px) saturate(0.7);
+}
+.app.redbook dialog[open] :is(button, input, select):focus-visible {
+  outline: 2px solid #fbe39d;
+  outline-offset: 2px;
+}
+.app.redbook dialog.modal {
+  --inset: clamp(16px, 2vw, 28px);
+  padding: 0 var(--inset) var(--inset);
+  scroll-padding-top: 92px;
+}
+.app.redbook dialog.modal .modal-top {
+  z-index: 5;
+  top: 0;
+  padding: 13px var(--inset);
+  margin: 0 calc(-1 * var(--inset)) 20px;
+  background: linear-gradient(100deg, #203a36, #142a29);
+  border-bottom: 1px solid var(--dialog-edge);
+  box-shadow: 0 4px 20px #020e0d26;
+  gap: 15px;
+}
+.app.redbook
+  dialog
+  :is(.modal-top h2, .decision-header h2, .resolution-body h2) {
+  font: 600 clamp(21px, 2vw, 30px)/1.23 var(--display);
+  color: var(--ivory);
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+.app.redbook dialog .modal-top h2 {
+  font-size: clamp(18px, 1.6vw, 24px);
+}
+.app.redbook dialog .modal-top .icon-button {
+  flex: none;
+  width: 38px;
+  height: 38px;
+  display: grid;
+  place-items: center;
+  background: #0b191954;
+  border: 1px solid var(--dialog-edge);
+  border-radius: 50%;
+  color: var(--ivory);
+}
+.app.redbook dialog .modal-top .icon-button:hover {
+  color: var(--dialog-highlight);
+  border-color: currentColor;
+}
+.redbook dialog.modal p,
+.redbook dialog.modal small {
+  color: var(--dialog-secondary);
+}
+.redbook dialog.modal p {
+  line-height: 1.5;
+  font-size: 17px;
+}
+.redbook
+  dialog.modal
+  :is(
+    .source-note,
+    .keyboard-guide,
+    .keyboard-guide dl > div,
+    .collection-materials,
+    .full-log p,
+    .checkpoint-list time,
+    .field-label,
+    .choice-description,
+    .pile-note
+  ) {
+  color: var(--dialog-secondary);
+}
+.app.redbook
+  dialog
+  :is(
+    .text-link,
+    .book-kicker,
+    .lobby-kicker,
+    .eyebrow,
+    .detail-type,
+    .endgame h2,
+    .endgame strong,
+    .checkpoint-heading strong,
+    .checkpoint-create label,
+    .checkpoint-list strong,
+    .deck-card-link,
+    .deck-quantity,
+    .card-back-rules h4
+  ) {
+  color: var(--dialog-highlight);
+}
+.app.redbook dialog .primary {
+  font: 600 14px/1.4 var(--sans);
+}
+.app.redbook dialog .primary small {
+  color: #453619;
+}
+.app.redbook dialog :is(.modal-actions, .decision-actions) button {
+  min-height: 44px;
+}
+.app.redbook
+  dialog
+  :is(
+    .preference-section h3,
+    .collection-heading h3,
+    .keyboard-guide h3,
+    .quest-inspector h3,
+    .card-detail h3
+  ) {
+  font: 600 19px/1.35 var(--display);
+  color: var(--ivory);
+}
+.redbook dialog.modal .card-detail h3 {
+  margin: 7px 0;
+  font-size: clamp(21px, 1.7vw, 28px);
+}
+.redbook dialog.modal .card-detail :is(.rules-text, .shadow-text),
+.redbook dialog.modal .quest-inspector p {
+  color: #e7e7d9;
+  font: 400 19px/1.48 var(--body);
+}
+.redbook dialog.modal .card-detail .traits {
+  color: #c0d6ca;
+  font: italic 18px var(--body);
+}
+.redbook dialog.modal .card-detail .detail-type {
+  font: 600 12px/1.4 var(--sans);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+.redbook dialog.modal .card-detail :is(.source-note, .source-note span) {
+  color: #afc2b9;
+  font: 400 13px/1.55 var(--sans);
+}
+.redbook dialog.modal .card-detail .source-note {
+  padding-top: 14px;
+  margin-top: 16px;
+  border-color: var(--dialog-edge);
+}
+.redbook dialog.modal .card-detail .detail-stats {
+  gap: 8px;
+}
+.redbook dialog.modal .card-detail img {
+  box-shadow: 0 8px 19px #0005;
+}
+.redbook dialog.modal :is(.deck-list, .checkpoint-create) {
+  color: var(--ivory);
+  background: #091919;
+  border-color: var(--dialog-edge);
+}
+.redbook dialog.modal .deck-list .deck-row {
+  color: var(--ivory);
+  border-color: var(--dialog-edge);
+}
+.redbook dialog.modal .checkpoint-actions button:not(.secondary),
+.redbook dialog.modal .account-tabs button {
+  color: #e8dcc3;
+  background: #1a302e;
+  border-color: var(--dialog-edge);
+}
+.redbook dialog.modal .checkpoint-actions button.checkpoint-delete,
+.app.redbook dialog.modal :is(.account-error, [role="alert"]) {
+  color: #f4b19b;
+}
+.app.redbook dialog.modal :is(.account-success, .checkpoint-confirmed) {
+  color: #ade6bb;
+}
+.redbook dialog.modal .checkpoint-actions button:hover:not(.secondary),
+.redbook dialog.modal .account-tabs button[aria-pressed="true"] {
+  background: #284742;
+  border-color: var(--dialog-highlight);
+}
+.app.redbook .toast {
+  color: var(--ivory);
+  background: #193431;
+  border-color: var(--brass);
+}
+
+/* Choose a mat, pace, coaching and audio from one scrollable sheet. */
+.redbook dialog.modal .preference-section {
+  margin: 20px 0 0;
+}
+.redbook dialog.modal .preference-section + .preference-section {
+  border-top: 1px solid var(--dialog-edge);
+  padding-top: 20px;
+}
+.redbook dialog.modal .preference-check {
+  justify-content: space-between;
+  padding: 14px 0;
+  margin-top: 16px;
+}
+.redbook dialog.modal .preference-check + .preference-check {
+  border-top: 0;
+  margin-top: 0;
+}
+.redbook
+  dialog.modal
+  :is(
+    .preference-check,
+    .audio-volume,
+    .playmat-follow,
+    .preference-segments button
+  ) {
+  font: 500 15px/1.35 var(--sans);
+}
+.redbook
+  dialog.modal
+  :is(.preference-check, .playmat-follow, .preference-segments button)
+  small {
+  font: 400 16px/1.35 var(--body);
+}
+.app.redbook dialog.modal .preference-segments > button {
+  font: 550 14px/1.35 var(--sans);
+  color: var(--ivory);
+  background: #0a1919;
+  border-color: var(--dialog-edge);
+  border-radius: 5px;
+}
+.app.redbook dialog.modal .preference-segments > button[aria-pressed="true"],
+.app.redbook dialog.modal .playmat-options button.selected {
+  background: #24413b;
+  border-color: #d7b572b3;
+  color: var(--dialog-highlight);
+}
+.app.redbook
+  dialog.modal
+  :is(.playmat-options, .preference-segments)
+  > button:hover {
+  background: #284741;
+  border-color: var(--dialog-highlight);
+}
+.redbook dialog.modal .collection-heading > span {
+  color: var(--dialog-highlight);
+  font: 600 11px/1.4 var(--sans);
+}
+.redbook dialog.modal .collection-preview {
+  border: 1px solid var(--dialog-edge);
+}
+.redbook dialog.modal .playmat-options button {
+  color: #d8e3d9;
+  border-color: var(--dialog-edge);
+}
+.redbook dialog.modal .playmat-options button strong {
+  font: 550 18px/1.25 var(--body);
+  padding-inline: 4px;
+}
+.redbook dialog.modal .playmat-follow input {
+  accent-color: var(--dialog-highlight);
+}
+.redbook dialog.modal .playmat-follow strong {
+  font: 600 14px var(--sans);
+}
+.redbook dialog.modal .keyboard-guide dl > div {
+  font: 500 14px var(--sans);
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.redbook dialog.modal .keyboard-guide kbd {
+  background: #1a3531;
+  color: var(--dialog-highlight);
+}
+.redbook dialog.modal .preference-check input[type="checkbox"] {
+  appearance: none;
+  width: 42px;
+  height: 24px;
+  padding: 0;
+  margin: 0;
+  cursor: pointer;
+  border: 1px solid #7a9187;
+  border-radius: 15px;
+  background: #0a1717;
+}
+.redbook dialog.modal .preference-check input[type="checkbox"]::before {
+  content: "";
+  display: block;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: #adbbb1;
+  margin: 3px;
+  transition: transform 0.24s var(--ease-out);
+}
+.redbook dialog.modal .preference-check input[type="checkbox"]:checked {
+  background: #e1bc77;
+  border-color: #e9c780;
+}
+.redbook dialog.modal .preference-check input[type="checkbox"]:checked::before {
+  background: #172621;
+  transform: translateX(18px);
+}
+.redbook dialog.modal .tutorial-steps {
+  padding: 0;
+  list-style: none;
+  gap: 14px;
+  counter-reset: steps;
+}
+.tutorial-steps li {
+  counter-increment: steps;
+  padding-left: 42px;
+  position: relative;
+  font: 400 17px/1.4 var(--body);
+  color: #d6e0d6;
+}
+.tutorial-steps li::before {
+  content: counter(steps, decimal-leading-zero);
+  position: absolute;
+  left: 0;
+  top: 0.2em;
+  font: 600 14px var(--display);
+  color: var(--brass);
+}
+.tutorial-steps li strong {
+  color: var(--dialog-highlight);
+}
+.redbook dialog.tutorial-modal .modal-actions {
+  position: sticky;
+  bottom: calc(-1 * var(--inset));
+  margin: 16px calc(-1 * var(--inset)) calc(-1 * var(--inset));
+  padding: 14px var(--inset);
+  background: var(--dialog-fill);
+  border-top: 1px solid var(--dialog-edge);
+}
+
+/* Event reviews and the chronicle share the same card and delta components. */
+.app.redbook .resolution-dialog {
+  padding: 0;
+}
+.app.redbook .resolution-dialog :is(.resolution-header, .resolution-footer),
+.app.redbook .decision-dialog :is(.decision-header, .decision-footer) {
+  background: #112523;
+  border-color: var(--dialog-edge);
+  color: var(--ivory);
+}
+.app.redbook .resolution-dialog .resolution-body {
+  background: #0e1d1d;
+  scrollbar-color: #978358 #0a1716;
+}
+.redbook dialog .event-reading {
+  background: linear-gradient(150deg, #19312e, #0e1d1d 76%);
+}
+.redbook dialog[data-resolution-kind="setup"] .event-reading {
+  background:
+    linear-gradient(90deg, #10211ff5, #112421db 48%, #0f201f7d),
+    linear-gradient(#0b19194d, #0b19199e),
+    var(--playmat-art, var(--art-mirkwood)) center/cover;
+}
+.redbook dialog .event-landscape {
+  --event-art: var(--playmat-art, var(--art-mirkwood));
+}
+.app.redbook
+  dialog
+  :is(
+    .event-eyebrow,
+    .decision-eyebrow,
+    .resolution-kicker,
+    .resolution-rules h3,
+    .resolution-changes h3
+  ) {
+  color: var(--dialog-highlight);
+  font: 550 16px/1.25 var(--body);
+  text-transform: none;
+  letter-spacing: 0.015em;
+}
+.app.redbook
+  dialog
+  :is(
+    .event-heading-symbol,
+    .decision-emblem,
+    .event-transition-arrow,
+    .chronicle-seal,
+    .chronicle-count strong,
+    .chronicle-chevron,
+    .chronicle-rules-log > summary
+  ) {
+  color: var(--dialog-highlight);
+}
+.app.redbook
+  dialog
+  :is(
+    .event-context,
+    .resolution-lines p,
+    .event-reference,
+    .event-phase-transition small,
+    .event-phase-transition div > span,
+    .event-phase-journey li,
+    .resolution-changes dd > span,
+    .resolution-cards small,
+    .chronicle-count,
+    .chronicle-intro small,
+    .chronicle-event summary small,
+    .decision-card-details,
+    .decision-hint,
+    .decision-summary small,
+    .decision-owner,
+    .combat-company h3 > span,
+    .decision-select small,
+    .decision-empty,
+    .combat-enemy p,
+    .payment-row small
+  ) {
+  color: var(--dialog-secondary);
+}
+.redbook dialog .event-context {
+  font: 450 14px/1.5 var(--sans);
+}
+.app.redbook
+  dialog
+  :is(
+    .resolution-detail,
+    .resolution-rules p,
+    .resolution-changes dt,
+    .resolution-cards strong,
+    .event-phase-transition strong,
+    .combat-side h3,
+    .combat-side strong,
+    .decision-summary strong,
+    .chronicle-intro p:not(.event-eyebrow),
+    .chronicle-event summary strong,
+    .decision-body h3,
+    .play-options .rules-text,
+    .payment-heading,
+    .payment-row,
+    .decision-card .decision-select
+  ) {
+  color: var(--ivory);
+}
+.app.redbook
+  dialog
+  :is(
+    .event-phase-transition,
+    .chronicle-event[open] > .resolution-content,
+    .resolution-changes,
+    .resolution-rules,
+    .resolution-cards > button,
+    .decision-card,
+    .choice-list > button,
+    .payment-row,
+    .stepper button,
+    .decision-art-fallback
+  ) {
+  background: #0a1919c9;
+  border-color: var(--dialog-edge);
+  border-radius: 6px;
+  color: var(--ivory);
+  box-shadow: none;
+}
+.app.redbook
+  dialog
+  :is(.event-phase-journey [aria-current], .decision-card .decision-inspect) {
+  color: var(--dialog-highlight);
+}
+.app.redbook dialog .decision-card :is(.decision-select, .decision-inspect) {
+  background: none;
+}
+.app.redbook
+  dialog
+  :is(
+    .resolution-cards > button:hover,
+    .decision-card:hover,
+    .choice-list > button:hover,
+    .stepper button:hover
+  ) {
+  border-color: #d7bf84a8;
+  background: #1d3734;
+}
+.app.redbook
+  dialog
+  :is(
+    .decision-card.is-selected,
+    .choice-list > button.selected,
+    .chronicle-current,
+    .resolution-changes dd strong,
+    .event-phase-journey [aria-current] > span,
+    .chronicle-event .event-number
+  ) {
+  background: #24433d;
+  color: #f1d398;
+  border-color: #deb975;
+  box-shadow: none;
+}
+.app.redbook dialog .decision-select > strong {
+  font: 600 17px/1.2 var(--body);
+}
+.app.redbook dialog .decision-select small {
+  line-height: 1.42;
+}
+.app.redbook dialog .undefended {
+  background: #41201c;
+  border-color: #d187626b;
+  color: #ffbe9e;
+}
+.app.redbook dialog .undefended.selected {
+  border-color: #ffbe9e;
+  box-shadow: 0 0 0 1px #ffbe9e;
+}
+.app.redbook dialog .resolution-lines p.danger {
+  color: #ffb49a;
+}
+.app.redbook dialog .resolution-lines p.good {
+  color: #a8dcac;
+}
+.app.redbook dialog .resolution-continue {
+  color: #231e12;
+  border-radius: 5px;
+  background: linear-gradient(170deg, #f7db9c, #d9ae6b);
+  border: 1px solid #ffe3a5;
+  padding-block: 11px;
+}
+.app.redbook dialog .resolution-continue small {
+  font: 500 13px/1.3 var(--sans);
+}
+.app.redbook
+  dialog
+  :is(
+    .resolution-header button,
+    .resolution-footer .text-link,
+    .decision-minimize
+  ) {
+  font: 550 14px var(--sans);
+  color: #e5cc9a;
+}
+.app.redbook dialog .resolution-footer p {
+  font-size: 15px;
+  color: #b3c4bb;
+}
+.redbook dialog .combat-impact {
+  color: #e5ac71;
+}
+.redbook dialog .playmat-preset {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  font: 500 14px/1.4 var(--sans);
+  color: var(--dialog-secondary);
+  gap: 10px;
+  margin-top: 16px;
+}
+.redbook dialog .playmat-preset select {
+  flex: 1 1 180px;
+  min-width: 0;
+  max-width: 100%;
+  font: inherit;
+}
+@media (max-width: 599px) {
+  .app.redbook dialog.modal .modal-top {
+    padding-block: 10px;
+    margin-bottom: 15px;
+  }
+  .app.redbook dialog.modal .modal-top h2 {
+    font-size: 17px;
+  }
+  .app.redbook dialog.modal .modal-actions {
+    flex-wrap: wrap;
+  }
+  .app.redbook dialog.modal .modal-actions button {
+    justify-content: center;
+    width: 100%;
+    white-space: normal;
+  }
+  .app.redbook dialog.modal .playmat-options {
+    gap: 6px;
+  }
+  .app.redbook dialog.modal .playmat-options button strong {
+    font-size: 16px;
+    padding-inline: 0;
+    display: block;
+    text-align: center;
+  }
+  .app.redbook dialog :is(.decision-header h2, .resolution-body h2) {
+    font-size: 20px;
+  }
+  .app.redbook dialog .resolution-kicker {
+    letter-spacing: 0.035em;
+    padding: 5px 7px;
+  }
+  .app.redbook dialog .resolution-header button {
+    font-size: 13px;
+    padding-left: 0;
+  }
+  .redbook dialog .event-context {
+    font-size: 13px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .redbook dialog.modal .card-detail-art img {
+    animation: turn-face 0.4s var(--ease-out) both;
+  }
+  .redbook dialog.modal .tutorial-steps li {
+    animation: appear 0.36s var(--ease-out) backwards;
+  }
+  .redbook dialog.modal .tutorial-steps li:nth-child(2) {
+    animation-delay: 0.05s;
+  }
+  .redbook dialog.modal .tutorial-steps li:nth-child(3) {
+    animation-delay: 0.1s;
+  }
+  .redbook dialog.modal .tutorial-steps li:nth-child(4) {
+    animation-delay: 0.15s;
+  }
+  .redbook dialog.modal .tutorial-steps li:nth-child(5) {
+    animation-delay: 0.2s;
+  }
+}
+@keyframes turn-face {
+  from {
+    opacity: 0.4;
+    transform: perspective(700px) rotateY(-58deg);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@media (forced-colors: active) {
+  .redbook dialog.modal .preference-check input[type="checkbox"] {
+    appearance: auto;
+  }
+  .redbook dialog.modal .preference-check input[type="checkbox"]::before {
+    display: none;
+  }
+}
+
+/* At the table, pick a card by its face. One light around the active
+   card is enough to show the selection, including in a combat group. */
+.app.redbook dialog.decision-dialog {
+  background:
+    linear-gradient(120deg, #112626f5, #0b1c1cf7),
+    var(--playmat-art) center/cover;
+  & .decision-header {
+    padding: 18px clamp(16px, 2vw, 32px);
+    gap: 14px;
+    & h2 {
+      font: 600 clamp(25px, 2.4vw, 36px)/1.08 var(--body);
+      text-transform: none;
+    }
+    & p {
+      font: 400 18px/1.25 var(--body);
+      margin-top: 7px;
+    }
+  }
+  & .decision-body h3 {
+    font: 600 22px/1.2 var(--body);
+    letter-spacing: 0;
+    text-transform: none;
+  }
+  & .decision-footer {
+    padding: 12px clamp(14px, 2vw, 32px);
+  }
+  & :is(.decision-card, .decision-card.is-selected, .decision-card:hover) {
+    border: 0;
+    background: none;
+    box-shadow: none;
+    padding: 0;
+    color: var(--ivory);
+  }
+  & .decision-card {
+    text-align: center;
+    & .decision-select {
+      align-items: center;
+      text-align: center;
+      & > strong {
+        font: 600 19px/1.15 var(--body);
+        letter-spacing: 0;
+        padding-top: 9px;
+      }
+      & small {
+        font: 400 16px/1.15 var(--body);
+      }
+    }
+    & .decision-face {
+      box-shadow: 0 4px 12px #0108089c;
+      border-radius: 7px;
+      transition:
+        transform 0.2s,
+        box-shadow 0.2s;
+    }
+    & .decision-select:hover .decision-face {
+      transform: translateY(-3px);
+      box-shadow:
+        0 0 0 1px #eed091,
+        0 6px 15px #0009;
+    }
+    &.is-selected .decision-face {
+      box-shadow:
+        0 0 0 2px #f6d190,
+        0 0 23px #ebc47380;
+    }
+    & .decision-check {
+      top: -5px;
+      right: -4px;
+      bottom: auto;
+      left: auto;
+      transform: none;
+      border-radius: 50%;
+      color: #19180a;
+      background: #f2d093;
+      border: 2px solid #654827;
+      padding: 5px;
+      box-shadow: 0 3px 9px #000a;
+    }
+    & .decision-inspect {
+      justify-content: center;
+      color: #e8c886;
+      font: 500 17px/1.2 var(--body);
+      border: none;
+      margin-top: 3px;
+      min-height: 34px;
+      &:hover {
+        color: #fff2b6;
+      }
+    }
+  }
+  & .decision-stats {
+    gap: 4px;
+    padding: 0;
+    margin-top: 8px;
+    & .stat-badge {
+      gap: 2px;
+      flex-direction: row;
+      justify-content: center;
+      flex-wrap: wrap;
+      padding: 0;
+      min-height: 30px;
+      border: 0;
+      background: none;
+      box-shadow: none;
+      & .stat-emblem {
+        width: 24px;
+        height: 24px;
+        flex-basis: 24px;
+      }
+      & .stat-value {
+        font: 600 19px/1 var(--body);
+      }
+      & .stat-caption {
+        display: none;
+      }
+      &.is-damaged .stat-value {
+        color: #ff9985;
+      }
+    }
+  }
+  & .rules-text {
+    font: 400 19px/1.35 var(--body);
+    text-wrap: pretty;
+    margin-bottom: 16px;
+  }
+  & .resource-payment {
+    min-width: 0;
+    & .payment-row > span:first-child {
+      font: 500 19px/1.2 var(--body);
+    }
+    & .payment-row {
+      background: none;
+      padding: 10px 0;
+      gap: 7px;
+      font: 500 19px/1.22 var(--body);
+      & small {
+        font: 400 16px/1.25 var(--body);
+        white-space: nowrap;
+      }
+    }
+    & .stepper {
+      border: 1px solid #ebca8752;
+      border-radius: 22px;
+      flex-shrink: 0;
+      overflow: hidden;
+      & > span {
+        color: #ffe9b2;
+        font: 600 20px/1 var(--body);
+      }
+      & button {
+        background: none;
+        color: var(--ivory);
+        width: 36px;
+        height: 38px;
+      }
+      & button:hover:not(:disabled) {
+        background: #ebca8726;
+      }
+    }
+    & .field-label {
+      color: var(--dialog-secondary);
+      font-size: 17px;
+    }
+  }
+  & .decision-hint,
+  & .decision-summary small {
+    font: 500 17px/1.25 var(--body);
+  }
+  & .decision-actions button {
+    font: 600 19px/1.2 var(--body);
+  }
+  & .decision-actions .primary:not(:disabled) {
+    color: #291d0c;
+    border: none;
+    border-radius: 0;
+    min-height: 55px;
+    padding-inline: 34px;
+    background: transparent url("/art/gilded-action.svg") center/100% 100%
+      no-repeat;
+    &:hover {
+      filter: brightness(1.08);
+    }
+  }
+  @media (min-width: 1100px) {
+    &:has(.target-selection) {
+      width: min(1330px, 94vw);
+      & .play-selection {
+        grid-template-columns: clamp(165px, 15vw, 215px) minmax(0, 1fr) clamp(
+            228px,
+            22vw,
+            320px
+          );
+        grid-template-areas: "source rules payment" "source targets payment";
+        grid-template-rows: auto 1fr;
+        gap: 8px clamp(20px, 2.4vw, 38px);
+        & .play-source {
+          grid-area: source;
+        }
+        & .play-options {
+          display: contents;
+        }
+        & .target-selection {
+          grid-area: targets;
+          min-width: 0;
+        }
+        & .rules-text {
+          grid-area: rules;
+        }
+        & .resource-payment {
+          grid-area: payment;
+          & h3 {
+            margin: 0 0 12px;
+          }
+          & .payment-row > span:first-child {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 3px 6px;
+          }
+          & .payment-row small {
+            display: block;
+            flex-basis: 100%;
+          }
+        }
+      }
+      & .target-selection .decision-grid {
+        grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+        gap: 24px;
+        & .decision-card {
+          width: 100%;
+          max-width: 175px;
+        }
+      }
+    }
+    & .decision-footer {
+      gap: 22px;
+    }
+  }
+  @media (max-width: 720px) {
+    & .decision-actions {
+      display: flex;
+      flex-wrap: wrap;
+      & button {
+        flex: 1 1 auto;
+        min-width: 0;
+        width: auto;
+      }
+    }
+    & .decision-footer {
+      gap: 8px;
+    }
+    & .play-selection {
+      grid-template-columns: 1fr;
+    }
+    & .play-source {
+      justify-self: center;
+      width: 145px;
+    }
+    & .resource-payment .payment-row {
+      flex-wrap: wrap;
+    }
+    & .decision-card .decision-inspect {
+      min-height: 42px;
+    }
+    & .resource-payment .stepper button {
+      width: 44px;
+      height: 44px;
+    }
+  }
+  @media (max-width: 480px) {
+    & .decision-header:has(.decision-minimize) h2 {
+      padding-right: 49px;
+      min-height: 35px;
+    }
+    & .decision-header p {
+      font-size: 17px;
+    }
+    & .decision-actions button {
+      font-size: 17px;
+    }
+    & .decision-actions .primary:not(:disabled) {
+      white-space: normal;
+      padding-inline: 27px;
+    }
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .app.redbook dialog.decision-dialog .decision-card .decision-face {
+    transition: none;
+    transform: none;
+  }
+}

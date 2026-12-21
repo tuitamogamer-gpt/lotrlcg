@@ -33,8 +33,9 @@ import { druadanPlayerQuestStat } from "../game/druadan-player-cards";
 import { useEffect, useState } from "react";
 import { motion } from "motion/react";
 import { AnimatedNumber, CardPresence, MovingCard } from "./motion";
+import { HandCardButton } from "./hand-card";
 import "./hand-layout.css";
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import {
   ArrowRight,
   ArrowCounterClockwise,
@@ -601,13 +602,20 @@ export function QuestForecast({ s }: { s: GameState }) {
 function HandCaption({ code }: { code: string }) {
   const c = card(code);
   return (
-    <span className="hand-caption" aria-hidden="true">
-      <strong>{c.name}</strong>
-      <small>
-        {c.cost != null && <span>Cost {c.cost}</span>}
-        <span>{c.type_code.replace(/[-_]/g, " ")}</span>
-      </small>
-    </span>
+    <>
+      {c.cost != null && (
+        <span className="printed-cost" aria-hidden="true">
+          {c.cost}
+        </span>
+      )}
+      <span className="hand-caption" aria-hidden="true">
+        <strong>{c.name}</strong>
+        <small>
+          {c.cost != null && <span>Cost {c.cost}</span>}
+          <span>{c.type_code.replace(/[-_]/g, " ")}</span>
+        </small>
+      </span>
+    </>
   );
 }
 
@@ -622,7 +630,7 @@ export function Hand({
 }: {
   s: GameState;
   inspect: (u: Unit) => void;
-  play: (u: Unit) => void;
+  play: (u: Unit, targetId?: string) => void;
   /** Gandalf (The Road Darkens): play the faceup top card of the deck. */
   playDeck?: () => void;
   dispatch: (a: Action) => unknown;
@@ -662,6 +670,8 @@ export function Hand({
             ? card(a.code).type_code.localeCompare(card(b.code).type_code)
             : 0,
     );
+  const visibleTop = !!deckTop && (!onlyPlayable || !deckReason);
+  const shown = cards.length + Number(visibleTop);
   return (
     <div
       className="hand-zone"
@@ -673,9 +683,9 @@ export function Hand({
       <div className="zone-label">
         <span>
           <Books size={17} />
-          {s.table
+          {s.table && s.table.seats.length > 1
             ? `${seatName(s, activeSeat(s)).toUpperCase()}’S HAND`
-            : "YOUR HAND"}{" "}
+            : "Your hand"}{" "}
           <b>{s.hand.length}</b>
         </span>
         <button className="pile-link" onClick={onPiles}>
@@ -728,9 +738,13 @@ export function Hand({
           </select>
         </label>
       </div>
-      <motion.div layoutScroll className="hand-cards">
+      <motion.div
+        layoutScroll
+        className="hand-cards"
+        style={{ "--fan-slots": Math.max(1, shown - 1) } as CSSProperties}
+      >
         {deckTop &&
-          (!onlyPlayable || !deckReason) &&
+          visibleTop &&
           (() => {
             const top = deckTopPreview(s, deckTop);
             const label = deckReason ?? "Playable now with Gandalf";
@@ -740,17 +754,18 @@ export function Hand({
                 role="group"
                 aria-label="Top of your deck, faceup"
               >
-                <button
-                  className="hand-art"
-                  onClick={() => inspect(top)}
-                  aria-label={`Inspect the top card of your deck: ${card(deckTop).name}`}
-                  aria-description={label}
-                  title={`${card(deckTop).name} · ${label}`}
+                <HandCardButton
+                  order={0}
+                  count={shown}
+                  inspect={() => inspect(top)}
+                  prepare={deckReason ? undefined : playDeck}
+                  label={`Inspect the top card of your deck: ${card(deckTop).name}`}
+                  description={label}
                 >
                   {art(top)}
                   <HandCaption code={deckTop} />
-                </button>
-                <span className="deck-top-label">Top of deck · faceup</span>
+                </HandCardButton>
+                <span className="deck-top-label">Deck top</span>
                 {playDeck && !deckReason && (
                   <button
                     className="hand-play deck-play"
@@ -773,16 +788,26 @@ export function Hand({
                 order={i}
                 className={`hand-card ${playable ? "playable" : ""}`}
               >
-                <button
-                  className="hand-art"
-                  onClick={() => inspect(u)}
-                  aria-label={`Inspect ${name(u)}`}
-                  aria-description={reason ?? "Playable now"}
-                  title={`${name(u)}${reason ? ` · ${reason}` : " · Playable now"}`}
+                <HandCardButton
+                  order={i + Number(visibleTop)}
+                  count={shown}
+                  inspect={() => inspect(u)}
+                  prepare={reason ? undefined : (id) => play(u, id)}
+                  recipients={
+                    needsTarget(u)
+                      ? () =>
+                          playTargets(s, u).map((host) => ({
+                            id: host.id,
+                            name: name(host),
+                          }))
+                      : undefined
+                  }
+                  label={`Inspect ${name(u)}`}
+                  description={reason ?? "Playable now"}
                 >
                   {art(u)}
                   <HandCaption code={u.code} />
-                </button>
+                </HandCardButton>
                 {!reason && (
                   <button
                     className="hand-play"
@@ -795,11 +820,7 @@ export function Hand({
                         Response
                       </>
                     ) : (
-                      <>
-                        <PlusIcon />
-                        Play card
-                        <ArrowRight size={13} />
-                      </>
+                      "Play card"
                     )}
                   </button>
                 )}
@@ -823,7 +844,7 @@ export function Hand({
             );
           })}
         </CardPresence>
-        {!cards.length && !(onlyPlayable && deckTop && !deckReason) && (
+        {!shown && (
           <div className="empty-zone hand-empty">
             <Books size={26} />
             <span>
@@ -845,9 +866,6 @@ export function Hand({
     </div>
   );
 }
-function PlusIcon() {
-  return <span aria-hidden="true">+</span>;
-}
 /** A display unit for the faceup top card of the deck. */
 export const deckTopPreview = (s: GameState, code: string): Unit => ({
   id: `${GANDALF_DECK_PREVIEW}${activeSeat(s)}`,
@@ -866,7 +884,7 @@ export const deckTopPreview = (s: GameState, code: string): Unit => ({
 export function CardHoverPreview({ enabled }: { enabled: boolean }) {
   const [preview, setPreview] = useState<{
     src: string;
-    name: string;
+    width: number;
     left: number;
     top: number;
   } | null>(null);
@@ -880,40 +898,59 @@ export function CardHoverPreview({ enabled }: { enabled: boolean }) {
       clearTimeout(timer);
       setPreview(null);
     };
-    const over = (e: PointerEvent) => {
-      if (
-        e.pointerType !== "mouse" ||
-        innerWidth < 1050 ||
-        document.querySelector("dialog[open]")
-      )
+    const queue = (image: HTMLImageElement | null) => {
+      clear();
+      if (!image || innerWidth < 1050 || image.closest(".hero-fan, dialog"))
         return;
-      const image = (e.target as Element).closest<HTMLImageElement>(
-        "img[data-card-code]",
+      timer = setTimeout(() => {
+        if (
+          !image.isConnected ||
+          document.querySelector("dialog[open], .lifted-hand-card")
+        )
+          return;
+        // Read the settled bounds after a hand card finishes lifting.
+        const rect = image.getBoundingClientRect();
+        const gap = 16;
+        const ratio = image.naturalWidth / image.naturalHeight || 424 / 600;
+        const width = Math.min(
+          Math.max(306, Math.min(440, innerHeight * 0.38)),
+          (innerHeight - gap * 2) * ratio,
+          Math.max(rect.left, innerWidth - rect.right) - gap * 2,
+        );
+        if (width <= 0) return;
+        const height = width / ratio;
+        const center = rect.top + rect.height / 2;
+        setPreview({
+          src: image.currentSrc || image.src,
+          width,
+          left:
+            rect.right + width + gap * 2 <= innerWidth
+              ? rect.right + gap
+              : rect.left - width - gap,
+          top: Math.max(
+            gap,
+            Math.min(innerHeight - height - gap, center - height / 2),
+          ),
+        });
+      }, 320);
+    };
+    const over = (e: PointerEvent) => {
+      if (e.pointerType !== "mouse" || e.buttons) return;
+      queue(
+        (e.target as Element).closest<HTMLImageElement>("img[data-card-code]"),
       );
-      if (!image || image.closest(".hero-fan")) return;
-      clearTimeout(timer);
-      const rect = image.getBoundingClientRect(),
-        width = 248,
-        height = 420;
-      timer = setTimeout(
-        () =>
-          setPreview({
-            src: image.src,
-            name: image.alt,
-            left:
-              rect.right + width + 20 < innerWidth
-                ? rect.right + 14
-                : Math.max(12, rect.left - width - 14),
-            top: Math.max(
-              12,
-              Math.min(innerHeight - height - 12, rect.top - 40),
-            ),
-          }),
-        350,
-      );
+    };
+    const focus = (e: FocusEvent) => {
+      const target = e.target;
+      if (target instanceof Element && target.matches(":focus-visible"))
+        queue(target.querySelector<HTMLImageElement>("img[data-card-code]"));
     };
     document.addEventListener("pointerover", over);
     document.addEventListener("pointerout", clear);
+    document.addEventListener("pointerdown", clear);
+    document.addEventListener("focusin", focus);
+    document.addEventListener("focusout", clear);
+    document.addEventListener("keydown", clear);
     document.addEventListener("scroll", clear, true);
     window.addEventListener("resize", clear);
     document.addEventListener("click", clear);
@@ -921,6 +958,10 @@ export function CardHoverPreview({ enabled }: { enabled: boolean }) {
       clearTimeout(timer);
       document.removeEventListener("pointerover", over);
       document.removeEventListener("pointerout", clear);
+      document.removeEventListener("pointerdown", clear);
+      document.removeEventListener("focusin", focus);
+      document.removeEventListener("focusout", clear);
+      document.removeEventListener("keydown", clear);
       document.removeEventListener("scroll", clear, true);
       window.removeEventListener("resize", clear);
       document.removeEventListener("click", clear);
@@ -930,13 +971,9 @@ export function CardHoverPreview({ enabled }: { enabled: boolean }) {
     <div
       className="hover-preview"
       aria-hidden="true"
-      style={{ left: preview.left, top: preview.top }}
+      style={{ left: preview.left, top: preview.top, width: preview.width }}
     >
       <img src={preview.src} alt="" />
-      <span>
-        {preview.name}
-        <small>Click to inspect</small>
-      </span>
     </div>
   ) : null;
 }

@@ -4,8 +4,10 @@ import {
   Check,
   Copy,
   DownloadSimple,
+  Eye,
   MagnifyingGlass,
   Minus,
+  PencilSimple,
   Plus,
   Trash,
   WarningCircle,
@@ -42,19 +44,6 @@ import {
   readDeckEditorDraft,
   writeDeckEditorDraft,
 } from "./deck-editor-draft";
-
-function PlayPoolNote() {
-  return (
-    <>
-      <SupportSummary />
-      <p className="builder-scope-note">
-        Choose any registered hero or card below for automated play. The full
-        imported collection can be inspected in the card library; additional
-        cards enter this builder as their rules are implemented.
-      </p>
-    </>
-  );
-}
 
 const newDeck = (): CustomDeck => ({
   id: createDeckId(),
@@ -99,6 +88,7 @@ export default function DeckBuilder({
   const [cardView, setCardView] = useState<"all" | "deck">("all");
   const [cardType, setCardType] = useState("all");
   const heroSearch = useRef<HTMLInputElement>(null);
+  const nameField = useRef<HTMLInputElement>(null);
   const cardSearch = useRef<HTMLInputElement>(null);
   const heroGallery = useRef<HTMLDivElement>(null);
   const cardList = useRef<HTMLDivElement>(null);
@@ -341,11 +331,12 @@ export default function DeckBuilder({
         tabIndex={-1}
         className="content-page deck-builder"
       >
-        <div className="page-heading">
+        <div className="page-heading editor-heading">
           <div>
             <label className="deck-name-field">
               <span>Deck name</span>
               <input
+                ref={nameField}
                 value={editing.name}
                 maxLength={60}
                 onChange={(e) =>
@@ -354,13 +345,6 @@ export default function DeckBuilder({
                 aria-label="Deck name"
               />
             </label>
-            <p>
-              Choose up to three heroes, then add at least 50 cards with at most
-              3 copies each, respecting printed deck limits. Match your heroes’
-              spheres or plan another way to play the cards. You can save an
-              unfinished deck as a draft. You may also choose one contract; it
-              starts in play and does not count toward the 50 cards.
-            </p>
           </div>
           <div className="builder-actions">
             <button className="secondary" onClick={cancel}>
@@ -371,10 +355,19 @@ export default function DeckBuilder({
             </button>
           </div>
         </div>
-        <p className="builder-note">
-          Working copy stays in this tab while you browse; Save keeps it after
-          closing the tab.
-        </p>
+        <div className="builder-help">
+          <details>
+            <summary>Deckbuilding rules</summary>
+            <p>
+              Choose one to three heroes and at least 50 player cards. Include
+              up to three copies of each card unless its printed limit is lower.
+              Match your heroes’ spheres or plan another way to pay for cards.
+              You can include one contract. It starts in play and does not count
+              toward the 50 cards. Save before closing this tab to keep your
+              changes.
+            </p>
+          </details>
+        </div>
         {restored && (
           <div className="import-report" role="status">
             <p>
@@ -391,7 +384,6 @@ export default function DeckBuilder({
             </p>
           </div>
         )}
-        <PlayPoolNote />
         {report.length > 0 && (
           <div className="import-report" role="status">
             {report.map((line, i) => (
@@ -400,11 +392,26 @@ export default function DeckBuilder({
           </div>
         )}
         <section className="builder-heroes" aria-label="Heroes">
-          <h2>
-            Heroes · {editing.heroes.length}/{bondHeroLimit(editing.cards)}
-            {editing.heroes.length > 0 &&
-              ` · ${startingThreat(editing.heroes)} starting threat`}
-          </h2>
+          <div className="builder-hero-status">
+            <h2>
+              Heroes · {editing.heroes.length}/{bondHeroLimit(editing.cards)}
+              {editing.heroes.length > 0 &&
+                ` · ${startingThreat(editing.heroes)} starting threat`}
+            </h2>
+            {editing.heroes.map((code) => {
+              const hero = card(code);
+              return (
+                <button
+                  key={code}
+                  onClick={() => inspect(hero)}
+                  aria-label={`Inspect selected hero ${hero.name}`}
+                >
+                  <Sphere sphere={hero.sphere_code} />
+                  {hero.name}
+                </button>
+              );
+            })}
+          </div>
           <div className="builder-hero-toolbar">
             <label className="search-field">
               <MagnifyingGlass size={19} aria-hidden="true" />
@@ -412,16 +419,17 @@ export default function DeckBuilder({
                 ref={heroSearch}
                 type="search"
                 aria-label="Search heroes"
-                placeholder="Find heroes by name, trait or release…"
+                placeholder="Hero name, trait or release…"
                 value={heroQuery}
                 onChange={(event) => setHeroQuery(event.target.value)}
               />
             </label>
-            <span role="status">
-              {matchingHeroes.length}{" "}
-              {matchingHeroes.length === 1 ? "hero matches" : "heroes match"} ·{" "}
-              {editing.heroes.length} selected
-            </span>
+            {heroQuery && (
+              <span role="status">
+                {matchingHeroes.length}{" "}
+                {matchingHeroes.length === 1 ? "hero matches" : "heroes match"}
+              </span>
+            )}
             {heroQuery && (
               <button
                 className="secondary"
@@ -476,10 +484,15 @@ export default function DeckBuilder({
                       <small>{h.threat} threat</small>
                       <CardProductNote c={h} />
                     </span>
-                    {on && <Check size={15} weight="bold" />}
+                    {on && <Check size={22} weight="bold" />}
                   </button>
-                  <button className="text-link" onClick={() => inspect(h)}>
-                    Read card
+                  <button
+                    className="text-link"
+                    aria-label="Read card"
+                    title={`Read ${h.name}`}
+                    onClick={() => inspect(h)}
+                  >
+                    <Eye size={24} />
                   </button>
                 </div>
               );
@@ -510,7 +523,7 @@ export default function DeckBuilder({
                   setCardLimit(48);
                 }}
               >
-                All supported cards <small>{DECK_CARDS.length} designs</small>
+                Collection <small>{DECK_CARDS.length} designs</small>
               </button>
               <button
                 className="secondary"
@@ -697,7 +710,7 @@ export default function DeckBuilder({
                       >
                         <Minus size={14} />
                       </button>
-                      <strong>{n}</strong>
+                      <strong key={n}>{n}</strong>
                       <button
                         aria-label={`Add one ${c.name}`}
                         disabled={n >= Math.min(3, c.deck_limit ?? 3)}
@@ -725,9 +738,18 @@ export default function DeckBuilder({
             className="builder-summary"
             aria-label="Deck summary"
           >
+            <button
+              className="text-link builder-return"
+              onClick={() => nameField.current?.focus()}
+            >
+              <PencilSimple size={16} /> Name &amp; save
+            </button>
             <h2>
               {size} <span>/ 50 cards</span>
             </h2>
+            <div className="builder-meter" aria-hidden="true">
+              <i style={{ transform: `scaleX(${Math.min(size / 50, 1)})` }} />
+            </div>
             {contracts.length > 0 && (
               <p className="builder-note" data-deck-contracts>
                 Contract ·{" "}
@@ -750,13 +772,16 @@ export default function DeckBuilder({
                 </span>
               ))}
             </div>
+            <h3>Resource cost</h3>
             <div className="builder-curve" aria-label="Cost curve">
               {curve.map((n, cost) => (
                 <span
                   key={cost}
                   title={`${n} cards costing ${cost === 5 ? "5+" : cost}`}
                 >
-                  <i style={{ height: `${(n / peak) * 100}%` }} />
+                  <i style={{ height: `${(n / peak) * 68}%` }}>
+                    {n > 0 && <span>{n}</span>}
+                  </i>
                   <small>{cost === 5 ? "5+" : cost}</small>
                 </span>
               ))}
@@ -790,6 +815,7 @@ export default function DeckBuilder({
             </div>
           </aside>
         </div>
+        <SupportSummary />
         <a className="builder-mobile-status" href="#deck-summary">
           <span>
             <strong>{size} / 50 cards</strong>
@@ -812,10 +838,7 @@ export default function DeckBuilder({
       <div className="page-heading">
         <div>
           <h1>Your decks</h1>
-          <p>
-            Build a 50-card deck from the supported play pool, or import a
-            public RingsDB decklist. Decks stay on this device.
-          </p>
+          <p>Decks saved on this device.</p>
         </div>
         <button
           className="primary"
@@ -825,117 +848,133 @@ export default function DeckBuilder({
           <Plus size={16} /> New deck
         </button>
       </div>
-      <PlayPoolNote />
-      <section className="import-panel" aria-label="Import from RingsDB">
-        <h2>
-          <DownloadSimple size={18} /> Import from RingsDB
-        </h2>
-        <p>
-          Paste a public decklist link. Cards whose rules are not implemented
-          are listed and left out, so you can fill the gaps here.
-        </p>
-        <form
-          className="import-form"
-          onSubmit={(e) => {
-            e.preventDefault();
-            void importDeck();
-          }}
-        >
-          <input
-            aria-label="RingsDB decklist link"
-            placeholder="https://ringsdb.com/decklist/view/…"
-            value={importText}
-            onChange={(e) => setImportText(e.target.value)}
-          />
-          <button
-            className="secondary"
-            disabled={importing || !importText.trim()}
+      <div className="shelf-layout">
+        <section className="import-panel" aria-label="Import from RingsDB">
+          <h2>
+            <DownloadSimple size={18} /> Import from RingsDB
+          </h2>
+          <p>
+            Paste a public decklist. You can replace unsupported cards in the
+            editor.
+          </p>
+          <form
+            className="import-form"
+            onSubmit={(e) => {
+              e.preventDefault();
+              void importDeck();
+            }}
           >
-            {importing ? "Importing…" : "Import"}
+            <input
+              aria-label="RingsDB decklist link"
+              placeholder="https://ringsdb.com/decklist/view/…"
+              value={importText}
+              onChange={(e) => setImportText(e.target.value)}
+            />
+            <button
+              className="secondary"
+              disabled={importing || !importText.trim()}
+            >
+              {importing ? "Importing…" : "Import"}
+            </button>
+          </form>
+        </section>
+        {decks.length === 0 ? (
+          <button
+            className="shelf-empty"
+            disabled={importing}
+            onClick={() => edit(newDeck())}
+          >
+            <span className="blank-deck" aria-hidden="true">
+              <i />
+              <i />
+              <i />
+            </span>
+            <span>
+              <strong>Build your first deck</strong>
+              Choose your heroes and assemble a deck of at least 50 cards.
+              <span className="shelf-start">
+                Choose heroes <ArrowRight size={18} />
+              </span>
+            </span>
           </button>
-        </form>
-      </section>
-      {decks.length === 0 ? (
-        <div className="library-empty">
-          <h2>No custom decks yet.</h2>
-          <p>Start a new deck or import one to see it here.</p>
-        </div>
-      ) : (
-        <div className="deck-shelf">
-          {decks.map((d) => {
-            const issues = deckProblems(d);
-            return (
-              <article
-                key={d.id}
-                className={`deck-shelf-item ${issues.length ? "has-problems" : ""}`}
-              >
-                <div className="deck-shelf-heroes">
-                  {d.heroes.map((h) => (
-                    <img
-                      key={h}
-                      src={imageUrl(card(h))}
-                      alt=""
-                      loading="lazy"
-                    />
-                  ))}
-                </div>
-                <div className="deck-shelf-body">
-                  <h3>{d.name}</h3>
-                  <p>
-                    {d.heroes.map((h) => card(h).name).join(" · ") ||
-                      "No heroes yet"}
-                    <br />
-                    {deckSize(d.cards)} cards
-                    {d.source && " · imported list"}
-                  </p>
-                  <DeckProductNote deck={d} compact />
-                  {issues.length > 0 && (
-                    <small className="deck-shelf-warning">
-                      <WarningCircle size={13} /> {issues[0]}
-                    </small>
-                  )}
-                </div>
-                <div className="deck-shelf-actions">
-                  <button
-                    className="primary"
-                    disabled={issues.length > 0}
-                    onClick={() => play(customId(d))}
-                  >
-                    Play <ArrowRight size={15} />
-                  </button>
-                  <button
-                    className="secondary"
-                    disabled={importing}
-                    onClick={() => edit(d)}
-                  >
-                    Edit
-                  </button>
-                  <button
-                    className="secondary"
-                    aria-label={`Copy ${d.name}`}
-                    disabled={importing || decks.length >= 50}
-                    title={
-                      decks.length >= 50
-                        ? "Delete a deck before copying another; this shelf holds 50 decks."
-                        : undefined
-                    }
-                    onClick={() => copy(d)}
-                  >
-                    <Copy size={15} /> Copy
-                  </button>
-                  <button
-                    className="text-link"
-                    onClick={() => remove(d)}
-                    aria-label={`Delete ${d.name}`}
-                  >
-                    <Trash size={15} /> Delete
-                  </button>
-                </div>
-              </article>
-            );
-          })}
-        </div>
-      )}
+        ) : (
+          <div className="deck-shelf">
+            {decks.map((d) => {
+              const issues = deckProblems(d);
+              return (
+                <article
+                  key={d.id}
+                  className={`deck-shelf-item ${issues.length ? "has-problems" : ""}`}
+                >
+                  <div className="deck-shelf-heroes">
+                    {d.heroes.map((h) => (
+                      <img
+                        key={h}
+                        src={imageUrl(card(h))}
+                        alt=""
+                        loading="lazy"
+                      />
+                    ))}
+                  </div>
+                  <div className="deck-shelf-body">
+                    <h3>{d.name}</h3>
+                    <p>
+                      {d.heroes.map((h) => card(h).name).join(" · ") ||
+                        "No heroes yet"}
+                      <br />
+                      {deckSize(d.cards)} cards
+                      {d.source && " · imported list"}
+                    </p>
+                    <DeckProductNote deck={d} compact />
+                    {issues.length > 0 && (
+                      <small className="deck-shelf-warning">
+                        <WarningCircle size={13} /> {issues[0]}
+                      </small>
+                    )}
+                  </div>
+                  <div className="deck-shelf-actions">
+                    <button
+                      className="primary"
+                      disabled={issues.length > 0}
+                      onClick={() => play(customId(d))}
+                    >
+                      Play <ArrowRight size={15} />
+                    </button>
+                    <button
+                      className="secondary"
+                      disabled={importing}
+                      onClick={() => edit(d)}
+                    >
+                      Edit
+                    </button>
+                    <button
+                      className="secondary"
+                      aria-label={`Copy ${d.name}`}
+                      disabled={importing || decks.length >= 50}
+                      title={
+                        decks.length >= 50
+                          ? "Delete a deck before copying another; this shelf holds 50 decks."
+                          : undefined
+                      }
+                      onClick={() => copy(d)}
+                    >
+                      <Copy size={15} /> Copy
+                    </button>
+                    <button
+                      className="text-link"
+                      onClick={() => remove(d)}
+                      aria-label={`Delete ${d.name}`}
+                    >
+                      <Trash size={15} /> Delete
+                    </button>
+                  </div>
+                </article>
+              );
+            })}
+          </div>
+        )}
+      </div>
+      <SupportSummary />
     </main>
   );
 }

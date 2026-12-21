@@ -9,8 +9,8 @@
       rel="preload"
       as="image"
       fetchpriority="high"
-      imagesrcset="/art/mirkwood-960.webp 960w, /art/mirkwood.webp 1672w"
-      imagesizes="(max-width: 700px) 320px, 100vw"
+      imagesrcset="/art/high-pass-1100.webp 1100w, /art/high-pass.webp 1984w"
+      imagesizes="(max-width: 700px) 730px, 100vw"
     />
     <meta
       name="description"
@@ -27,7 +27,7 @@
         padding: 24px;
         text-align: center;
         color: #f6ecd2;
-        background: #111e1a;
+        background: #0a1415;
         font:
           18px/1.45 Georgia,
           serif;
@@ -38,12 +38,15 @@
         width: 100%;
         height: 100%;
         object-fit: cover;
-        opacity: 0.32;
+        opacity: 0.24;
+        object-position: 69% center;
       }
       #opening > :not(img) {
         position: relative;
       }
       #opening strong {
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
         font-size: clamp(30px, 5vw, 60px);
         font-weight: 400;
       }
@@ -88,11 +91,11 @@
     <div id="root">
       <main id="opening">
         <img
-          src="/art/mirkwood.webp"
+          src="/art/high-pass.webp"
           alt=""
           fetchpriority="high"
-          srcset="/art/mirkwood-960.webp 960w, /art/mirkwood.webp 1672w"
-          sizes="(max-width: 700px) 320px, 100vw"
+          srcset="/art/high-pass-1100.webp 1100w, /art/high-pass.webp 1984w"
+          sizes="(max-width: 700px) 730px, 100vw"
         />
         <strong>There &amp; Back Again</strong>
         <p role="status">Preparing the table…</p>

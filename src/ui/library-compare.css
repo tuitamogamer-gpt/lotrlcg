@@ -15,7 +15,7 @@
   border-radius: 8px 8px 0 0;
 }
 .library-choice > .catalog-card > small {
-  color: #625037;
+  color: var(--leaf-caption);
 }
 .library-pick,
 .library-pair button {
@@ -24,20 +24,47 @@
   justify-content: center;
   align-items: center;
   gap: 7px;
-  font: 500 16px var(--body);
+  font: 500 17px var(--body);
   padding: 6px 12px;
 }
+.library-choice {
+  position: relative;
+}
 .library-pick {
-  background: #e8ddc5;
-  border: 1px solid #ae966a;
-  border-top: 0;
-  border-radius: 0 0 8px 8px;
-  color: #394a35;
+  display: grid;
+  place-items: center;
+  background: none;
+  min-width: 44px;
+  padding: 0;
+  color: var(--leaf-caption);
+}
+.catalog-grid:not(.is-list) .library-pick {
+  position: absolute;
+  top: 0;
+  right: 0;
+  background: #071414d9;
+  border-radius: 0 6px 0 14px;
+  color: var(--leaf-gold);
+}
+@media (hover: hover) and (pointer: fine) {
+  .catalog-grid:not(.is-list)
+    .library-choice:not(:hover, :focus-within)
+    .library-pick[aria-pressed="false"] {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .catalog-grid:not(.is-list) .library-pick {
+    transition:
+      opacity 160ms,
+      background-color 160ms;
+  }
 }
 .library-pick:enabled:hover,
+.catalog-grid:not(.is-list) .library-pick[aria-pressed="true"],
 .library-pick[aria-pressed="true"] {
-  background: #334731;
-  color: #fff2d1;
+  background: var(--leaf-gold);
+  color: var(--leaf-deep);
 }
 .library-pair {
   display: flex;
@@ -50,10 +77,10 @@
   width: min(100%, 860px);
   padding: 10px 14px;
   color: #fff2d1;
-  background: #21382c;
+  background: #102421;
   border: 1px solid #a88e54;
   border-radius: 5px;
-  box-shadow: 0 6px 20px #271b1255;
+  box-shadow: 0 6px 20px #0006;
 }
 .library-pair-cards {
   display: flex;
@@ -105,7 +132,7 @@
   min-width: 0;
   gap: 6px;
   background: transparent;
-  color: #3a422e;
+  color: var(--leaf-text);
   text-align: center;
   overflow-wrap: anywhere;
   font-size: 16px;
@@ -121,7 +148,7 @@
   border-radius: 7px;
 }
 .comparison-covers strong {
-  font: 500 21px var(--serif);
+  font: 600 22px var(--body);
   line-height: 1.2;
 }
 .comparison-covers button > span {
@@ -130,11 +157,11 @@
 .comparison-list {
   margin: 16px 0 0;
   font-size: 18px;
-  color: #3a382b;
+  color: var(--leaf-caption);
 }
 .comparison-list > div {
   text-align: center;
-  border-top: 1px solid #76633360;
+  border-top: 1px solid var(--leaf-border);
   align-items: center;
   padding-block: 7px;
 }
@@ -144,12 +171,12 @@
 }
 .comparison-list dt {
   font-weight: 600;
-  color: #694822;
+  color: var(--leaf-gold);
 }
 .comparison-stat {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
-  background: #fbf4e369;
+  background: var(--leaf);
 }
 .comparison-stat dt {
   grid-area: 1/2;
@@ -157,7 +184,7 @@
 .comparison-stat dd {
   font-size: 21px;
   font-weight: 600;
-  color: #274531;
+  color: var(--leaf-text);
 }
 .comparison-detail dt {
   grid-column: 1/-1;

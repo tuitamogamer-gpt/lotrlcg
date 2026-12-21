@@ -83,9 +83,44 @@ try {
     );
     assert.equal(await hand.locator(".hand-play").count(), 3);
   };
+  const sections = p.getByRole("navigation", { name: "Table sections" });
+  const checkSections = async (width) => {
+    const before = await reviewedState(p);
+    for (const [name, id] of [
+      ["Staging", "encounter-field"],
+      ["Fellowship", "fellowship-zone"],
+      ["Table", "main-content"],
+      ["Hand", "your-hand"],
+    ]) {
+      const shortcut = sections.getByRole("button", { name, exact: true });
+      const box = await shortcut.boundingBox();
+      assert.ok(
+        box && box.height >= 44 && box.width >= 44 && box.y + box.height <= 844,
+        `${name} shortcut is reachable at ${width}px`,
+      );
+      await shortcut.tap();
+      await sections
+        .locator(`[aria-controls="${id}"][aria-current="location"]`)
+        .waitFor();
+      assert.equal(await p.evaluate(() => document.activeElement?.id), id);
+      const bounds = await p.locator(`#${id}`).boundingBox();
+      const mast = await p.locator(".sitebar").boundingBox();
+      const footer = await p.locator(".mobile-action-bar").boundingBox();
+      assert.ok(
+        bounds.y >= mast.y + mast.height - 1 && bounds.y < footer.y,
+        `${name} lands between the toolbar and actions at ${width}px`,
+      );
+    }
+    assert.deepEqual(
+      await reviewedState(p),
+      before,
+      "navigation preserves the game",
+    );
+  };
   for (const width of [320, 390, 768]) {
     await p.setViewportSize({ width, height: 844 });
     if (width !== 320) await button("Hand list").tap();
+    await checkSections(width);
     await check(width, "Hand list");
     await button("Hand grid").tap();
     await check(width, "Hand grid");
@@ -106,8 +141,82 @@ try {
   await p.locator(".landing-primary").tap();
   assert.equal(await button("Hand grid").getAttribute("aria-pressed"), "true");
   await p.setViewportSize({ width: 1440, height: 1000 });
+  assert.equal(await sections.isVisible(), false);
   assert.equal(await hand.locator(".hand-layout").isVisible(), false);
   assert.equal(await hand.locator(".hand-caption:visible").count(), 0);
+  await hand.getByRole("combobox", { name: "Sort hand" }).focus();
+  await p.keyboard.press("Tab");
+  const preview = p.locator(".hover-preview");
+  await preview.waitFor();
+  const box = await preview.boundingBox();
+  assert.ok(
+    box && box.width >= 306 && box.y >= 0 && box.y + box.height <= 1000,
+    "keyboard preview is large and stays in the viewport",
+  );
+  await p.keyboard.press("Shift+Tab");
+  await preview.waitFor({ state: "detached" });
+  const guard = button("Inspect Guard of the Citadel");
+  const beforeDrag = await reviewedState(p);
+  await guard.click();
+  await p.getByRole("dialog", { name: "Guard of the Citadel" }).waitFor();
+  await p.keyboard.press("Escape");
+  // Use the real mouse on this hybrid viewport. Only a deliberate release
+  // above the hand may open payment, and it must never spend resources.
+  const dragGuard = async (distance) => {
+    await guard.hover();
+    const rect = await guard.boundingBox();
+    const x = rect.x + rect.width / 2;
+    const y = rect.y + rect.height / 2;
+    await p.mouse.move(x, y);
+    await p.mouse.down();
+    await p.mouse.move(x, y - distance, { steps: 5 });
+    await p.locator(".lifted-hand-card").waitFor();
+  };
+  await dragGuard(24);
+  await p.mouse.up();
+  await p.locator(".lifted-hand-card").waitFor({ state: "detached" });
+  assert.equal(await p.getByRole("dialog").count(), 0);
+  await dragGuard(240);
+  await p.keyboard.press("Escape");
+  await p.mouse.up();
+  await p.locator(".lifted-hand-card").waitFor({ state: "detached" });
+  assert.equal(await p.getByRole("dialog").count(), 0);
+  await dragGuard(240);
+  await p.locator('.lifted-hand-card[data-ready="true"]').waitFor();
+  await p.mouse.up();
+  await p.getByRole("dialog", { name: "Play Guard of the Citadel" }).waitFor();
+  await p.keyboard.press("Escape");
+  assert.deepEqual(await reviewedState(p), beforeDrag);
+  console.log("PASS desktop click, short drag, Escape and payment review.");
+  const steward = button("Inspect Steward of Gondor");
+  await steward.hover();
+  const source = await steward.boundingBox();
+  const host = p.locator(
+    '.character-art[data-table-unit="' + fixture.heroes[1].id + '"]',
+  );
+  const point = await host.boundingBox();
+  await p.mouse.move(source.x + source.width / 2, source.y + source.height / 2);
+  await p.mouse.down();
+  await p.mouse.move(point.x + point.width / 2, point.y + point.height / 2, {
+    steps: 10,
+  });
+  assert.equal(await host.getAttribute("data-receiving"), "selected");
+  await p.screenshot({ path: dir + "/drag-target.png" });
+  await p.mouse.up();
+  await p
+    .locator(
+      '.target-selection [data-unit-id="' +
+        fixture.heroes[1].id +
+        '"] .decision-select[aria-pressed="true"]',
+    )
+    .waitFor({ timeout: 4000 });
+  assert.equal(await p.locator("[data-receiving]").count(), 0);
+  await p.screenshot({ path: dir + "/payment-review.png" });
+  await p.keyboard.press("Escape");
+  assert.deepEqual(await reviewedState(p), beforeDrag);
+  console.log(
+    "PASS direct target highlighting, preselection and cancellation.",
+  );
   await p.setViewportSize({ width: 320, height: 740 });
   await button("Hand list").tap();
   await button("Inspect Steward of Gondor").tap();

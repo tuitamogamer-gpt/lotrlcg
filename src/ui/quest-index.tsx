@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import type { KeyboardEvent } from "react";
 import {
   ArrowRight,
+  Shuffle,
   Check,
   MagnifyingGlass,
   Star,
@@ -12,6 +13,7 @@ import { cardProductInfo } from "../game/products";
 import { SCENARIOS, scenario } from "../game/scenarios";
 import type { ScenarioId } from "../game/types";
 import { normalizeSearchText as normalize } from "../search-text";
+import { RandomAdventure, type SoloSetup } from "./random-adventure";
 import "./quest-index.css";
 
 type Scenario = (typeof SCENARIOS)[number];
@@ -390,13 +392,19 @@ const titles = new Map(
  */
 export function QuestIndex({
   selected,
-  locked,
+  soloSetup,
+  campaign,
   completed,
   onSelect,
 }: {
   selected: ScenarioId;
-  /** Campaign play keeps the current chapter and greys out the rest. */
-  locked: boolean;
+  soloSetup?: SoloSetup;
+  /** Keep the current chapter playable and show the rest of its campaign in order. */
+  campaign?: {
+    title: string;
+    chapters: readonly ScenarioId[];
+    chapterNumber?: (id: ScenarioId) => string;
+  };
   completed: readonly ScenarioId[];
   onSelect: (id: ScenarioId) => void;
 }) {
@@ -410,22 +418,33 @@ export function QuestIndex({
   const [favoritesOnly, setFavoritesOnly] = useState(false);
   const [saveFailed, setSaveFailed] = useState(false);
   const [focused, setFocused] = useState<ScenarioId>();
+  const locked = !!campaign;
   const terms = searchText(query).split(" ");
   const [low, high] = difficulty.split("-").map(Number);
   const filtered =
     !locked && !!(query || release || difficulty || favoritesOnly);
-  const groups = !filtered
-    ? RELEASE_GROUPS
-    : RELEASE_GROUPS.map((group) => ({
-        ...group,
-        quests: group.quests.filter(
-          (q) =>
-            (!release || group.name === release) &&
-            (!difficulty || (q.difficulty >= low && q.difficulty <= high)) &&
-            (!favoritesOnly || favorites.has(q.id)) &&
-            terms.every((word) => titles.get(q.id)!.includes(word)),
-        ),
-      })).filter((group) => group.quests.length > 0);
+  const groups = campaign
+    ? [
+        {
+          name: campaign.title,
+          quests: campaign.chapters.flatMap((id) => {
+            const quest = SCENARIOS.find((q) => q.id === id);
+            return quest ? [quest] : [];
+          }),
+        },
+      ]
+    : !filtered
+      ? RELEASE_GROUPS
+      : RELEASE_GROUPS.map((group) => ({
+          ...group,
+          quests: group.quests.filter(
+            (q) =>
+              (!release || group.name === release) &&
+              (!difficulty || (q.difficulty >= low && q.difficulty <= high)) &&
+              (!favoritesOnly || favorites.has(q.id)) &&
+              terms.every((word) => titles.get(q.id)!.includes(word)),
+          ),
+        })).filter((group) => group.quests.length > 0);
   const visible = groups.flatMap((group) => group.quests.map((q) => q.id));
   const count = visible.length;
   // One tab stop per column. Up and down move focus without changing the
@@ -495,7 +514,19 @@ export function QuestIndex({
   function viewAdventure() {
     const preview = document.getElementById("adventure-preview");
     preview?.focus({ preventScroll: true });
-    preview?.scrollIntoView({ block: "start", behavior: "instant" });
+    preview?.scrollIntoView({
+      block: "start",
+      behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches
+        ? "instant"
+        : "smooth",
+    });
+  }
+  function surpriseMe() {
+    const options = visible.filter((id) => id !== selected);
+    const next = options[Math.floor(Math.random() * options.length)];
+    if (!next) return;
+    onSelect(next);
+    setFocused(next);
   }
   useEffect(() => {
     const list = index.current;
@@ -597,11 +628,37 @@ export function QuestIndex({
       )}
       <section className="mission-selection" aria-label="Missions">
         <div className="mission-index-heading quest-heading">
-          {!filtered && <span>The adventure archive</span>}
           <span role="status">
-            {count}
-            {filtered && (count === 1 ? " adventure" : " adventures")}
+            {count} {locked ? "chapters" : count === 1 ? "quest" : "quests"}
           </span>
+          {!locked && count > 0 && (count > 1 || soloSetup) && (
+            <div className="quest-draw">
+              {count > 1 && (
+                <button
+                  className="adventure-shuffle"
+                  onClick={surpriseMe}
+                  title="Pick another quest and keep your fellowship"
+                >
+                  <Shuffle size={17} aria-hidden />
+                  Surprise me
+                </button>
+              )}
+              {soloSetup && (
+                <RandomAdventure
+                  setup={soloSetup}
+                  quests={visible}
+                  selected={selected}
+                  onChoose={(id) => {
+                    onSelect(id);
+                    setFocused(id);
+                    // Allow the closing dialog to restore focus before moving
+                    // to the newly updated review screen.
+                    requestAnimationFrame(viewAdventure);
+                  }}
+                />
+              )}
+            </div>
+          )}
           {filtered && (
             <button className="adventure-clear" onClick={clearFilters}>
               <X size={16} aria-hidden /> Clear filters
@@ -648,7 +705,14 @@ export function QuestIndex({
                       onClick={() => onSelect(q.id)}
                     >
                       <span className="mission-number" aria-hidden="true">
-                        {done ? <Check size={16} weight="bold" /> : q.chapter}
+                        {done ? (
+                          <Check size={16} weight="bold" />
+                        ) : campaign ? (
+                          (campaign.chapterNumber?.(q.id) ??
+                          campaign.chapters.indexOf(q.id) + 1)
+                        ) : (
+                          q.chapter
+                        )}
                       </span>
                       <span className="mission-text">
                         <strong>{q.name}</strong>
@@ -696,11 +760,10 @@ export function QuestIndex({
         </div>
         <button className="mission-current" onClick={viewAdventure}>
           <span>
-            <small>YOUR SELECTED ADVENTURE</small>
-            <strong>{scenario(selected).name}</strong>
+            <small>Selected quest</small>
+            <strong aria-live="polite">{scenario(selected).name}</strong>
           </span>
           <ArrowRight size={20} aria-hidden="true" />
-          <span className="mission-current-action">View adventure</span>
         </button>
       </section>
     </>

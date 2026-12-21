@@ -7,6 +7,7 @@ import {
   significantAudioId,
 } from "../src/ui/significant-audio.ts";
 import type { GameState } from "../src/game/types.ts";
+import { tableSound, renderTableSound } from "../src/ui/table-sounds.ts";
 
 function environment() {
   const previous = new Map(
@@ -42,6 +43,7 @@ function environment() {
   }
   class Context {
     state = "suspended";
+    sampleRate = 44100;
     currentTime = 0;
     destination = {};
     createGain() {
@@ -62,6 +64,10 @@ function environment() {
       const source = new Source();
       sources.push(source);
       return source;
+    }
+    createBuffer(_channels: number, length: number) {
+      const samples = new Float32Array(length);
+      return { cue: "effect", getChannelData: () => samples };
     }
     async resume() {
       this.state = "running";
@@ -187,16 +193,28 @@ test("distinct multi-hero falls get distinct IDs while undo/JSON replay retains 
 });
 
 test("spoken preferences use a low default and reject corrupt/non-finite values", () => {
-  assert.deepEqual(parseAudioPreferences(null), { muted: false, volume: 0.3 });
+  assert.deepEqual(parseAudioPreferences(null), {
+    muted: false,
+    volume: 0.3,
+    voice: true,
+    effects: true,
+  });
   assert.deepEqual(parseAudioPreferences("oops"), DEFAULT_AUDIO);
   assert.deepEqual(parseAudioPreferences('{"muted":true,"volume":8}'), {
+    ...DEFAULT_AUDIO,
     muted: true,
     volume: 1,
   });
   assert.deepEqual(parseAudioPreferences('{"volume":-2}'), {
+    ...DEFAULT_AUDIO,
     muted: false,
     volume: 0,
   });
+  assert.deepEqual(parseAudioPreferences('{"voice":false,"effects":"no"}'), {
+    ...DEFAULT_AUDIO,
+    voice: false,
+  });
+  assert.equal(parseAudioPreferences('{"effects":false}').effects, false);
 });
 test("no gesture, hidden and muted events never catch up on later unlock/unmute", async () => {
   const e = environment();
@@ -205,7 +223,7 @@ test("no gesture, hidden and muted events never catch up on later unlock/unmute"
     p.announce("locked", "stage");
     p.unlock();
     p.announce("locked", "stage");
-    p.setPreferences({ muted: true, volume: 0.3 });
+    p.setPreferences({ ...DEFAULT_AUDIO, muted: true });
     p.announce("muted", "victory");
     p.setPreferences(DEFAULT_AUDIO);
     p.announce("muted", "victory");
@@ -300,7 +318,7 @@ test("mute, hidden tab, and disposal cancel both playback and delayed decodes", 
     p.unlock();
     p.announce("playing", "stage");
     await settle();
-    p.setPreferences({ muted: true, volume: 0.3 });
+    p.setPreferences({ ...DEFAULT_AUDIO, muted: true });
     assert.equal(e.sources[0].stopped, true);
     p.setPreferences(DEFAULT_AUDIO);
     e.delay();
@@ -338,6 +356,149 @@ test("a slow stage load cannot start over a later endgame cue", async () => {
     e.pending.get("/audio/quest-advance.mp3")!();
     await settle();
     assert.deepEqual(e.starts, ["/audio/defeat.mp3"]);
+  } finally {
+    p.dispose();
+    e.restore();
+  }
+});
+
+test("one sound per accepted action, without hot-seat hand or resource confusion", () => {
+  const before = {
+    status: "playing",
+    heroes: [
+      { id: "a", resources: 2 },
+      { id: "b", resources: 1 },
+    ],
+    hand: [{ id: "x" }],
+    committedIds: ["a"],
+  } as GameState;
+  const draw = { ...before, hand: [...before.hand, ...before.hand] };
+  const transfer = structuredClone(before);
+  transfer.heroes[0].resources--;
+  transfer.heroes[1].resources++;
+  assert.equal(tableSound(before, draw, { type: "NEXT" }), "draw");
+  assert.equal(
+    tableSound(before, transfer, { type: "ABILITY", id: "a" }),
+    "token",
+  );
+  assert.equal(tableSound(before, transfer, { type: "PLAY", id: "x" }), "play");
+  assert.equal(tableSound(before, draw, { type: "MULLIGAN" }), "shuffle");
+  assert.equal(
+    tableSound(before, before, { type: "TOGGLE_QUEST", id: "a" }),
+    "token",
+  );
+  assert.equal(tableSound(before, before, { type: "COMMIT" }), "token");
+  assert.equal(tableSound(before, before, { type: "NEXT" }), undefined);
+  const table = { seats: [before, draw] } as unknown as GameState["table"];
+  assert.equal(
+    tableSound({ ...before, table }, { ...draw, table }, { type: "NEXT" }),
+    undefined,
+  );
+  assert.equal(
+    tableSound(before, draw, { type: "SELECT_SEAT", seat: 1 }),
+    undefined,
+  );
+  assert.equal(
+    tableSound(before, { ...draw, status: "won" }, { type: "NEXT" }),
+    undefined,
+  );
+});
+
+test("local effects are short and quiet at different device sample rates", () => {
+  for (const sampleRate of [44100, 48000, 96000]) {
+    const context = {
+      sampleRate,
+      createBuffer(channels: number, length: number) {
+        assert.equal(channels, 1);
+        const samples = new Float32Array(length);
+        return { getChannelData: () => samples };
+      },
+    } as unknown as AudioContext;
+    for (const kind of ["token", "play", "draw", "shuffle"] as const) {
+      const samples = renderTableSound(context, kind).getChannelData(0);
+      assert.ok(samples.length / sampleRate <= 0.28);
+      const rms = Math.sqrt(
+        samples.reduce((sum, x) => sum + x * x, 0) / samples.length,
+      );
+      assert.ok(rms > 0.005 && rms < 0.04, `${kind} RMS ${rms}`);
+      assert.ok(samples.every((x) => Math.abs(x) < 0.25));
+      assert.ok(
+        Math.abs(samples[0]) < 0.001 && Math.abs(samples.at(-1)!) < 0.001,
+      );
+    }
+  }
+});
+
+test("effects share the gesture, visibility, mute and volume gates without network requests or replay", () => {
+  const e = environment();
+  const p = new SignificantAudioPlayer(DEFAULT_AUDIO);
+  try {
+    p.feedback("play");
+    p.unlock();
+    p.setActive(false);
+    p.feedback("draw");
+    p.setActive(true);
+    e.hide();
+    p.feedback("token");
+    e.show();
+    for (const disabled of [
+      { volume: 0 },
+      { muted: true },
+      { effects: false },
+    ]) {
+      p.setPreferences({ ...DEFAULT_AUDIO, ...disabled });
+      p.feedback("shuffle");
+    }
+    p.setPreferences({ ...DEFAULT_AUDIO, voice: false, volume: 0.15 });
+    p.announce("silent", "stage");
+    assert.deepEqual(e.starts, []);
+    p.feedback("token");
+    p.feedback("draw");
+    assert.equal(e.volume, 0.15);
+    assert.deepEqual(e.starts, ["effect"]);
+    e.sources[0].end();
+    p.feedback("token");
+    assert.equal(
+      e.sources[0].buffer,
+      e.sources[1].buffer,
+      "reuses the same sample",
+    );
+    p.setPreferences({ ...DEFAULT_AUDIO, effects: false });
+    assert.equal(e.sources[1].stopped, true);
+    p.setPreferences(DEFAULT_AUDIO);
+    p.feedback("play");
+    p.hide();
+    assert.equal(e.sources[2].stopped, true);
+    p.feedback("draw");
+    assert.equal(e.starts.length, 3);
+    assert.deepEqual(e.requests, []);
+  } finally {
+    p.dispose();
+    e.restore();
+  }
+});
+
+test("voice preempts a playing effect, and actions underneath speech stay silent", async () => {
+  const e = environment();
+  const p = new SignificantAudioPlayer(DEFAULT_AUDIO);
+  try {
+    p.unlock();
+    p.feedback("draw");
+    p.announce("stage", "stage");
+    assert.equal(e.sources[0].stopped, true);
+    p.feedback("shuffle");
+    await settle();
+    p.feedback("token");
+    p.setPreferences({ ...DEFAULT_AUDIO, effects: false });
+    assert.equal(e.sources[1].stopped, false);
+    p.setPreferences({ ...DEFAULT_AUDIO, voice: false });
+    assert.equal(e.sources[1].stopped, true);
+    p.feedback("play");
+    assert.deepEqual(e.starts, [
+      "effect",
+      "/audio/quest-advance.mp3",
+      "effect",
+    ]);
   } finally {
     p.dispose();
     e.restore();

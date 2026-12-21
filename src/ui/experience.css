@@ -1066,32 +1066,16 @@ main:focus {
 .hover-preview {
   position: fixed;
   z-index: 55;
-  width: 248px;
   pointer-events: none;
-  padding: 6px;
-  background: #13231af5;
-  border: 1px solid #d8cda36b;
-  border-radius: 12px;
-  box-shadow: 0 12px 50px #0006;
+  border-radius: 3.5%;
+  box-shadow: 0 10px 40px #000b, 0 0 4px #000a;
   animation: preview-in 0.15s var(--ease-out);
 }
 .hover-preview > img {
   display: block;
-  max-height: 345px;
   width: 100%;
-  object-fit: contain;
-  border-radius: 7px;
-}
-.hover-preview > span {
-  display: block;
-  padding: 8px 7px;
-  font-size: var(--text-small);
-  color: #eed7a4;
-}
-.hover-preview small {
-  float: right;
-  font-size: var(--text-small);
-  color: #acbaa4;
+  height: auto;
+  border-radius: inherit;
 }
 @keyframes preview-in {
   from {

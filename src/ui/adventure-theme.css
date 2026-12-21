@@ -1,0 +1,659 @@
+/* Shared appearance for the two preparatory steps and final review. */
+.app.redbook {
+  --setup-gold: var(--brass);
+  --setup-title: var(--ivory);
+  --setup-subtle: var(--muted);
+  --setup-line: var(--hairline);
+  --setup-panel: var(--panel);
+  --setup-offset: calc(var(--mast-height) + 14px);
+  --setup-label: 500 18px/1.25 var(--body);
+}
+@media (min-width: 900px) {
+  .redbook .lobby {
+    grid-template-columns: clamp(292px, 30%, 418px) minmax(0, 1fr);
+  }
+}
+
+#fellowship-setup,
+#quest-selection,
+#adventure-preview {
+  scroll-margin-top: var(--setup-offset);
+  color: var(--setup-title);
+  outline: none;
+}
+.redbook
+  .lobby
+  :is(
+    #fellowship-setup,
+    #quest-selection,
+    #adventure-preview,
+    .quest-filters,
+    .mission-selection,
+    .lobby-lower
+  )
+  :focus-visible {
+  outline: 2px solid #f5d69f;
+  outline-offset: 2px;
+}
+.redbook .lobby .quest-star input:focus-visible + svg {
+  outline-color: #f5d69f;
+}
+#fellowship-setup {
+  padding-block: 16px 30px;
+  border-bottom: none;
+}
+#quest-selection,
+#fellowship-setup .builder-heading {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 18px;
+}
+#quest-selection {
+  padding-top: 16px;
+}
+#quest-selection .mode-heading {
+  gap: 0;
+}
+#fellowship-setup .builder-heading {
+  margin: 0;
+}
+#fellowship-setup .builder-heading h2,
+#quest-selection .mode-heading h2 {
+  color: var(--setup-title);
+  font: 500 clamp(25px, 2.45vw, 35px)/1.2 var(--display);
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+  margin: 0;
+}
+
+#quest-selection .book-kicker,
+#quest-selection .mode-heading p,
+#quest-selection .mode-tabs:not(.campaign-kind) small {
+  display: none;
+}
+#quest-selection .mode-tabs,
+#fellowship-setup .play-style {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  width: clamp(390px, 33vw, 465px);
+  padding: 0;
+  gap: 0;
+  border: none;
+  background: transparent;
+}
+#quest-selection .mode-tabs button,
+#fellowship-setup .play-style button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  border: none;
+  border-bottom: 2px solid var(--setup-line);
+  background: transparent;
+  color: var(--setup-subtle);
+  min-height: 54px;
+  border-radius: 0;
+  padding: 8px;
+  text-align: center;
+  box-shadow: none;
+  transition:
+    color 0.2s,
+    border-color 0.2s;
+}
+#quest-selection .mode-tabs button:hover,
+#fellowship-setup .play-style button:hover {
+  color: var(--setup-title);
+  border-color: #e8cb9d85;
+}
+#quest-selection .mode-tabs button[aria-pressed="true"],
+#fellowship-setup .play-style button[aria-pressed="true"] {
+  color: #f1ce8e;
+  border-color: var(--setup-gold);
+  background: linear-gradient(transparent 25%, #e9bd6217);
+}
+#quest-selection .mode-tabs span,
+#fellowship-setup .play-style button span {
+  font: 600 21px/1.15 var(--body);
+}
+#quest-selection .mode-tabs svg,
+#fellowship-setup .play-style svg {
+  width: 22px;
+  height: 22px;
+  flex-shrink: 0;
+}
+#quest-selection .campaign-kind small {
+  color: var(--setup-subtle);
+  font: 16px/1.3 var(--body);
+}
+#quest-selection .campaign-kind,
+#quest-selection .dreamchaser-mode {
+  grid-column: 1 / -1;
+  width: 100%;
+}
+#quest-selection .campaign-kind {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+#quest-selection .dreamchaser-mode {
+  max-width: 700px;
+  color: var(--setup-subtle);
+  margin-block: 0;
+}
+.redbook .lobby :is(.dreamchaser-mode, .quest-filters) select {
+  min-height: 44px;
+  min-width: 0;
+  color-scheme: dark;
+  font: 18px var(--body);
+  background-color: #0b191a;
+  color: var(--setup-title);
+  border: 1px solid var(--setup-line);
+  border-radius: 2px;
+  padding: 6px 12px;
+}
+.redbook .lobby .quest-filters .adventure-release select {
+  background: transparent;
+  border-width: 0 0 1px;
+  border-radius: 0;
+  font-size: 19px;
+}
+.redbook .lobby .account-strip {
+  color: var(--setup-subtle);
+  border: 0;
+  background: none;
+  margin: 0;
+}
+.redbook .encounter-reserve-setup {
+  grid-column: 1 / -1;
+  margin: 0;
+  background: var(--setup-panel);
+  color: var(--setup-title);
+  border-color: var(--setup-line);
+}
+.redbook .encounter-reserve-setup p {
+  color: var(--setup-subtle);
+}
+
+/* Quest review. A separate grid row keeps all controls clear of long titles. */
+#adventure-preview {
+  --playmat-art: initial;
+  --inset: clamp(18px, 2.3vw, 34px);
+  container-type: inline-size;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-rows: 1fr auto;
+  min-width: 0;
+  height: auto;
+  min-height: 0;
+  border-radius: 0;
+  border: none;
+  box-shadow: none;
+  background: #0b1819;
+}
+#adventure-preview::after {
+  display: none;
+}
+#adventure-preview .forest-bg {
+  filter: none;
+  background-position: center 42%;
+}
+/* Use the same regional scene as the table beyond the three Core Set paintings. */
+#adventure-preview .forest-bg:not(.mat-mirkwood, .mat-anduin, .mat-dol-guldur) {
+  background-image: var(--playmat-art, var(--art-mirkwood));
+}
+#adventure-preview .forest-bg::after {
+  background:
+    linear-gradient(90deg, #071210e6, #09181884 60%, #0d171533),
+    linear-gradient(0deg, #091715f5 6%, #091715b0 49%, transparent 77%);
+}
+#adventure-preview .hero-copy {
+  align-self: center;
+  z-index: 1;
+  width: auto;
+  min-width: 0;
+  padding: var(--inset);
+  text-align: left;
+}
+#adventure-preview .eyebrow {
+  margin: 0;
+  color: var(--setup-gold);
+  font: var(--setup-label);
+  text-transform: none;
+  letter-spacing: 0.01em;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+#adventure-preview .eyebrow span {
+  flex-shrink: 0;
+}
+#adventure-preview-title {
+  font: 600 clamp(32px, 6cqi, 56px)/1.04 var(--body);
+  color: var(--setup-title);
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+  letter-spacing: -0.015em;
+  margin: 18px 0 12px;
+}
+#adventure-preview-title em {
+  font: inherit;
+  color: #f0ce93;
+}
+#adventure-preview .hero-copy > p {
+  font: 400 clamp(19px, 2.4cqi, 23px)/1.32 var(--body);
+  max-width: 55ch;
+  margin: 0;
+  color: #f0e7cf;
+}
+#adventure-preview .adventure-preview-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  margin: 18px 0 0;
+}
+#adventure-preview .adventure-preview-meta > span {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  color: #e0e3d2;
+  font: 500 18px/1.3 var(--body);
+}
+#adventure-preview .adventure-preview-meta :is(svg, strong) {
+  color: var(--setup-gold);
+}
+#adventure-preview .hero-fan {
+  grid-area: 1 / 2;
+  display: grid;
+  place-items: center;
+  position: relative;
+  inset: auto;
+  align-self: center;
+  width: min(35cqi, 320px);
+  margin: 30px var(--inset) 36px 0;
+  height: auto;
+  aspect-ratio: 1.26;
+  opacity: 1;
+  transform: none;
+  pointer-events: auto;
+}
+#adventure-preview .fan-card {
+  width: 51%;
+  position: absolute;
+  inset: auto;
+  rotate: 0deg;
+  transform: none;
+  margin: 0;
+  border-color: #e0bd7288;
+  border-radius: 6px;
+  filter: none;
+  transition:
+    scale 0.35s,
+    rotate 0.35s,
+    filter 0.35s,
+    translate 0.35s;
+}
+#adventure-preview .fan-card.fan-0:not(:only-child) {
+  rotate: -12deg;
+  translate: -47% 8%;
+}
+#adventure-preview .fan-card.fan-2 {
+  rotate: 12deg;
+  translate: 47% 8%;
+}
+#adventure-preview .fan-card.fan-1:nth-last-child(1):not(:first-child) {
+  translate: 23% 0;
+}
+#adventure-preview .fan-card:is(:hover, :focus-visible) {
+  z-index: 6;
+  scale: 1.1;
+  filter: brightness(1.07);
+}
+#adventure-preview .quest-config {
+  grid-column: 1 / -1;
+  grid-row: 2;
+  display: grid;
+  align-items: stretch;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+  padding: 18px var(--inset) 24px;
+  background: linear-gradient(transparent, #091715c9 63%);
+}
+#adventure-preview .quest-config > :not(.easy-toggle, .nightmare-toggle) {
+  grid-column: 1 / -1;
+}
+#adventure-preview .selected-company {
+  margin: 0;
+  font: 600 22px/1.22 var(--body);
+  color: var(--setup-title);
+  gap: 12px;
+}
+#adventure-preview .selected-company span {
+  overflow-wrap: anywhere;
+}
+#adventure-preview .selected-company > svg {
+  flex-shrink: 0;
+  color: var(--setup-gold);
+}
+#adventure-preview .selected-company small {
+  font: 18px/1.25 var(--body);
+  color: var(--setup-subtle);
+  margin-top: 3px;
+}
+#adventure-preview .selected-company a,
+#fellowship-setup .company-ready a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  margin-left: auto;
+  color: var(--setup-gold);
+  font: 500 19px/1.35 var(--body);
+  text-decoration: none;
+  white-space: nowrap;
+}
+#adventure-preview .selected-company a:hover,
+#fellowship-setup .company-ready a:hover {
+  color: var(--setup-title);
+}
+#adventure-preview .quest-config .preference-check {
+  gap: 12px;
+  margin: 0;
+  padding: 8px 0;
+  justify-content: flex-start;
+  align-items: flex-start;
+  background: none;
+  border: none;
+  cursor: pointer;
+  transition:
+    background 0.22s,
+    border-color 0.22s;
+}
+#adventure-preview .preference-check strong {
+  font: 600 20px/1.1 var(--body);
+  color: var(--setup-title);
+}
+#adventure-preview .preference-check small,
+#adventure-preview .campaign-deck-note {
+  font: 17px/1.25 var(--body);
+  color: var(--setup-subtle);
+  max-width: none;
+}
+#adventure-preview .preference-check input {
+  order: -1;
+  appearance: none;
+  position: relative;
+  background: #071112;
+  border: 1px solid #a2b2a867;
+  border-radius: 20px;
+  width: 36px;
+  height: 22px;
+  cursor: pointer;
+  margin: 0;
+}
+#adventure-preview .preference-check input::before {
+  content: "";
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--setup-subtle);
+  transition:
+    transform 0.25s,
+    background 0.25s;
+}
+#adventure-preview .preference-check input:checked {
+  background: var(--setup-gold);
+  border-color: var(--setup-gold);
+}
+#adventure-preview .preference-check input:checked::before {
+  transform: translateX(14px);
+  background: #0c1816;
+}
+
+#adventure-preview .preference-check:hover strong,
+#adventure-preview .preference-check:has(input:checked) strong {
+  color: var(--setup-gold);
+}
+#adventure-preview .hero-cta {
+  margin: 6px 0 0;
+  min-height: 54px;
+  min-width: 0;
+  width: min(100%, 340px);
+  justify-self: center;
+  font: 600 22px/1.15 var(--body);
+  white-space: normal;
+}
+#adventure-preview .new-adventure {
+  margin: 0;
+  min-height: 44px;
+  justify-self: center;
+  color: var(--setup-gold);
+}
+#adventure-preview .resume-context,
+#adventure-preview .builder-note {
+  color: var(--setup-title);
+  margin: 0;
+  max-width: none;
+}
+#adventure-preview .campaign-shelf {
+  max-width: none;
+  margin: 0;
+}
+#adventure-preview .campaign-shelf li {
+  border-color: var(--setup-line);
+  background: #0b191a;
+}
+#adventure-preview .campaign-shelf .text-link {
+  color: #f2b6a5;
+}
+
+.redbook .lobby .lobby-lower {
+  gap: 20px;
+  grid-template-columns: minmax(0, 1fr) clamp(300px, 30%, 396px);
+}
+.redbook .lobby :is(.journey-panel, .fellowship-mini, .lobby-journal) {
+  border: 0;
+  border-radius: 0;
+  min-width: 0;
+  background: none;
+  padding-inline: 0;
+  color: var(--setup-title);
+}
+.redbook .lobby-lower .section-line {
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.redbook .lobby-lower .section-line h3 {
+  color: var(--setup-title);
+  font: 600 27px/1.2 var(--body);
+}
+.redbook .lobby-lower .journey-stages {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 215px), 1fr));
+  gap: 22px;
+}
+.redbook .lobby-lower .stage-emblem {
+  background: none;
+  color: var(--setup-gold);
+  border: none;
+}
+.redbook .lobby-lower .journey-stage h4,
+.redbook .lobby-lower .fellowship-summary strong {
+  color: var(--setup-title);
+  font: 600 21px/1.22 var(--body);
+}
+.redbook .lobby-lower :is(.journey-stage > div > span, .section-line > span) {
+  color: var(--setup-gold);
+  font: var(--setup-label);
+  text-transform: none;
+  letter-spacing: 0;
+}
+.redbook
+  .lobby-lower
+  :is(.journey-stage p, .fellowship-summary span, .fellowship-foot) {
+  font: 18px/1.35 var(--body);
+  color: var(--setup-subtle);
+}
+.redbook .lobby-lower .fellowship-foot {
+  display: none;
+}
+.redbook .lobby-lower .fellowship-foot > span {
+  color: inherit;
+}
+.redbook .lobby-lower .fellowship-foot svg {
+  color: var(--setup-gold);
+}
+.redbook .lobby-journal .campaign-journal {
+  background: #0a1718;
+  color: var(--setup-title);
+  border-color: var(--setup-line);
+}
+.redbook
+  .lobby-journal
+  .campaign-journal
+  :is(
+    li,
+    li strong,
+    footer,
+    footer strong,
+    .section-line h3,
+    .section-line span
+  ) {
+  color: var(--setup-subtle);
+}
+.redbook
+  .lobby-journal
+  .campaign-journal
+  :is(
+    li.current strong,
+    li > span,
+    .campaign-pool span,
+    .campaign-pool small,
+    .campaign-pool button
+  ) {
+  color: var(--setup-gold);
+}
+.redbook .lobby-journal .campaign-journal li > span {
+  background: #1a3632;
+}
+
+@container (max-width: 559px) {
+  #adventure-preview .hero-fan {
+    display: none;
+  }
+  #adventure-preview .hero-copy {
+    grid-column: 1 / -1;
+  }
+  #adventure-preview .selected-company {
+    flex-wrap: wrap;
+    gap: 5px 10px;
+  }
+  #adventure-preview .selected-company > span {
+    flex: 1 1 180px;
+  }
+  #adventure-preview .selected-company a {
+    margin: 0;
+  }
+}
+@container (min-width: 560px) {
+  #adventure-preview .quest-config:has(.easy-toggle + .nightmare-toggle) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 899px) {
+  .redbook .lobby .lobby-lower,
+  #quest-selection,
+  #fellowship-setup .builder-heading {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  #quest-selection .mode-tabs,
+  #fellowship-setup .play-style {
+    width: 100%;
+  }
+  #quest-selection .campaign-kind {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 194px), 1fr));
+  }
+}
+@media (max-width: 599px) {
+  #quest-selection .mode-tabs button,
+  #fellowship-setup .play-style button {
+    padding: 9px 2px;
+    gap: 6px;
+    justify-content: center;
+  }
+  #quest-selection .mode-tabs button span,
+  #fellowship-setup .play-style button span {
+    font-size: 18px;
+  }
+  #quest-selection .mode-tabs:not(.campaign-kind) small,
+  #fellowship-setup .play-style small {
+    display: none;
+  }
+  #quest-selection .campaign-kind {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  #quest-selection .campaign-kind button {
+    justify-content: start;
+    padding-left: 14px;
+  }
+  #quest-selection .mode-heading p,
+  #fellowship-setup .company-options p {
+    font-size: 16px;
+  }
+  #adventure-preview .quest-config {
+    padding: 16px;
+    gap: 10px;
+  }
+  #adventure-preview .hero-copy {
+    padding: 22px 16px;
+  }
+  .redbook .lobby :is(.journey-panel, .fellowship-mini) {
+    padding: 10px 0;
+  }
+}
+@media (max-width: 374px) {
+  #quest-selection .mode-tabs button svg,
+  #fellowship-setup .play-style button svg {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  #adventure-preview .forest-bg {
+    animation: quest-landscape 0.95s ease-out;
+  }
+  #adventure-preview .hero-copy,
+  #quest-selection .campaign-kind,
+  #adventure-preview .campaign-shelf {
+    animation: quest-title 0.45s cubic-bezier(0.16, 0.76, 0.28, 1);
+  }
+  #adventure-preview .hero-cta svg,
+  #fellowship-setup .company-ready a svg,
+  #adventure-preview .selected-company a svg {
+    transition: transform 0.25s;
+  }
+  #adventure-preview .hero-cta:hover svg,
+  #fellowship-setup .company-ready a:hover svg,
+  #adventure-preview .selected-company a:hover svg {
+    transform: translateX(4px);
+  }
+}
+@keyframes quest-landscape {
+  from {
+    opacity: 0.62;
+    transform: scale(1.05);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+@keyframes quest-title {
+  from {
+    opacity: 0;
+    translate: 0 8px;
+  }
+  to {
+    opacity: 1;
+    translate: 0;
+  }
+}

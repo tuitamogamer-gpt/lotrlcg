@@ -11,6 +11,8 @@ import {
   Sword,
   ArrowLeft,
   ArrowRight,
+  SquaresFour,
+  Rows,
 } from "@phosphor-icons/react";
 import { card, imageUrl } from "../game/cards";
 import { BUILT_IN_DECKS } from "../game/built-in-decks";
@@ -59,15 +61,31 @@ export function FellowshipSetup({
   onBuild?: () => void;
 }) {
   const [editingSeat, setEditingSeat] = useState(0);
+  const [expanded, setExpanded] = useState(false);
   const active = Math.min(editingSeat, seats.length - 1);
   const gallery = useRef<HTMLDivElement>(null);
   const [galleryEdges, setGalleryEdges] = useState({ start: true, end: false });
   const activeDeck = mode === "hotseat" ? seats[active].deckId : selectedDeck;
-  const activeDeckName =
-    describeDeck(activeDeck, decks)?.name ?? "Choose a deck";
+  const current = describeDeck(activeDeck, decks);
   useEffect(() => {
     const list = gallery.current?.querySelector<HTMLElement>(".deck-picker");
-    if (!list) return;
+    if (!list || expanded) return;
+    const revealSelection = () => {
+      const selected = list.querySelector<HTMLElement>(
+        ".deck-choice.is-selected",
+      );
+      if (!selected) return;
+      const bounds = list.getBoundingClientRect();
+      const cardBounds = selected.getBoundingClientRect();
+      if (
+        cardBounds.left < bounds.left + 4 ||
+        cardBounds.right > bounds.right - 4
+      )
+        list.scrollTo({
+          left: list.scrollLeft + cardBounds.left - bounds.left - 6,
+          behavior: "instant",
+        });
+    };
     const updateEdges = () => {
       const start = list.scrollLeft <= 2;
       const end = list.scrollLeft + list.clientWidth >= list.scrollWidth - 2;
@@ -77,39 +95,30 @@ export function FellowshipSetup({
           : { start, end },
       );
     };
+    revealSelection();
     updateEdges();
     list.addEventListener("scroll", updateEdges, { passive: true });
-    const observer = new ResizeObserver(updateEdges);
+    let width = list.clientWidth;
+    const observer = new ResizeObserver(() => {
+      if (width !== list.clientWidth) {
+        width = list.clientWidth;
+        revealSelection();
+      }
+      updateEdges();
+    });
     observer.observe(list);
     return () => {
       list.removeEventListener("scroll", updateEdges);
       observer.disconnect();
     };
-  }, [decks.length]);
-  useEffect(() => {
-    const list = gallery.current?.querySelector<HTMLElement>(".deck-picker");
-    const selected = list?.querySelector<HTMLElement>(
-      ".deck-choice.is-selected",
-    );
-    if (!list || !selected) return;
-    const listBounds = list.getBoundingClientRect();
-    const selectedBounds = selected.getBoundingClientRect();
-    if (
-      selectedBounds.left < listBounds.left + 4 ||
-      selectedBounds.right > listBounds.right - 4
-    )
-      list.scrollTo({
-        left: list.scrollLeft + selectedBounds.left - listBounds.left - 6,
-        behavior: "instant",
-      });
-  }, [activeDeck, active, mode]);
+  }, [activeDeck, active, mode, decks.length, expanded]);
   function moveGallery(direction: -1 | 1) {
     const list = gallery.current?.querySelector<HTMLElement>(".deck-picker");
     if (!list) return;
     const first = list.querySelector<HTMLElement>(".deck-choice");
     const gap = Number.parseFloat(getComputedStyle(list).columnGap) || 0;
     const cardWidth = (first?.getBoundingClientRect().width ?? 300) + gap;
-    const visibleCards = Math.max(1, Math.floor(list.clientWidth / cardWidth));
+    const visibleCards = Math.max(1, Math.round(list.clientWidth / cardWidth));
     list.scrollBy({
       left: direction * cardWidth * visibleCards,
       behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches
@@ -146,43 +155,34 @@ export function FellowshipSetup({
       tabIndex={-1}
     >
       <div className="builder-heading">
-        <div>
-          <span className="book-kicker">I · ASSEMBLE YOUR COMPANY</span>
-          <h2>Choose the heroes of your story.</h2>
-        </div>
+        <h2>Choose a fellowship</h2>
         <div className="play-style" role="group" aria-label="Deck arrangement">
           <button
             aria-pressed={mode === "hotseat"}
+            title="Control one to four players, with a separate deck for each"
             onClick={() => changeMode("hotseat")}
           >
             <UsersThree size={18} />
-            <span>
-              Solo hot-seat<small>You control 1–4 players</small>
-            </span>
+            <span>Solo hot-seat</span>
           </button>
           <button
             aria-pressed={mode === "classic"}
+            title="Play with one fellowship"
             onClick={() => changeMode("classic")}
           >
             <Cards size={18} />
-            <span>
-              Classic solo<small>One player · one fellowship</small>
-            </span>
+            <span>Classic solo</span>
           </button>
         </div>
       </div>
       <div className="company-options">
-        <p>
-          Choose three heroes with their complete deck: a 30-card Core learning
-          deck or a 50-card precon. Select a fellowship, then inspect any card.
-        </p>
         {mode === "hotseat" && (
           <div
             className="hero-count"
             role="group"
             aria-label="Number of players"
           >
-            <span>PLAYERS</span>
+            <span>Players</span>
             {[1, 2, 3, 4].map((n) => (
               <button
                 key={n}
@@ -191,7 +191,10 @@ export function FellowshipSetup({
                 disabled={!expandSeats(seats, n, decks)}
                 onClick={() => {
                   const next = expandSeats(seats, n, decks);
-                  if (next) setSeats(next);
+                  if (next) {
+                    setEditingSeat(Math.min(active, next.length - 1));
+                    setSeats(next);
+                  }
                 }}
               >
                 {n}
@@ -217,13 +220,10 @@ export function FellowshipSetup({
                 aria-label={`Edit Player ${i + 1} fellowship`}
                 onClick={() => setEditingSeat(i)}
               >
-                <span className="setup-seat-number">{i + 1}</span>
                 <span>
-                  <small>
-                    PLAYER {i + 1}
-                    {active === i ? " · CHOOSING" : ""}
-                  </small>
-                  <strong>{d.subtitle}</strong>
+                  <strong>
+                    Player {i + 1} · {d.subtitle}
+                  </strong>
                   <span>{p.heroes.map((h) => card(h).name).join(" · ")}</span>
                 </span>
                 {active === i && <Check size={17} />}
@@ -233,42 +233,54 @@ export function FellowshipSetup({
         </div>
       )}
       <div className="deck-picker-heading">
-        <div>
-          <h3>
-            {mode === "hotseat"
-              ? `Player ${active + 1} · Choose a fellowship`
-              : "Choose your fellowship."}
-          </h3>
-          <p className="fellowship-gallery-status">
-            {BUILT_IN_DECKS.length + decks.length} fellowships
-            <span aria-hidden="true"> · </span>
-            Selected: <strong>{activeDeckName}</strong>
-          </p>
-        </div>
         <div
           className="fellowship-gallery-controls"
           role="group"
           aria-label="Browse fellowships"
         >
           <button
-            aria-label="Previous fellowships"
+            className="gallery-layout"
             aria-controls="fellowship-gallery"
-            disabled={galleryEdges.start}
-            onClick={() => moveGallery(-1)}
+            aria-expanded={expanded}
+            aria-label={
+              expanded ? "Collapse fellowship gallery" : "Show all fellowships"
+            }
+            onClick={() => setExpanded(!expanded)}
           >
-            <ArrowLeft size={19} />
+            {expanded ? <Rows size={18} /> : <SquaresFour size={18} />}
+            <span>
+              {expanded
+                ? "Collapse"
+                : `View all (${BUILT_IN_DECKS.length + decks.length})`}
+            </span>
           </button>
-          <button
-            aria-label="Next fellowships"
-            aria-controls="fellowship-gallery"
-            disabled={galleryEdges.end}
-            onClick={() => moveGallery(1)}
-          >
-            <ArrowRight size={19} />
-          </button>
+          {!expanded && (
+            <>
+              <button
+                aria-label="Previous fellowships"
+                aria-controls="fellowship-gallery"
+                disabled={galleryEdges.start}
+                onClick={() => moveGallery(-1)}
+              >
+                <ArrowLeft size={19} />
+              </button>
+              <button
+                aria-label="Next fellowships"
+                aria-controls="fellowship-gallery"
+                disabled={galleryEdges.end}
+                onClick={() => moveGallery(1)}
+              >
+                <ArrowRight size={19} />
+              </button>
+            </>
+          )}
         </div>
       </div>
-      <div id="fellowship-gallery" className="fellowship-gallery" ref={gallery}>
+      <div
+        id="fellowship-gallery"
+        className={`fellowship-gallery${expanded ? " expanded" : ""}`}
+        ref={gallery}
+      >
         <DeckPicker
           value={activeDeck}
           onChange={(id) => {
@@ -291,12 +303,22 @@ export function FellowshipSetup({
           onBuild={onBuild}
         />
       </div>
-      <p className="company-note">
-        <Check size={15} />
-        {mode === "hotseat"
-          ? `${seats.length} ${seats.length === 1 ? "player" : "players"} · ${seats.reduce((n, p) => n + p.heroes.length, 0)} heroes · one deck per player. Each hero can appear only once.`
-          : `One player · ${describeDeck(selectedDeck, decks)?.heroes.length ?? 3} heroes · one deck. Your selected heroes begin in play.`}
-      </p>
+      <div className="company-ready">
+        <p className="company-note" aria-live="polite">
+          <strong>
+            {mode === "hotseat" && seats.length > 1
+              ? `Player ${active + 1} · `
+              : ""}
+            {current?.name}
+          </strong>
+          <span>
+            {current?.heroes.map((code) => card(code).name).join(" · ")}
+          </span>
+        </p>
+        <a href="#quest-selection">
+          Choose a quest <ArrowRight size={17} />
+        </a>
+      </div>
     </section>
   );
 }

@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="360" height="76" viewBox="0 0 360 76" preserveAspectRatio="none">
+  <defs>
+    <linearGradient id="rim" x2="0" y2="1">
+      <stop stop-color="#f2dd94"/>
+      <stop offset=".34" stop-color="#ac7635"/>
+      <stop offset=".48" stop-color="#f1d591"/>
+      <stop offset=".86" stop-color="#9b6734"/>
+      <stop offset="1" stop-color="#3c2613"/>
+    </linearGradient>
+    <linearGradient id="gold" x2="0" y2="1">
+      <stop stop-color="#fff0bc"/>
+      <stop offset=".22" stop-color="#f8d992"/>
+      <stop offset=".54" stop-color="#e8be72"/>
+      <stop offset=".94" stop-color="#bf8840"/>
+      <stop offset="1" stop-color="#9f662d"/>
+    </linearGradient>
+    <radialGradient id="light" r=".55">
+      <stop stop-color="#fff3bd" stop-opacity=".56"/>
+      <stop offset="1" stop-color="#ffe1a1" stop-opacity="0"/>
+    </radialGradient>
+    <path id="contour" d="M2 38Q16 31 19 12Q29 12 34 4H326Q331 12 341 12Q344 31 358 38Q344 45 341 64Q331 64 326 72H34Q29 64 19 64Q16 45 2 38Z"/>
+    <g id="ornament" fill="#81512b">
+      <path d="M12 38Q21 34 25 23Q25 33 33 38Q25 43 25 53Q21 42 12 38Z"/>
+      <path d="M19 38L24 34L29 38L24 42Z" fill="#ffedac"/>
+      <path d="M27 17Q43 14 75 14L35 16Q31 18 28 30L31 17Z M27 59Q43 62 75 62L35 60Q31 58 28 46L31 59Z"/>
+    </g>
+  </defs>
+  <use href="#contour" fill="#392614" stroke="url(#rim)" stroke-width="2.2"/>
+  <g transform="translate(7 4.9) scale(.961 .87)">
+    <use href="#contour" fill="url(#gold)" stroke="#ffeab0" stroke-width="1.6"/>
+    <use href="#contour" fill="url(#light)"/>
+  </g>
+  <use href="#ornament"/>
+  <use href="#ornament" transform="translate(360 0) scale(-1 1)"/>
+</svg>

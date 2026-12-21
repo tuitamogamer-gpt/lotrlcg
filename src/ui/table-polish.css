@@ -1,203 +1,1769 @@
-/* The desktop table's finishing layer: a turn panel wide enough to read, a
-   hand worth looking at, and labels that never clip. Loaded last. */
-
-/* The compact masthead shows the game's whole name: on one line where the
-   bar has room, on two smaller lines beside a full navigation. */
-@media (min-width: 1100px) {
-  .redbook.playing .sidebar .brand > span {
-    height: auto;
-    font-size: 13px;
-    line-height: 14px;
-    letter-spacing: 0.04em;
-    white-space: nowrap;
+/* The scene extends behind all three areas. Keep the card faces in full light. */
+.redbook.playing .main-shell {
+  background:
+    linear-gradient(
+      to bottom,
+      #03100ffc,
+      #0611104f 14%,
+      transparent 34%,
+      #030b0e18 65%,
+      #030e10d1 96%
+    ),
+    linear-gradient(
+      to right,
+      #050d0de8,
+      #06131575 20%,
+      transparent 41%,
+      #05111312 61%,
+      #070f10a6 81%,
+      #040c0df7 100%
+    ),
+    var(--playmat-art) center / cover,
+    var(--mat-tint);
+}
+@media (max-width: 1099px) {
+  .redbook.playing .main-shell {
+    background-attachment: fixed;
   }
 }
-@media (min-width: 1400px) {
-  .redbook.playing .sidebar .brand > span {
-    font-size: 17px;
-    line-height: 1;
+.redbook.playing .toast {
+  inset: calc(var(--mast-height) + 7px) 0 auto;
+  width: fit-content;
+  max-width: calc(100vw - 24px);
+  margin: auto;
+  transform: none;
+  padding: 7px 11px;
+  border-radius: 6px;
+  color: var(--ivory);
+  background: #173230f7;
+  border: 1px solid #d9b57199;
+  pointer-events: none;
+  font: 500 13px/1.4 var(--sans);
+  & button {
+    pointer-events: auto;
+    padding: 6px;
+    min-height: 28px;
   }
-  .redbook.playing .sidebar .brand > span br {
+}
+.redbook .table-page.card-table {
+  --table-ink: #fff5df;
+  --table-muted: #c1cec8;
+  --table-brass: #e5c486;
+  --table-line: #caa97045;
+  --table-panel: #0c1c1ce8;
+  color: var(--table-ink);
+  font-family: var(--body);
+  font-size-adjust: none;
+  scrollbar-color: #91774c #071210;
+  & :is(select, button, summary):focus-visible {
+    outline: 2px solid #ffe3a5;
+    outline-offset: 3px;
+  }
+
+  & .latest-event small {
+    color: var(--table-muted);
+  }
+
+  /* Scenario and local game controls. */
+  & .table-heading {
+    align-items: center;
+  }
+  & .table-heading h1 {
+    color: var(--table-ink);
+    font: 600 clamp(18px, 1.45vw, 25px)/1.2 var(--display);
+    text-wrap: balance;
+    letter-spacing: 0;
+  }
+  & .game-mode-label[hidden] {
     display: none;
   }
-}
+  & .table-heading .game-mode-label {
+    color: var(--table-muted);
+    font: 450 12px/1.35 var(--sans);
+    letter-spacing: 0.02em;
+  }
+  & .table-tools {
+    gap: 4px;
+    padding-top: 0;
+  }
+  & .table-tools :is(.icon-button, .secondary, .playmat-trigger) {
+    border-radius: 5px;
+    background: none;
+    color: var(--table-muted);
+    border: 1px solid transparent;
+    box-shadow: none;
+    transition:
+      background-color 160ms,
+      color 160ms;
+    &:hover:not(:disabled),
+    &:focus-visible {
+      color: var(--table-ink);
+      background: #e6c48816;
+      border-color: var(--table-line);
+    }
+    &:disabled {
+      opacity: 0.39;
+    }
+  }
+  & .table-tools :is(.playmat-trigger, .secondary) {
+    color: var(--table-brass);
+    border-color: var(--table-line);
+  }
+  & .table-tools .save-status:not(.unsaved) {
+    color: #a8d7bb;
+  }
 
-/* The seat banner: a quiet kicker above the company's names. */
-@media (min-width: 1100px) {
-  .redbook .table-page .seat-tab {
-    min-height: 64px;
+  /* A banner per seat only where players can actually switch control. */
+  & .seat-tabs {
+    grid-template-columns: repeat(auto-fit, minmax(0, 1fr));
+    gap: 6px;
   }
-  .redbook .table-page .seat-tab .seat-information {
-    line-height: 1.2;
-  }
-  .redbook .table-page .seat-tab .seat-eyebrow {
-    line-height: 16px;
-    letter-spacing: 0.14em;
-    opacity: 0.8;
-  }
-  .redbook .table-page .seat-tab .seat-information > strong {
-    font-size: 17px;
-    line-height: 20px;
-    margin: 0 0 1px;
-    color: #f1ead0;
-  }
-  .redbook .table-page .seat-tab .seat-counts {
-    height: auto;
-    line-height: 18px;
-  }
-  .redbook .table-page .seat-tab .seat-threat strong {
-    font-size: 20px;
-  }
-}
-
-/* The turn panel reads as one column of text rather than a narrow strip. */
-@media (min-width: 1280px) {
-  .redbook .card-table .table-layout {
-    grid-template-columns: minmax(0, 1fr) clamp(240px, calc(25vw - 80px), 300px);
-  }
-  .redbook .card-table .turn-panel {
-    padding: 16px 18px;
-  }
-  .redbook .card-table .threat-faceplate {
-    max-width: 216px;
-    margin-inline: auto;
-  }
-  .redbook .card-table .threat-counter-heading {
-    justify-content: center;
-  }
-  .redbook .card-table .turn-panel .turn-panel-top {
-    margin-top: 4px;
-    color: #cdd6ae;
-  }
-  .redbook .card-table .turn-panel .phase-title {
-    font-size: 27px;
-    line-height: 1.15;
-    margin: 6px 0 12px;
-    text-wrap: balance;
-  }
-  .redbook .card-table .turn-panel .turn-actions .primary {
-    padding: 12px 14px;
-    justify-content: space-between;
-    text-align: left;
-    text-wrap: balance;
-  }
-  /* The coaching lamp: the lamp sits beside its title, the advice runs the
-     panel's full width. */
-  .redbook .card-table .turn-panel .coach-tip {
-    position: relative;
-    display: block;
-    padding: 12px 14px 13px;
-  }
-  .redbook .card-table .turn-panel .coach-tip > svg {
-    position: absolute;
-    top: 13px;
-    left: 13px;
-  }
-  .redbook .card-table .turn-panel .coach-tip strong {
-    display: block;
-    padding-left: 27px;
-    font-size: 16px;
-    line-height: 1.25;
-  }
-  .redbook .card-table .turn-panel .coach-tip p {
-    margin-top: 7px;
-    font-size: 16px;
-    line-height: 1.42;
-  }
-  .redbook .card-table .turn-panel .coach-tip em {
-    display: block;
-    margin-top: 6px;
-    font-size: 15px;
-  }
-}
-
-/* Deck and discard labels stay whole beside the play zones. */
-@media (min-width: 1100px) {
-  .redbook .table-page.card-table .gameboard {
-    grid-template-columns: clamp(148px, 12vw, 195px) minmax(0, 1fr) 94px;
-  }
-  .redbook .card-table .table-decks {
+  & .seat-tab {
+    background: linear-gradient(90deg, #050e0f9c, transparent);
+    border: 1px solid transparent;
+    border-radius: 6px;
+    min-height: 56px;
     gap: 12px;
-    padding: 10px 4px;
+    padding: 6px 12px;
+    color: var(--table-muted);
+    transition:
+      background-color 180ms,
+      border-color 180ms;
+    &:hover:not(:disabled):not(.selected) {
+      background: #203936;
+      border-color: var(--table-line);
+    }
+    &.selected {
+      border-color: transparent;
+      background: linear-gradient(100deg, #7460338a, transparent);
+      box-shadow: inset 3px 0 var(--table-brass);
+    }
+    & .seat-information > strong {
+      margin: 0;
+      color: var(--table-ink);
+      font: 600 19px/1.18 var(--body);
+    }
+    & .seat-eyebrow,
+    & .seat-counts {
+      font: 500 16px/1.18 var(--body);
+      color: var(--table-muted);
+      opacity: 1;
+    }
+    & .seat-eyebrow {
+      display: none;
+    }
+    &.selected .seat-eyebrow,
+    & .seat-threat {
+      color: var(--table-brass);
+    }
+    & .seat-threat strong {
+      font: 600 22px/1 var(--body);
+    }
+    & .seat-portrait {
+      width: 38px;
+      height: 38px;
+      & img {
+        border-radius: 50%;
+        object-position: 50% 8%;
+      }
+    }
+    & .first-player-crown {
+      background: #172626;
+      width: 12px;
+      height: 12px;
+    }
   }
-  .redbook
-    .card-table
-    :is(.deck-on-table, .discard-on-table)
-    > span:last-child {
-    max-width: none;
-    font-size: 12.5px;
-    line-height: 1.1;
-    white-space: nowrap;
+  & :is(.seat-section-heading, .company-status) {
+    color: var(--table-muted);
+  }
+
+  /* The active phase is already named above the action. */
+  & .round-strip {
+    background: none;
+    border: none;
+    border-radius: 0;
+    margin: 0;
+    height: auto;
+    min-height: 40px;
+    align-items: center;
+  }
+  & .round-number {
+    min-width: 0;
+    padding: 0;
+    background: none;
+    border: none;
+    gap: 6px;
+    flex-direction: row;
+    color: var(--table-brass);
+    & strong {
+      color: var(--table-brass);
+      font: 600 23px/1 var(--body);
+    }
+    & > span {
+      color: inherit;
+      font: 500 20px/1.2 var(--body);
+      text-transform: none;
+      letter-spacing: 0;
+    }
+  }
+  & .phase-track {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    min-width: 0;
+    padding: 0;
+    gap: 0;
+    align-items: stretch;
+    & > div {
+      display: flex;
+      flex-direction: row;
+      justify-content: center;
+      gap: 7px;
+      color: var(--table-muted);
+      & > b {
+        font: 500 17px/1.2 var(--body);
+        letter-spacing: 0;
+      }
+      & > span {
+        width: auto;
+        height: auto;
+        min-width: 0;
+        min-height: 0;
+        border: 0;
+        background: none;
+        color: #b2c0b5;
+        box-shadow: none;
+      }
+      &.active {
+        color: #ffe397;
+        background: none;
+        & > b {
+          font-weight: 650;
+        }
+        & > span {
+          color: inherit;
+          filter: drop-shadow(0 1px 6px #ecb74aa6);
+        }
+      }
+      &.complete > span {
+        color: #a7d5b4;
+      }
+    }
+    & .phase-cursor {
+      bottom: 0;
+      height: 2px;
+      background: linear-gradient(
+        90deg,
+        transparent,
+        #f6d492 28% 72%,
+        transparent
+      );
+    }
   }
 }
 
-/* The hand: full scans large enough to recognise, raised under the pointer,
-   with a one-line action below a playable card. */
-@media (min-width: 1100px) {
-  .redbook .table-page.card-table .gameboard .hand-play {
-    white-space: nowrap;
+.redbook .table-page.card-table .gameboard {
+  border: 0;
+  outline: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  &::before,
+  &::after {
+    display: none;
+  }
+  &
+    :is(
+      .journey-area,
+      .table-decks,
+      .hand-zone,
+      .fellowship-zone,
+      .encounter-zone,
+      .engaged-zone
+    ) {
+    background: none;
+    border: 0;
+    box-shadow: none;
+    scrollbar-color: #c3a26990 #10222277;
+  }
+  & .engaged-zone {
+    background: radial-gradient(ellipse at center, #7c2b246b, transparent 78%);
+  }
+  & .board-cards {
+    justify-content: safe center;
+  }
+  & .zone-label {
+    min-height: 25px;
+    gap: 10px;
+    margin: 0;
+    text-shadow:
+      0 2px 6px #000,
+      0 0 10px #000;
+  }
+  & .zone-label > span:first-child,
+  & .tabletop-label {
+    font: 500 20px/1.25 var(--body);
+    color: var(--table-ink);
+    letter-spacing: 0;
+    text-transform: none;
+    gap: 7px;
+  }
+  & .zone-label > span:last-child:not(:first-child),
+  & .tabletop-label > span,
+  & .company-resources {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    color: #ffe2a8;
+    font: 500 19px/1.3 var(--body);
+    letter-spacing: 0;
+    & svg {
+      width: 21px;
+      height: 21px;
+      color: var(--table-brass);
+    }
+  }
+  & .journey-area > .tabletop-label {
+    gap: 7px;
+    letter-spacing: 0;
+    justify-content: center;
+    & > span {
+      margin: 0;
+    }
+  }
+  & .journey-area {
+    padding: 14px;
+  }
+  & .quest-card-stack {
+    margin-bottom: 12px;
+  }
+  & .journey-title {
+    grid-column: 1/-1;
+    width: 100%;
+    color: var(--table-ink);
+    font: 600 clamp(19px, 1.55vw, 25px)/1.12 var(--body);
+    text-align: center;
+    text-wrap: balance;
+    overflow-wrap: anywhere;
+  }
+  & .tabletop-progress {
+    gap: 7px 9px;
+  }
+  & .tabletop-progress > div:first-of-type {
+    & b {
+      color: #fff1ca;
+      font: 600 23px/1.05 var(--body);
+    }
+    & > span {
+      color: var(--table-muted);
+      font: 500 17px/1.3 var(--body);
+    }
+  }
+  & .quest-progress-track {
+    background: #efe4b633;
+    height: 5px;
+    & > span {
+      background: linear-gradient(90deg, #7aaf92, #e8d59d);
+    }
+  }
+  & .tabletop-location:has(.empty-location) {
+    display: none;
+  }
+  & .location-slot {
+    color: var(--table-muted);
+    border: 0;
+    background: none;
+    font: 400 18px/1.25 var(--body);
+    & > svg {
+      color: var(--table-brass);
+    }
+  }
+  & .table-decks {
+    gap: clamp(10px, 1.6dvh, 22px);
+    padding: 8px 4px;
+    justify-content: safe center;
+    scrollbar-width: thin;
+  }
+  & :is(.deck-on-table, .discard-on-table) {
+    flex-shrink: 0;
+    gap: 8px;
+    & > span:last-child {
+      color: var(--table-ink);
+      font: 500 17px/1.22 var(--body);
+      max-width: none;
+      white-space: nowrap;
+    }
+  }
+  & .deck-count {
+    display: grid;
+    place-content: center;
+    min-width: 34px;
+    min-height: 30px;
+    background: #ecd3a0;
+    color: #192416;
+    border: 1px solid #b29964;
+    font: 700 20px/1 var(--body);
+    border-radius: 50%;
+    bottom: -5px;
+    right: -11px;
+  }
+  & .character-art[aria-pressed="false"] {
+    box-shadow:
+      0 0 0 1px #f0d394b0,
+      1px 3px 8px #000a;
+  }
+  & .character-card.committed .character-art > img {
+    outline: 2px solid #fff1bc;
+    box-shadow: 0 0 20px 5px #f3cc7780;
+  }
+  & .quest-badge {
+    background: #172b2b;
+    color: #f4dc9c;
+    border: 1px solid #dbb879;
+  }
+  & :is(.card-action, .abilities > button) {
+    color: var(--table-ink);
+    background: #153433;
+    border: 1px solid #d7af6480;
+    border-radius: 4px;
+    &:not(:disabled):hover {
+      background: #2a5148;
+      border-color: var(--table-brass);
+    }
+  }
+
+  /* Hand. Gold identifies a legal play in the current action window. */
+  & .hand-zone {
+    background: linear-gradient(140deg, #19322ef5, #091515f2 70%);
+  }
+  & .printed-cost {
+    display: none;
+  }
+  & .zone-label b {
+    font: 600 12px/1 var(--sans);
+    color: var(--table-brass);
+    border-radius: 4px;
+    padding: 3px 6px;
+    background: #ddbc741a;
+    letter-spacing: 0;
+  }
+  & .hand-toolbar :is(select, .filter-toggle) {
+    background: #081b1b;
+    color: var(--table-ink);
+    border-radius: 5px;
+    border: 1px solid #a8996e66;
+    &:hover,
+    &[aria-pressed="true"] {
+      background: #224640;
+      color: #fce6bc;
+      border-color: var(--table-brass);
+    }
+    & option {
+      background: #0c1919;
+    }
+  }
+  & .hand-play {
     justify-content: center;
     gap: 4px;
+    font-weight: 600;
+    border-radius: 4px;
+    &:not(:disabled) {
+      color: #112422;
+      border-color: #edd6a4;
+      background: linear-gradient(#edd39c, #d9b77c);
+      &:hover {
+        background: #f4dfa9;
+      }
+    }
+    & > svg:last-child {
+      display: none;
+    }
+    &:not(.hand-ability, .deck-play) {
+      white-space: nowrap;
+      font: 600 12px/1.25 var(--sans);
+    }
   }
-  .redbook .table-page.card-table .gameboard .hand-play > svg:last-child {
-    display: none;
+}
+
+/* The next legal action precedes the reference material so the turn can be
+   advanced without scrolling through the dial, notes or encounter history. */
+.redbook .card-table.table-page .turn-panel {
+  position: static;
+  inset: auto;
+  padding: 18px;
+  margin: 0;
+  border-radius: 9px;
+  border: 1px solid #c49c5e83;
+  background: linear-gradient(155deg, #203c36 0, #0e2222 38%, #0b1818 85%);
+  box-shadow: inset 0 1px #ffefb912;
+  scrollbar-color: #ad915d6e #0c1a1a;
+  & .turn-panel-top {
+    font: 600 11px/1.35 var(--sans);
+    color: #c0dbcd;
+    letter-spacing: 0.12em;
+    overflow-wrap: anywhere;
+    & .green-dot {
+      flex: 0 0 6px;
+      height: 6px;
+      background: #8cd2a7;
+      box-shadow: 0 0 7px #79df9f8c;
+    }
   }
-  .redbook .table-page.card-table .gameboard .hand-card .hand-art {
+  & .phase-title {
+    margin: 7px 0 14px;
+    color: var(--table-ink);
+    font: 600 clamp(21px, 1.8vw, 29px)/1.15 var(--display);
+    letter-spacing: 0;
+    text-wrap: balance;
+    overflow-wrap: anywhere;
+  }
+  & .turn-actions {
+    gap: 6px;
+  }
+  & .coach-tip {
+    display: block;
+    position: relative;
+    margin: 0 0 14px;
+    padding: 12px 13px;
+    border-radius: 6px;
+    border: 1px solid var(--table-line);
+    background: #091b1a80;
+    & > svg {
+      position: absolute;
+      top: 11px;
+      left: 12px;
+    }
+    & strong {
+      padding-left: 24px;
+      font: 550 14px/1.4 var(--sans);
+      color: var(--table-brass);
+    }
+    &.coach-good strong {
+      color: #b1dcbb;
+    }
+    &.coach-warn strong {
+      color: #f1bc98;
+    }
+    & p {
+      margin-top: 6px;
+      font: 400 17px/1.34 var(--body);
+      color: #e3e5d8;
+    }
+  }
+  & .physical-threat.illustrated-threat {
+    position: relative;
+    padding: 12px 0;
+    border-bottom: 0;
+    border-top: 1px solid var(--table-line);
+    margin: 0;
+    & .threat-counter-heading {
+      color: var(--table-brass);
+      font: 600 11px/1.3 var(--sans);
+      letter-spacing: 0.12em;
+      margin-bottom: 10px;
+    }
+    & .threat-counter-caption {
+      color: var(--table-muted);
+      font: 450 12px/1.4 var(--sans);
+      & b {
+        color: var(--table-ink);
+        font: 550 12px/1.4 var(--sans);
+      }
+    }
+    &.danger .threat-counter-caption b {
+      color: #ffb68c;
+    }
+  }
+  & .threat-faceplate {
+    max-width: clamp(154px, 22vh, 215px);
+  }
+  & :is(.table-guidance, .table-history) {
+    padding: 4px 0;
+    & > summary {
+      font: 500 18px/1.5 var(--body);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      & svg {
+        color: var(--table-brass);
+      }
+      &::after {
+        content: "";
+        width: 7px;
+        height: 7px;
+        border: solid var(--table-brass);
+        border-width: 0 1px 1px 0;
+        transform: rotate(45deg);
+        margin: -3px 0 0 4px;
+      }
+      [open] > &::after {
+        transform: rotate(225deg);
+      }
+      color: #d8e1d6;
+      padding-block: 8px;
+      &::marker {
+        color: var(--table-brass);
+      }
+      &:hover {
+        color: var(--table-brass);
+      }
+    }
+  }
+  & .forecast {
+    background: #0d1d1d99;
+    border: 1px solid var(--table-line);
+    border-radius: 6px;
+    margin: 0 0 12px;
+    padding: 11px 12px;
+    & .forecast-numbers {
+      gap: 5px;
+    }
+    & .forecast-numbers strong {
+      color: var(--table-brass);
+      font: 600 22px/1 var(--body);
+    }
+    & .forecast-numbers small {
+      font: 450 12px/1.25 var(--sans);
+    }
+    & p {
+      margin: 8px 0 2px;
+      font-size: 17px;
+    }
+    & small {
+      color: var(--table-muted);
+    }
+  }
+}
+.redbook .table-page.card-table .turn-actions {
+  & :is(.primary, .secondary) {
     border-radius: 5px;
-    transition:
-      transform 180ms cubic-bezier(0.22, 1, 0.36, 1),
-      box-shadow 180ms ease;
+    min-height: 46px;
+    padding: 11px 14px;
+    font: 600 14px/1.3 var(--sans);
+    letter-spacing: 0;
+    box-shadow: none;
   }
-  .redbook .table-page.card-table .gameboard .hand-card.playable .hand-art {
+  & .primary {
+    color: #122322;
+    text-align: left;
+    justify-content: space-between;
+    background: linear-gradient(#ebd4a3, #d6af6f);
     box-shadow:
-      0 0 0 2px #d9c27a,
-      0 0 14px 2px #d9c27a59,
-      2px 5px 8px #0009;
+      inset 0 1px #fff4d055,
+      0 3px 14px #0f160e52;
+    border: 1px solid #e7ca8c;
+    & > svg {
+      flex-shrink: 0;
+    }
+    &:hover:not(:disabled) {
+      background: linear-gradient(#f5e0b3, #e8c58b);
+    }
+  }
+  & .secondary {
+    background: #142b2a;
+    border: 1px solid var(--table-line);
+    color: var(--table-ink);
+    &:hover:not(:disabled) {
+      background: #23463e;
+      border-color: var(--table-brass);
+    }
   }
 }
-@media (min-width: 1100px) and (min-height: 800px) {
-  .redbook .table-page.card-table .gameboard .hand-zone:has(.hand-play) {
-    --hand-height: clamp(104px, 14dvh, 160px);
-  }
-  .redbook .table-page.card-table .gameboard .hand-cards {
-    padding-top: 12px;
+
+@media (min-width: 1100px) {
+  .app.redbook.playing .table-page.card-table {
+    --hand-zone: clamp(140px, 21svh, 250px);
+    height: calc(100dvh - var(--mast-height));
+    max-width: 2600px;
+    padding: 0 clamp(10px, 1vw, 28px);
+    & .table-heading {
+      position: fixed;
+      z-index: 51;
+      inset: 0 0 auto;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      margin: 0;
+      height: var(--mast-height);
+      background: none;
+      pointer-events: none;
+      & > div:first-child {
+        flex-direction: column;
+        gap: 2px;
+        padding-inline: calc(var(--bar-pad) + 9.8 * var(--tool-size));
+        min-width: 0;
+        & h1,
+        & .game-mode-label {
+          white-space: nowrap;
+          text-align: center;
+          text-overflow: ellipsis;
+          overflow: hidden;
+          max-width: 100%;
+        }
+        & .game-mode-label {
+          font: 500 16px/1.1 var(--body);
+        }
+        & .game-mode-label[hidden] {
+          display: none;
+        }
+      }
+    }
+    & .table-tools {
+      position: absolute;
+      right: calc(var(--bar-pad) + 4 * var(--tool-size));
+      pointer-events: auto;
+      gap: 0;
+      & .playmat-trigger {
+        display: none;
+      }
+      & .save-status {
+        margin-inline: 4px;
+        color: var(--table-muted);
+        width: 17px;
+      }
+      & :is(.icon-button, .secondary.compact) {
+        background: none;
+        border: 0;
+        padding: 0;
+        color: #ede0c4;
+        display: grid;
+        place-content: center;
+        gap: 0;
+        min-width: 0;
+        font-size: 0;
+        width: var(--tool-size);
+        height: var(--tool-size);
+        & svg {
+          width: 22px;
+          height: 22px;
+        }
+        &:hover:not(:disabled) {
+          color: #ffe2a2;
+          filter: drop-shadow(0 0 7px #ffd88485);
+        }
+      }
+    }
+    & .table-layout {
+      grid-template-columns: minmax(0, 1fr) clamp(235px, 19.5vw, 350px);
+      gap: 0;
+    }
+    & .gameboard {
+      --journey-width: clamp(185px, 16vw, 350px);
+      grid-template-columns: var(--journey-width) minmax(0, 1fr) clamp(
+          88px,
+          8vw,
+          155px
+        );
+      grid-template-rows: minmax(0, 0.91fr) minmax(0, 1.09fr) var(--hand-zone);
+      overflow: visible;
+      & .journey-area {
+        padding: clamp(6px, 2.8dvh, 38px) 12px 4px;
+        align-self: stretch;
+        text-shadow: 0 2px 8px #010909;
+        & > .tabletop-label {
+          font-size: 20px;
+          margin-bottom: 14px;
+        }
+      }
+      & .quest-card-stack {
+        transform: rotate(-3deg);
+        transition: transform 0.23s;
+        width: 94%;
+        margin-inline: auto;
+        display: block;
+        margin-bottom: clamp(10px, 2dvh, 20px);
+        &:is(:hover, :focus-visible) {
+          transform: rotate(0deg) scale(1.04);
+        }
+      }
+      & .tabletop-progress {
+        display: grid;
+        grid-template-columns: auto auto;
+        justify-content: center;
+        & > .table-token {
+          display: none;
+        }
+        & > div:first-of-type {
+          grid-column: 1/-1;
+          display: flex;
+          flex-direction: row-reverse;
+          justify-content: center;
+          gap: 10px;
+          align-items: baseline;
+        }
+        & .quest-progress-track {
+          grid-column: 1/-1;
+          min-width: clamp(136px, 11vw, 218px);
+        }
+      }
+      & .tabletop-location {
+        border: 0;
+        text-align: center;
+        margin-top: clamp(8px, 1.8dvh, 24px);
+        padding-top: 0;
+        & .tabletop-label {
+          justify-content: center;
+        }
+
+        & .location-slot {
+          padding: 0;
+          gap: 6px;
+          min-height: 44px;
+          color: #cad3c6;
+          font-size: 18px;
+        }
+      }
+      & .table-decks {
+        container-type: size;
+        --deck-height: clamp(48px, min(9vw, 100cqh - 80px), 165px);
+        overflow: visible;
+        gap: 14px;
+        padding: 0 4px;
+        align-items: center;
+        & .physical-deck,
+        & .discard-card {
+          width: calc(var(--deck-height) * 0.715);
+          height: var(--deck-height);
+        }
+        & .physical-deck {
+          transform: rotate(4deg);
+          box-shadow:
+            1px 2px 0 #453420,
+            2px 4px 0 #aa9873,
+            3px 6px 0 #4e381d,
+            4px 8px 0 #a59070,
+            5px 11px 18px 3px #000b;
+        }
+        & .discard-on-table.has-cards .discard-card {
+          --deck-height: min(7vw, 36cqh);
+          transform: rotate(-5deg);
+        }
+        &:has(.has-cards) .physical-deck {
+          --deck-height: min(9vw, 42cqh);
+        }
+        &:has(.has-cards) {
+          gap: 22px;
+        }
+        & :is(.deck-on-table, .discard-on-table) > span:last-child {
+          display: none;
+        }
+        & .discard-on-table:not(.has-cards) .discard-card {
+          width: 47px;
+          height: 41px;
+          border: none;
+          background: none;
+          & > svg {
+            width: 27px;
+            height: 27px;
+            color: #d8d8c0;
+          }
+          & .deck-count {
+            display: none;
+          }
+        }
+        & .discard-on-table:hover .discard-card {
+          filter: brightness(1.3);
+        }
+      }
+      & :is(.fellowship-zone, .engaged-zone, .encounter-zone) {
+        padding: 1px 4px;
+        display: flex;
+        flex-direction: column;
+        justify-content: safe center;
+        text-shadow: 0 2px 8px #020707;
+        & .zone-label {
+          position: sticky;
+          left: 0;
+          flex: none;
+          justify-content: center;
+          gap: 15px;
+          & > span + span {
+            font-size: 20px;
+          }
+          & > span:first-child {
+            font-size: 21px;
+          }
+          & svg {
+            filter: drop-shadow(0 1px 4px #000);
+          }
+        }
+      }
+      & .character-row {
+        --hero-height: clamp(110px, min(100cqh - 55px, 24cqw / 0.715), 350px);
+        padding: 14px 12px;
+        flex-shrink: 0;
+        &:has(.abilities button:not(:disabled)) {
+          --hero-height: clamp(100px, 100cqh - 95px, 300px);
+        }
+        &:has(.character-card.exhausted) {
+          --hero-height: clamp(94px, (100cqh - 65px)/1.12, 310px);
+        }
+      }
+      &
+        :is(
+          .board-cards,
+          .board-cards:not(:has(.card-action, .engaged-owner))
+        ) {
+        --encounter-height: clamp(95px, 100cqh - 54px, 290px);
+        padding: 13px 12px;
+        flex-shrink: 0;
+      }
+      & .board-cards:has(.card-action:not(:disabled), .engaged-owner) {
+        --encounter-height: clamp(92px, 100cqh - 94px, 265px);
+      }
+      & :is(.board-cards, .hero-company) {
+        gap: clamp(16px, 1.95vw, 58px);
+      }
+      & .board-card-art,
+      & .character-card:not(.exhausted) .character-art {
+        box-shadow:
+          0 0 0 1px #cec18d5c,
+          1px 4px 6px #000a,
+          0 13px 22px -5px #000b;
+        &:hover {
+          box-shadow:
+            0 0 0 2px #f1ddaf,
+            0 0 19px #fcd89194;
+        }
+      }
+      & :is(.board-card, .character-card) .card-action,
+      & .abilities > button {
+        font: 500 16px/1.2 var(--sans);
+      }
+    }
+    & .turn-panel {
+      background: none;
+      border: none;
+      box-shadow: none;
+      border-radius: 0;
+      padding: clamp(8px, 2.5dvh, 34px) clamp(12px, 1.55vw, 34px) 18px;
+      text-align: center;
+      overflow: auto;
+      text-shadow: 0 2px 6px #000;
+      & .round-strip {
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        margin: 0;
+        height: auto;
+        min-height: 0;
+      }
+      & .round-number {
+        padding: 0;
+        gap: 5px;
+        width: 100%;
+        &::after,
+        &::before {
+          content: "";
+          height: 1px;
+          flex: 1;
+          margin-inline: 6px;
+          background: linear-gradient(90deg, transparent, #cfb783b0);
+        }
+        &::after {
+          scale: -1;
+        }
+      }
+      & .phase-track {
+        width: 100%;
+        height: 36px;
+        margin: 5px 0;
+        & > div {
+          padding: 0;
+        }
+        & svg {
+          width: 20px;
+          height: 20px;
+        }
+        & > div > b {
+          position: absolute;
+          clip-path: inset(50%);
+          height: 1px;
+          width: 1px;
+          overflow: hidden;
+        }
+      }
+      & .phase-title {
+        text-wrap: balance;
+        font: 600 clamp(26px, 2.2vw, 39px)/1.08 var(--body);
+        margin: clamp(4px, 1.2dvh, 14px) 0;
+        text-transform: none;
+      }
+      & .turn-panel-top {
+        justify-content: center;
+        font: 500 18px var(--body);
+        letter-spacing: 0;
+      }
+      & .turn-actions {
+        margin-bottom: clamp(4px, 2dvh, 26px);
+        & .primary:not(:disabled) {
+          background: transparent url("/art/gilded-action.svg") center/100% 100%
+            no-repeat;
+          border: 0;
+          text-align: center;
+          justify-content: center;
+          padding: 15px 14%;
+          box-shadow: none;
+          min-height: clamp(60px, 7.4dvh, 86px);
+          font: 600 clamp(20px, 1.5vw, 25px)/1.07 var(--body);
+          color: #2a1b0b;
+          text-shadow: 0 1px 0 #ffedb89c;
+          filter: drop-shadow(0 4px 6px #0009);
+          transition:
+            filter 0.2s,
+            scale 0.22s;
+          & > svg:last-child {
+            display: none;
+          }
+          &:hover {
+            filter: brightness(1.12) drop-shadow(0 0 15px #ffbe635c);
+            scale: 1.035;
+          }
+          &:active {
+            scale: 0.98;
+          }
+        }
+        & .secondary {
+          background: none;
+          border-color: transparent;
+          font: 500 19px var(--body);
+        }
+      }
+      & .threat-dial-area {
+        margin: 0 auto clamp(8px, 2vh, 24px);
+      }
+      & .physical-threat.illustrated-threat {
+        border: 0;
+        background: none;
+        & .threat-counter-heading {
+          display: none;
+        }
+        & .threat-faceplate {
+          max-width: min(23dvh, 215px);
+          margin: auto;
+        }
+        & .threat-counter-caption {
+          justify-content: center;
+          font: 500 18px/1.25 var(--body);
+          color: var(--table-muted);
+        }
+        &:not(.danger) .threat-counter-caption b {
+          display: none;
+        }
+        &.danger .threat-counter-caption {
+          gap: 6px;
+          flex-wrap: wrap;
+        }
+      }
+      & .coach-tip {
+        background: none;
+        border: none;
+        padding: 0;
+        text-align: left;
+        margin: 0 0 16px;
+        & > svg {
+          top: 3px;
+          left: 0;
+        }
+        & strong {
+          padding-left: 0;
+          font: 600 19px/1.2 var(--body);
+        }
+        & p {
+          font: 400 18px/1.24 var(--body);
+        }
+      }
+      & :is(.table-guidance, .table-history) {
+        background: none;
+        border: none;
+        padding: 0;
+        text-align: left;
+        & > summary {
+          text-align: center;
+          font: 500 19px/1.25 var(--body);
+          color: #f4e3c0;
+        }
+        &[open] > summary {
+          text-align: left;
+        }
+        & p {
+          font: 400 18px/1.34 var(--body);
+        }
+      }
+      & .forecast {
+        background: none;
+        border: none;
+        padding: 0;
+        & .forecast-numbers strong {
+          font-size: 26px;
+        }
+        & small,
+        & .forecast-numbers small {
+          font: 500 16px/1.2 var(--body);
+        }
+        & p {
+          font-size: 19px;
+        }
+      }
+    }
   }
 }
-@media (min-width: 1100px) and (hover: hover) and (prefers-reduced-motion: no-preference) {
+/* A continuously scrolling play area on tablets and phones. Keep the phase
+   action and section shortcuts within reach, even with a long hand. */
+@media (max-width: 1099px) {
+  .redbook.playing .toast {
+    inset: auto 0 calc(128px + env(safe-area-inset-bottom));
+  }
+  .redbook .table-page.card-table {
+    --jump-clearance: calc(150px + env(safe-area-inset-bottom));
+    padding: 7px clamp(8px, 2.5vw, 20px) var(--jump-clearance);
+    scroll-margin-top: var(--mast-height);
+    & :is(#encounter-field, #fellowship-zone, #your-hand, button, select) {
+      scroll-margin-block: calc(var(--mast-height) + 10px) var(--jump-clearance);
+    }
+    & .table-heading {
+      margin-bottom: 7px;
+      gap: 6px;
+      & > div:first-child {
+        min-width: 0;
+        flex: 1;
+        display: grid;
+        gap: 2px;
+      }
+      & .text-link {
+        width: fit-content;
+        font-size: 16px;
+      }
+      & .game-mode-label {
+        margin: 0;
+        font-size: 14px;
+      }
+    }
+    & .table-tools {
+      display: flex;
+      gap: 1px;
+      align-items: center;
+      & .compact {
+        min-width: 38px;
+        min-height: 42px;
+        padding-inline: 5px;
+      }
+    }
+    & .seat-tabs {
+      display: flex;
+      overflow-x: auto;
+      padding-bottom: 3px;
+      scrollbar-width: thin;
+      & .seat-tab {
+        flex: 1 0 clamp(235px, 84%, 300px);
+      }
+    }
+    & .company-status {
+      line-height: 1.25;
+      gap: 9px;
+    }
+    & .seat-section-heading,
+    & .company-status {
+      display: none;
+    }
+    & .fellowship-seats {
+      margin-bottom: 6px;
+    }
+    & .round-strip {
+      margin-bottom: 8px;
+    }
+    & .round-number {
+      min-width: 82px;
+      gap: 5px;
+      padding: 0 8px;
+    }
+    & .phase-track {
+      overflow: visible;
+    }
+    & .phase-track > div {
+      gap: 4px;
+    }
+    & .phase-track > div > b {
+      font-size: 16px;
+    }
+    & .table-layout {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    & .turn-panel {
+      display: contents;
+      & > .round-strip {
+        order: 0;
+      }
+      & > * {
+        order: 1;
+        align-self: stretch;
+        margin: 0;
+      }
+      & > :is(.turn-actions, .turn-panel-top, .phase-title) {
+        display: none;
+      }
+      & > :is(.threat-dial-area, .table-guidance, .table-history) {
+        order: 3;
+        width: auto;
+        border-radius: 6px;
+        padding: 8px 13px;
+        border: 0;
+        background: none;
+      }
+      & .physical-threat.illustrated-threat {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 22px;
+        width: 100%;
+        max-width: none;
+        margin: 0;
+        padding: 4px 0 8px;
+        border: 0;
+      }
+      & .physical-threat [role="meter"] {
+        width: 128px;
+      }
+      & .threat-counter-caption {
+        margin: 0;
+        text-align: left;
+      }
+      & .threat-counter-caption b {
+        display: block;
+        margin-top: 4px;
+      }
+      & .coach-tip {
+        padding: 10px 12px;
+        margin: 0;
+        background: #102524;
+        & > svg {
+          top: 9px;
+        }
+        & p {
+          font-size: 16px;
+          margin-top: 3px;
+        }
+      }
+      & .forecast {
+        margin: 0;
+      }
+    }
+    & .gameboard {
+      order: 2;
+      & .journey-area {
+        padding: 12px;
+        gap: 6px 16px;
+      }
+      & .tabletop-label {
+        margin-bottom: 6px;
+        letter-spacing: 0.06em;
+      }
+      & .quest-card-stack {
+        margin: 0;
+      }
+      & .tabletop-progress {
+        margin-top: 4px;
+      }
+      & .journey-title {
+        font-size: 19px;
+      }
+      & .tabletop-location {
+        text-align: center;
+      }
+      & .table-decks {
+        gap: 28px;
+        padding: 7px;
+        & :is(.deck-on-table, .discard-on-table) {
+          gap: 16px;
+        }
+      }
+      & .character-row {
+        justify-content: safe center;
+      }
+      & .hand-layout {
+        background: #091a1b;
+      }
+      & .hand-layout button[aria-pressed="true"] {
+        background: var(--table-brass);
+        color: #132825;
+      }
+    }
+    & #your-hand .hand-toolbar :is(select, .filter-toggle) {
+      font: 500 13px/1.35 var(--sans);
+      padding-inline: 8px;
+    }
+    & #your-hand .hand-caption strong {
+      color: var(--table-ink);
+    }
+    & #your-hand .hand-caption small {
+      font: 450 12px/1.35 var(--sans);
+    }
+    & #your-hand .hand-play {
+      font: 600 13px/1.25 var(--sans);
+    }
+    & #your-hand .hand-play:is(.hand-ability, .deck-play) {
+      white-space: normal;
+    }
+    & .mobile-action-bar {
+      display: grid;
+      grid-template-columns: minmax(92px, 0.8fr) minmax(0, 1.65fr);
+      gap: 9px;
+      align-items: center;
+      position: fixed;
+      z-index: 35;
+      inset: auto 0 0;
+      padding: 9px 12px env(safe-area-inset-bottom);
+      border-top: 1px solid #d8b47887;
+      background: #0c1b1bf7;
+      box-shadow: 0 -5px 18px #020e0e70;
+      & > div:first-child {
+        display: grid;
+        gap: 4px;
+        & small {
+          font: 600 14px/1.3 var(--body);
+          color: var(--table-brass);
+          display: flex;
+          align-items: center;
+          flex-wrap: wrap;
+          text-transform: uppercase;
+          letter-spacing: 0.06em;
+          gap: 7px;
+          & > span {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            font-size: 11px;
+            color: #ffcca1;
+          }
+        }
+        & strong {
+          font: 500 16px/1.05 var(--body);
+          color: var(--table-ink);
+          overflow-wrap: anywhere;
+        }
+      }
+      & .turn-actions {
+        flex-direction: row;
+        gap: 6px;
+        min-width: 0;
+        margin: 0;
+        & > button {
+          padding: 8px;
+          text-align: center;
+          font: 600 17px/1.18 var(--body);
+          justify-content: center;
+          min-height: 46px;
+          gap: 4px;
+          overflow-wrap: anywhere;
+        }
+        & > .primary:not(:disabled) {
+          background: transparent url("/art/gilded-action.svg") center/100% 100%
+            no-repeat;
+          border: none;
+          padding-inline: 13%;
+          box-shadow: none;
+        }
+        & > :is(.secondary, .primary) > svg {
+          display: none;
+        }
+        &:has(> p) {
+          flex-direction: column;
+          align-items: stretch;
+        }
+        & > p {
+          font-size: 14px;
+          line-height: 1.22;
+          margin: 0;
+        }
+        &.resolution-paused {
+          display: block;
+          padding: 0;
+          border: none;
+          background: none;
+          & > :is(span, strong, p) {
+            display: none;
+          }
+        }
+      }
+    }
+    /* Replace the phase label with the pending choice while inspecting. */
+    & .mobile-action-bar:has(.decision-paused) {
+      & > div:first-child {
+        display: none;
+      }
+      & .turn-actions.decision-paused {
+        grid-column: 1 / -1;
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(124px, 45%);
+        column-gap: 10px;
+        row-gap: 3px;
+        align-items: center;
+        text-align: left;
+        & > span {
+          display: flex;
+          align-self: end;
+          letter-spacing: 0.04em;
+          font: 600 14px/1.3 var(--body);
+          color: var(--table-brass);
+        }
+        & > strong {
+          display: -webkit-box;
+          -webkit-line-clamp: 2;
+          -webkit-box-orient: vertical;
+          overflow: hidden;
+          overflow-wrap: anywhere;
+          margin: 0;
+          align-self: start;
+          font: 500 15px/1.12 var(--body);
+        }
+        & > button {
+          grid-column: 2;
+          grid-row: 1/3;
+        }
+      }
+      @media (min-width: 640px) {
+        & .turn-actions.decision-paused {
+          grid-column: 1/3;
+          grid-row: 1;
+        }
+        & .table-jumps {
+          grid-column: 3;
+        }
+      }
+    }
+    & .table-jumps {
+      grid-column: 1/-1;
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      border-top: 1px solid var(--table-line);
+      & button {
+        font: 500 15px/1.25 var(--body);
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        gap: 3px;
+        padding: 5px 0;
+        min-height: 45px;
+        color: var(--table-muted);
+        background: none;
+        transition:
+          color 180ms,
+          box-shadow 180ms;
+        &[aria-current] {
+          background: linear-gradient(#e8ba7317, transparent);
+          box-shadow: inset 0 2px var(--table-brass);
+          color: var(--table-brass);
+        }
+      }
+    }
+  }
+}
+@media (min-width: 640px) and (max-width: 1099px) {
+  .redbook .table-page.card-table {
+    & .gameboard .journey-area {
+      grid-template-columns: minmax(140px, 0.9fr) minmax(150px, 1fr) minmax(
+          180px,
+          1.2fr
+        );
+      grid-template-rows: auto 1fr;
+      & .quest-card-stack {
+        max-width: 182px;
+      }
+      & .tabletop-progress {
+        grid-column: 2;
+        grid-row: 2;
+        align-self: center;
+      }
+      & .tabletop-location {
+        grid-column: 3;
+        grid-row: 1 / 3;
+      }
+      & .quest-goals {
+        grid-column: 1/-1;
+      }
+    }
+    & .mobile-action-bar {
+      grid-template-columns: 1fr 1.75fr 1.45fr;
+      padding-bottom: max(9px, env(safe-area-inset-bottom));
+      & .table-jumps {
+        grid-column: 2;
+        grid-row: 1;
+        border: none;
+      }
+      & .turn-actions {
+        grid-column: 3;
+      }
+    }
+  }
+}
+@media (max-width: 1020px) {
+  .redbook .table-page.card-table .table-heading h1 {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+@media (max-width: 767px) {
+  .redbook .table-page.card-table {
+    & .table-tools .compact {
+      font-size: 0;
+      gap: 0;
+      & svg {
+        width: 19px;
+        height: 19px;
+      }
+    }
+    & .phase-track {
+      display: flex;
+      padding: 0 5px;
+      justify-content: space-around;
+      & > div:not(.active) > b {
+        display: none;
+      }
+      & > div.active {
+        padding-inline: 3px;
+      }
+    }
+    & .gameboard {
+      & .zone-label > span:first-child {
+        letter-spacing: 0;
+      }
+      & .zone-label > span:last-child:not(:first-child),
+      & .company-resources {
+        font-size: 17px;
+      }
+    }
+  }
+}
+@media (max-width: 380px) {
+  .redbook .table-page.card-table {
+    & .table-tools :is(.icon-button, .compact) {
+      width: 36px;
+      min-width: 36px;
+    }
+    & .table-heading .text-link {
+      font-size: 15px;
+      gap: 4px;
+    }
+    & .gameboard .tabletop-label {
+      font-size: 10px;
+      letter-spacing: 0.03em;
+      gap: 4px;
+      & > svg {
+        width: 14px;
+      }
+    }
+    & .gameboard .journey-area {
+      padding: 10px;
+      gap: 6px 12px;
+    }
+    & .phase-track > div:not(.active) svg {
+      width: 14px;
+    }
+    & #your-hand .hand-toolbar :is(select, .filter-toggle) {
+      padding-inline: 4px;
+    }
+    & .mobile-action-bar {
+      padding-inline: 8px;
+    }
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .redbook .table-page.card-table {
+    & .phase-track .active > span {
+      animation: table-step 0.48s var(--table-ease);
+    }
+    & .phase-track .complete > span {
+      animation: table-check 0.42s var(--table-ease);
+    }
+    & .seat-tab.selected .seat-portrait {
+      animation: table-step 0.48s var(--table-ease);
+    }
+    & .hand-card.playable .hand-play:not(:disabled) {
+      animation: table-offer 0.38s var(--table-ease);
+    }
+    & .turn-actions > .primary:not(:disabled) {
+      position: relative;
+      overflow: hidden;
+      &::before {
+        content: "";
+        pointer-events: none;
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(
+          120deg,
+          transparent 35%,
+          #fff4c477 50%,
+          transparent 65%
+        );
+        transform: translateX(-100%);
+        animation: table-glint 1.2s 0.24s var(--table-ease);
+      }
+    }
+  }
+  @keyframes table-step {
+    0% {
+      transform: scale(0.68) rotate(-15deg);
+    }
+    60% {
+      transform: scale(1.18);
+    }
+  }
+  @keyframes table-check {
+    from {
+      opacity: 0.25;
+      transform: translateY(5px);
+    }
+  }
+  @keyframes table-offer {
+    from {
+      opacity: 0.12;
+      transform: translateY(-5px);
+    }
+  }
+  @keyframes table-glint {
+    to {
+      transform: translateX(100%);
+    }
+  }
+}
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
   .redbook
     .table-page.card-table
     .gameboard
-    .hand-card
-    .hand-art:is(:hover, :focus-visible) {
-    transform: translateY(-7px) scale(1.03);
-    box-shadow:
-      0 0 0 1px #e9dcae8c,
-      0 14px 22px #000a;
+    :is(
+      .character-art,
+      .board-card-art,
+      .hand-art,
+      .quest-card-stack,
+      .location-card
+    ) {
+    &:is(:hover, :focus-visible) {
+      transform: translateY(-4px) scale(1.02);
+      box-shadow:
+        0 0 0 1px #ffdc98,
+        0 9px 22px #081312cb;
+    }
   }
   .redbook
     .table-page.card-table
     .gameboard
     .hand-card.playable
     .hand-art:is(:hover, :focus-visible) {
+    transform: translateY(-6px) scale(1.04);
     box-shadow:
-      0 0 0 2px #ecd58a,
-      0 0 20px 4px #ecd58a73,
-      0 14px 22px #000a;
+      0 0 0 2px #ffe7ab,
+      0 0 20px #f6c77c77,
+      0 10px 20px #010808bb;
   }
 }
 
-/* A short table keeps both piles and their labels inside each deck column. */
-@media (min-width: 1100px) and (max-height: 780px) {
-  .redbook .card-table .table-decks {
-    gap: 5px;
-    padding: 4px;
+@media (min-width: 1100px) {
+  .app.redbook.playing[data-playmat="ranger-table"] .main-shell {
+    background:
+      linear-gradient(#050808df, #050c0fc2 5%, transparent 14% 79%, #03090891),
+      linear-gradient(90deg, #01080654, transparent 22% 76%, #01090870),
+      var(--playmat-art) center / 100% 100% no-repeat,
+      var(--mat-tint);
   }
-  .redbook .card-table .table-decks .discard-card {
-    width: 30px;
-    height: 42px;
+  .app.redbook.playing[data-playmat="ranger-table"]
+    .table-page.card-table
+    .gameboard
+    .journey-area {
+    padding-left: clamp(24px, 3vw, 54px);
   }
-  .redbook .card-table .turn-panel .phase-title {
-    font-size: 22px;
-    margin: 4px 0 9px;
+}
+
+@media (min-width: 1100px) {
+  .app.redbook.playing[data-playmat="ranger-table"] {
+    & .table-page.card-table .turn-panel {
+      padding-right: clamp(28px, 3.25vw, 70px);
+      padding-left: 8px;
+    }
+    & #your-hand {
+      --controls: clamp(188px, 16vw, 285px);
+      & .zone-label,
+      & .hand-toolbar {
+        padding-left: clamp(24px, 3vw, 54px);
+      }
+    }
+    & .seat-tabs {
+      margin-inline: clamp(24px, 3vw, 54px);
+    }
+  }
+  .app.redbook.playing
+    .table-page.card-table
+    .turn-panel
+    .cooperative-actions
+    button {
+    font: 500 17px/1.3 var(--body);
+  }
+  .app.redbook.playing .table-tools .icon-button:disabled {
+    opacity: 0.64;
+  }
+}
+@media (max-height: 780px) and (min-width: 1100px) {
+  .app.redbook.playing .table-page.card-table .turn-panel {
+    padding-block: 6px;
+    & .threat-dial-area {
+      margin-bottom: 0;
+    }
+    & .physical-threat.illustrated-threat {
+      padding-block: 6px;
+    }
+    & .phase-title {
+      margin-block: 5px;
+    }
+    & .turn-actions {
+      margin-bottom: 6px;
+    }
+    & .phase-track {
+      margin: 0;
+    }
+  }
+}
+@media (max-width: 1099px) {
+  .app.redbook.playing
+    .table-page.card-table
+    .gameboard
+    .journey-area:has(.empty-location) {
+    grid-template-columns: minmax(105px, 0.9fr) minmax(0, 1fr);
+    grid-template-rows: auto auto;
+    align-items: center;
+    & .tabletop-label {
+      grid-area: 1/1;
+      margin-bottom: 0;
+    }
+    & .quest-card-stack {
+      grid-area: 2/1;
+      max-width: 200px;
+      justify-self: center;
+    }
+    & .tabletop-progress {
+      grid-column: 2;
+      grid-row: 1/3;
+      justify-content: center;
+      grid-template-columns: auto auto;
+      & .quest-progress-track {
+        grid-column: 1 / -1;
+      }
+    }
+    & .quest-goals {
+      grid-column: 1/-1;
+    }
+  }
+  .app.redbook.playing .table-page .table-heading .text-link {
+    font-size: 18px;
+  }
+  .app.redbook.playing .table-page .table-heading .table-tools .secondary {
+    background: none;
+    border: none;
   }
 }

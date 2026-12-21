@@ -108,7 +108,7 @@ function ThreatDial({
         aria-valuetext={`${threat} threat. ${remaining ? `${remaining} until elimination.` : "Threat elimination reached."}`}
       >
         <div className="threat-counter-heading">
-          <Eye size={12} aria-hidden="true" /> THREAT LEVEL
+          <Eye size={19} aria-hidden="true" /> Threat level
         </div>
         <div className="threat-faceplate" aria-hidden="true">
           <span className="threat-eye-glow" />

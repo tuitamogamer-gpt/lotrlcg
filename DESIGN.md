@@ -1,5 +1,13 @@
 # There & Back Again
 
+The [illustrated journey](docs/ILLUSTRATED-JOURNEY.md) uses deep green surfaces, ivory type and brass accents across setup, collections and play. Cinzel sets the headings, Inter carries compact labels and Crimson Pro carries narrative and rules text. During play, navigation and tools share one row over the table. A fan of cards sits at the near edge. Selection lights and a live cost preview appear while the player makes a choice. The active phase and legal action share the right side with the threat dial. A narrow layout moves navigation into a keyboard-accessible drawer and gives players shortcuts to the main areas of the board.
+
+Shared colors, navigation and dialog styles live in `game-theme.css` and `dialog-theme.css`. The collection, adventure, landing and table styles follow them in `main.tsx`. Keep game decisions independent of transition timing and respect reduced motion.
+
+The design takes cues from [MTG Arena’s hand, card inspection and direct manipulation](https://magic.wizards.com/en/news/mtg-arena/mtg-arena-state-game-january-2021-01-21) and the [Legends of Runeterra team’s discussion of feedback and animation pacing](https://playruneterra.com/en-us/news/patch-0-9-0-notes).
+
+## Earlier design notes
+
 The original Fantasy Flight Games LOTR LCG is the visual reference across the entire interface: printed serif text, ivory card stock, botanical ornament, charcoal framing, worn brass, and forest green. The adventure atlas and physical tabletop share that language. Original generated scenery and an unlabelled parchment map carry the atmosphere; card scans retain their original attribution.
 
 Paper #eee8d8, ink #302d25, charcoal #1f2522, brass #846b36, forest #485b42. Self-hosted IM Fell English SC supplies printed small-cap titles; Crimson Pro supplies interface text, rules, italic narrative, and lining/tabular counters. These OFL-licensed alternatives evoke the original game's type without claiming to be its exact lettering. Latin Extended body fonts cover names such as Glóin and Éowyn. Thin double borders, original vinework, asymmetrical frame corners, and quiet transitions carry the component aesthetic through menus, controls, and dialogs. Phosphor icons and reduced-motion support remain. All labels, card rules, and controls are live HTML.
