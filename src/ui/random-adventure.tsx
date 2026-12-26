@@ -5,6 +5,7 @@ import { card, imageUrl } from "../game/cards";
 import { createGame, RuleError } from "../game/engine";
 import { scenario } from "../game/scenarios";
 import type { ScenarioId } from "../game/types";
+import { landscape } from "./landscapes";
 import { Modal } from "./modal";
 
 export interface SoloSetup {
@@ -94,7 +95,8 @@ export function RandomAdventure({
             <>
               <div aria-live="polite" aria-atomic="true">
                 <div
-                  className={`draw-quest mat-${draw.quest}`}
+                  className="draw-quest"
+                  data-landscape={landscape[draw.quest]}
                   key={draw.quest}
                 >
                   <strong>{scenario(draw.quest).name}</strong>

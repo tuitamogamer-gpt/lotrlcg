@@ -11,6 +11,24 @@ npm run dev -- --host 127.0.0.1 --port 5178
 
 See [Illustrated journey](docs/ILLUSTRATED-JOURNEY.md) for the scenery controls, new artwork and browser checks.
 
+Choose a landscape on the home screen to keep it for future visits. For animated scenery during play, open the gear and select a playmat marked with a film icon. **Follow the adventure** switches landscapes with each quest. **F** toggles fullscreen in supported browsers.
+
+When cards extend beyond the table, use the arrows beside the row title to move through them. On a phone, the quest forecast stays in view when you scroll to your fellowship. After your first recorded game, the quest archive can filter by results and shows your best winning scores.
+
+In the library, press **/** for search, then **Down** or **Enter** to reach the cards. Use the arrows to browse and **Esc** to return to search. The deck builder supports a cost filter and **Hero match**, which shows neutral cards and cards in the selected heroes’ spheres.
+
+### Online play with friends
+
+Under **Choose a fellowship**, select **Online → Set up multiplayer**. Choose two to four seats and their decks, then begin or resume a cooperative adventure. Complete any initial setup review or press **Inspect table**. Next to the seats, select **Online → Open table**. Copy each link privately to the correct player. They open it and select **Join table**. Keep the host tab open. Hosts can still play unclaimed seats.
+
+Use the same deployed site on each device. A localhost invitation only points back to the device opening it. The host saves progress, runs the rules, and can undo actions. Guests return to their own local game when they leave. Reuse the link to rejoin an open table. **Close table** expires every link. Start a new room when changing adventures. Epic and competitive multi-table variants stay local.
+
+While another player acts, you can sort and inspect your own hand and browse your discard pile without switching seats. The tab title shows whose move it is. Open **Online** to see who is connected. If a guest briefly loses their connection, their last table stays readable while the game tries to reconnect. Rejoining loads the host’s latest position. Check whether the host received the last move before playing it again. After a longer interruption, reopen the invitation.
+
+Hosts can use **Replace link** for a single seat. Confirming the change disconnects that player and invalidates the previous link. Everyone else can stay at the table.
+
+Invite people you trust. Each guest receives the full game state, including hands and deck order. WebRTC can expose network addresses to other players. The game loads PeerJS on demand and uses PeerJS Cloud for signalling unless a deployment sets `VITE_PEER_SERVER` to its own PeerServer URL. Restrictive networks may need a TURN relay. `VITE_PEER_ICE_SERVERS` can specify a public JSON array of RTCIceServer objects. All Vite client settings are public. Keep long-lived credentials out of them. See the [PeerJS connection guide](https://peerjs.com/client/getting-started) for the signalling model.
+
 ### Playing at the table
 
 Click a card to inspect it. On desktop, hover or use Tab for a larger preview. Drag a playable card up from the hand to review it. If the card needs a target, eligible cards glow. Drop onto one to preselect it or onto the open table to choose in the review. Use Escape to cancel. Only the final **Play card** confirmation spends resources.
@@ -23,11 +41,21 @@ Select **Review & begin** on the landing page to jump straight to the prepared a
 
 ### Card details and game history
 
+Select a phase icon to read what happens in that part of the round. The current step stays marked while you browse. Use arrow keys to move between phases and Escape to close the guide.
+
+Select the picture in a card's details to enlarge it. Use **+** and **−** to zoom up to 300%, the arrow keys or a drag to move around, and **0** to fit the card. You can turn over double-sided cards in this view.
+
+Open **Chronicle** during a quest or from the result screen. Choose a round, filter the timeline by event type or switch to **Rules log**. Search accepts several words at once and matches names without accents. Expand an event to see changes and inspect the revealed cards.
+
+After a victory, **Score breakdown** shows the completed rounds, final threat across all seats, fallen heroes' threat, damage on surviving heroes and the deduction for victory points. Select **Save scorecard** after either outcome for a local PNG of the illustrated result.
+
 On smaller screens, switch your hand between a grid and a list. The list shows the cost, type and available play actions. Your browser remembers the layout.
 
 In the library, select **Compare** on a card, change the search or filters, then pick a second card. **Compare cards** opens their statistics and rules together. Search by card number or combine words from the name, traits, pack and rules in any order.
 
-The journey record keeps up to 200 results in this browser. Search by quest, deck or hero and filter by result or game mode. **Results by quest** shows how often you win and your lowest winning score for the matching games.
+Open **Your record** on the Adventures page. **Statistics** ranks decks and quests by win rate, shows best scores, and lets you filter by difficulty, number of players and game mode. **Achievements** tracks twelve challenges. Both views use up to 200 saved results on this device. Clearing history resets the progress calculated from it. Search by quest, deck or hero and filter by result or game mode. **Results by quest** shows how often you win and your lowest winning score for the matching games.
+
+After a game, **Journey progress** shows the achievements earned in that game, progress toward the next one and comparisons with earlier recorded games of the same quest, difficulty, mode and player count. Select **Your record** to review your history and return to the result.
 
 ### Local saves and offline play
 
@@ -37,9 +65,9 @@ If another tab changes your save, the game pauses automatic saving in the older 
 
 Starting another campaign keeps the unfinished one in **Saved campaigns**. If all eight spaces are in use, export a recovery backup and free a space first. Resuming a saved campaign swaps it with your unfinished campaign. If a storage error interrupts the swap, check the list for an extra copy before deleting anything.
 
-When no account service is configured, open the disk icon in the top bar. **Export recovery backup** includes both game modes, checkpoints, saved campaigns and custom decks. **Import save** shows a review before any change. You can add checkpoints, decks or shelved campaigns separately. Existing shelf entries take priority when an ID matches. For hosted accounts, backup controls remain under **How to play**.
+When no account service is configured, open the disk icon in the top bar. **Export recovery backup** includes both game modes, checkpoints, saved campaigns, custom decks, game history, favorite quests and discovered Hobbit treasures. Use the individual buttons under **Journey progress** to merge those lists before restoring an adventure. Existing entries take priority. Older backups still work. **Import save** shows a review before any change. You can add checkpoints, decks or shelved campaigns separately. Existing shelf entries take priority when an ID matches. For hosted accounts, backup controls remain under **How to play**.
 
-For offline play, use a production build on HTTPS or localhost. Open **Table preferences → Enable offline play** and wait for the ready message before disconnecting. Return to the same address in the same browser. The browser stores game code, data and hero thumbnails, plus up to 80 card images as you play. Unseen scans and remote services may require a connection. Removing offline files keeps local saves. Clearing site data can erase both. Back up before moving between a preview and the live site.
+For offline play, use a production build on HTTPS or localhost. Open **Table preferences → Enable offline play** and wait for the ready message before disconnecting. Return to the same address in the same browser. The browser stores game code, data and hero thumbnails, plus up to 80 card images as you play. For the available full-size images, choose **Download card images**. The optional 4,396-file collection takes about 671 MB. You can pause, resume on a later visit or remove it independently. The library still uses external sources for 459 fronts and 39 reverse faces, which need an internet connection. If an image is unavailable, open the card and enlarge it to read the printed values and any rules and shadow text in the catalogue. On scans with rules or shadow text, switch between **Text** and **Image**. Text wraps to the available width at up to 300% zoom. **Flip** changes sides on double-sided cards. Removing offline files keeps local saves. Clearing site data can erase both. Back up before moving between a preview and the live site.
 
 Open **http://localhost:5178**. Select **Normal game** to choose an implemented mission, or **Campaign mode** to begin a campaign: Mirkwood Paths follows the three Core Set chapters, then The Dark of Mirkwood's The Oath and The Caves of Nibin-Dûm. The fellowship menu includes all ten preconstructed choices on a fresh device: four Core learning decks, four retail Starter Decks and both Limited Collector’s Edition decks. Each displays its three heroes, starting threat and exact deck size; no catalogue import is needed. In **Solo hot-seat**, choose 1–4 players and a different complete deck for each. Original Core starters retain 30 cards, while the retail and Collector decks retain their printed 50-card main lists. Custom decks use the deck builder's rules. Starting threat is the sum of printed hero values, adjusted by applicable setup abilities such as Mirlonde and Folco Boffin. You control every seat, with separate hands, resources, threat, discard piles, and player decks. Questing and encounters are shared. The game saves locally after each action, with independent normal and campaign saves. Starting a new campaign keeps the unfinished one in **Saved campaigns**, up to eight, to resume or delete later. The in-app guide explains the phases and supports save export/import.
 
@@ -64,6 +92,10 @@ The adventure atlas uses a forest backdrop with painted scenes and groups of car
 Keyboard: **1 / 2 / 3 / 4** switches player seats, **N** advances the current phase or opens a pending review, **Enter** confirms an open event review, **U** undoes the last action, **H** jumps to your hand, **?** opens preferences and shortcuts, and **Esc** closes cards or menus. Shortcuts pause during dialogs and text entry. Escape, held keys, and double clicks cannot skip reviews.
 
 ## Check
+
+Run `npm run audit:play` for a short save and rules check across all 355 setups. Use `npm run audit:play -- --complete` for a full game per setup. For a reproducible standard win, run `npm run audit:play -- --policy tactical --deck leadership --recipe Q01.1 --seed 13 --complete --verify-replay`. See [audit options and limits](docs/PLAY-AUDIT.md).
+
+Run `npm run test:online` for a local PeerServer and two independent Playwright browser contexts. Set `ONLINE_PLAYERS=4` to exercise all four seats. This checks WebRTC connections on loopback, including a dropped reply, recovery, replacing one invitation and reading a waiting player's hand. Run `npm run test:card-reading` and `npm run test:epilogue` with the game running on port 5178 or set `GAME_URL` for another address. Against the production preview, run `npm run test:progress-backup`, `npm run test:journey-stats` and `npm run test:offline-collection`. The last test downloads all bundled images into a temporary browser profile.
 
 ```sh
 npm test
@@ -119,7 +151,7 @@ The bundled official-content catalogue combines RingsDB player-card identities w
 - [Solo hot-seat and Red Book desktop update](docs/HOTSEAT-REDBOOK.md)
 - [Visible events and player-controlled progression](docs/PLAYER-CONTROL.md)
 
-Automated play registers implemented rules through all six original Haradrim adventures, The Wilds of Rhovanion deluxe, all six original Ered Mithrin Adventure Packs, the A Shadow in the East deluxe, Wrath and Ruin, The City of Ulfast, Challenge of the Wainriders, Under the Ash Mountains, The Land of Sorrow and The Fortress of Nurn, completing The Vengeance of Mordor cycle, the standalone The Massing at Osgiliath The Hobbit: Over Hill and Under Hill with its treasures and all of its player cards, all three On the Doorstep scenarios with the Erebor treasures and all of the box's player cards, the standalone The Battle of Lake-town, all three scenarios of The Black Riders, which begins The Lord of the Rings Saga, with all of the box's player cards except the campaign boons, the standalone The Stone of Erech and The Old Forest, and all three scenarios of The Road Darkens with all of the box's player cards except the campaign boons. The current audit records **813 player definitions (99 heroes), 1,461 encounter definitions and 97 original/easy scenario designs**. It resolves 2,585 of 4,183 reference identities and 196 of 355 setup recipes; 1,598 reference identities remain pending. These are registration counts, with semantic and client evidence recorded separately. The four Core learning decks, four retail Starter Decks and both Limited Collector’s Edition main lists retain their exact printed recipes. The Core campaign remains separate from later campaign variants.
+Automated play registers implemented rules through all six original Haradrim adventures, The Wilds of Rhovanion deluxe, all six original Ered Mithrin Adventure Packs, the A Shadow in the East deluxe, Wrath and Ruin, The City of Ulfast, Challenge of the Wainriders, Under the Ash Mountains, The Land of Sorrow and The Fortress of Nurn, completing The Vengeance of Mordor cycle, the standalone The Massing at Osgiliath The Hobbit: Over Hill and Under Hill with its treasures and all of its player cards, all three On the Doorstep scenarios with the Erebor treasures and all of the box's player cards, the standalone The Battle of Lake-town, all three scenarios of The Black Riders, which begins The Lord of the Rings Saga, with all of the box's player cards except the campaign boons, the standalone The Stone of Erech and The Old Forest, and all three scenarios of The Road Darkens with all of the box's player cards except the campaign boons. See the current registration totals below and the [seeded play audit](docs/PLAY-AUDIT.md) for gameplay checks. The four Core learning decks, four retail Starter Decks and both Limited Collector’s Edition main lists retain their exact printed recipes. The Core campaign remains separate from later campaign variants.
 
 The preceding four-product batch added all **45 original player designs** and six original/easy scenarios: [The Black Serpent](docs/BLACK-SERPENT.md), [The Dungeons of Cirith Gurat](docs/CIRITH-GURAT.md), [The Crossings of Poros](docs/CROSSINGS-POROS.md) and [The Wilds of Rhovanion](docs/WILDS-RHOVANION.md). Original source records and scans are preserved; Oath of Eorl, Riddermark Knight and Hauberk of Mail reuse complete existing rules. See [player implementation and sources](docs/BATCH4-PLAYER-SCRIPTS.md).
 

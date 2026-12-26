@@ -1,7 +1,16 @@
 import { DECKS_KEY, MAX_CUSTOM_DECKS, deckStorageProblem } from "../game/decks";
 import type { CustomDeck } from "../game/decks";
 import { restoreSave } from "../game/save";
+import { TREASURE_RECORDS_KEY } from "../game/hobbit-treasure-records";
+import { SCENARIOS } from "../game/scenarios";
 import type { GameState, PlayMode } from "../game/types";
+import { RECORDS_KEY, RECORD_LIMIT } from "./records";
+import { FAVORITES_KEY, isFavoriteId } from "./quest-favorites";
+import {
+  parseBackupRecord,
+  parseBackupTreasure,
+  type RecoveryProgress,
+} from "./recovery-progress";
 import {
   CAMPAIGN_SHELF_KEY,
   CAMPAIGN_SHELF_LIMIT,
@@ -23,6 +32,9 @@ const RECOVERY_KEYS = [
   DECKS_KEY,
   CAMPAIGN_SHELF_KEY,
   CHECKPOINT_KEY,
+  RECORDS_KEY,
+  TREASURE_RECORDS_KEY,
+  FAVORITES_KEY,
 ];
 type SaveKey = (typeof SAVE_KEYS)[number];
 
@@ -46,7 +58,7 @@ export interface RecoveryIssue {
   message: string;
 }
 
-export interface RecoveryImport {
+export interface RecoveryImport extends RecoveryProgress {
   kind: "adventure" | "recovery";
   candidates: RecoveryCandidate[];
   issues: RecoveryIssue[];
@@ -123,7 +135,7 @@ function readBackupShelf<T>(
     // Report damaged bytes and leave them intact in the backup.
   }
   if (!Array.isArray(rows)) {
-    issues.push({ key, message: `The ${label} shelf could not be read.` });
+    issues.push({ key, message: `The ${label} data could not be read.` });
     return [];
   }
   const entries: T[] = [];
@@ -186,6 +198,9 @@ export function parseRecoveryImport(value: unknown): RecoveryImport {
       decks: [],
       shelf: [],
       checkpoints: [],
+      records: [],
+      treasures: [],
+      favorites: [],
     };
   }
   if (!object(value)) throw new Error("This is not a valid adventure save.");
@@ -265,6 +280,32 @@ export function parseRecoveryImport(value: unknown): RecoveryImport {
     parseCheckpoint,
     issues,
   );
+  const records = readBackupShelf(
+    rawEntries[RECORDS_KEY],
+    RECORDS_KEY,
+    "journey record",
+    RECORD_LIMIT,
+    parseBackupRecord,
+    issues,
+  );
+  const treasures = readBackupShelf(
+    rawEntries[TREASURE_RECORDS_KEY],
+    TREASURE_RECORDS_KEY,
+    "Hobbit treasure",
+    // Each distinct fellowship may discover up to nine treasures.
+    // The file size limit bounds how many groups the backup can contain.
+    Infinity,
+    parseBackupTreasure,
+    issues,
+  );
+  const favorites = readBackupShelf(
+    rawEntries[FAVORITES_KEY],
+    FAVORITES_KEY,
+    "favorite quest",
+    SCENARIOS.length,
+    (row) => (isFavoriteId(row) ? row : undefined),
+    issues,
+  );
   return {
     kind: "recovery",
     candidates,
@@ -273,5 +314,8 @@ export function parseRecoveryImport(value: unknown): RecoveryImport {
     decks,
     shelf,
     checkpoints,
+    records,
+    treasures,
+    favorites,
   };
 }

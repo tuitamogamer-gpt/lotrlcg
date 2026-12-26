@@ -1,0 +1,222 @@
+.redbook .record-views {
+  display: flex;
+  justify-content: center;
+  border-bottom: 1px solid var(--leaf-border);
+  gap: clamp(4px, 2vw, 20px);
+  margin-bottom: 18px;
+}
+.redbook .record-views button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 44px;
+  background: none;
+  border: none;
+  border-radius: 0;
+  border-bottom: 2px solid transparent;
+  color: var(--leaf-caption);
+  font: 600 15px/1.3 var(--sans);
+  padding: 8px 12px;
+}
+.redbook .record-views button:hover {
+  color: var(--leaf-text);
+  background-color: #fff5d407;
+}
+.redbook .record-views button[aria-pressed="true"] {
+  border-color: var(--leaf-gold);
+  color: var(--leaf-gold);
+}
+.redbook .journey-record .journey-stat-filters {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin: 0 0 18px;
+}
+.journey-landscape {
+  padding: clamp(15px, 3vw, 28px);
+  border-block: 1px solid var(--leaf-border);
+  background:
+    linear-gradient(95deg, #081b1bf2, #0a1b1ac7 39%, #091b1a26 94%),
+    url(/art/high-pass-1100.webp) center 49% / cover;
+}
+.journey-landscape.journey-awards {
+  background-image:
+    linear-gradient(95deg, #081b1bf2, #081c1adb 40%, #081b1b1a),
+    url(/art/sunwood-1008.webp);
+  margin-bottom: 8px;
+}
+.redbook .journey-record .journey-landscape h3 {
+  font: 600 clamp(23px, 2.2vw, 30px)/1.14 var(--body);
+  margin: 0 0 14px;
+  text-wrap: balance;
+  text-shadow: 0 2px 10px #000b;
+}
+.redbook dialog .journey-record .journey-landscape p {
+  font: 500 14px/1.5 var(--sans);
+  max-width: 36ch;
+  color: var(--leaf-text);
+  text-shadow: 0 2px 5px #000e;
+  margin: 0;
+}
+.journey-track {
+  position: relative;
+  display: block;
+  height: 5px;
+  border-radius: 3px;
+  background: #b9cdb62e;
+}
+.journey-track i {
+  position: absolute;
+  inset: 0 auto 0 0;
+  border-radius: inherit;
+  background: var(--leaf-gold);
+}
+.journey-landscape .journey-track {
+  height: 7px;
+  width: min(320px, 100%);
+  margin-bottom: 12px;
+  background: #031916de;
+  outline: 1px solid #dccea961;
+}
+.journey-landscape .journey-track i:first-child:not(:last-child) {
+  background: #789b97;
+}
+.journey-personal-best,
+.journey-ranking h3,
+.journey-badges small {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.redbook dialog .journey-personal-best {
+  margin: 0;
+  padding: 14px 0;
+  border-bottom: 1px solid var(--leaf-border);
+  overflow-wrap: anywhere;
+}
+.journey-personal-best strong {
+  color: var(--leaf-gold);
+  margin-right: 6px;
+}
+.journey-personal-best svg,
+.journey-ranking svg {
+  flex: none;
+  color: var(--leaf-gold);
+}
+.journey-rankings,
+.journey-badges {
+  margin: 0 0 20px;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 clamp(24px, 4vw, 42px);
+}
+.journey-ranking ol {
+  margin: 0;
+  padding: 0;
+}
+.journey-ranking li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  row-gap: 6px;
+  column-gap: 14px;
+  align-items: baseline;
+  padding: 12px 0;
+  border-top: 1px solid var(--leaf-border);
+  color: var(--leaf-text);
+  font: 500 19px/1.25 var(--body);
+  overflow-wrap: anywhere;
+}
+.journey-ranking li strong,
+.journey-badges small {
+  font: 600 14px/1.3 var(--sans);
+  font-variant-numeric: tabular-nums;
+  color: var(--leaf-gold);
+}
+.journey-ranking li small,
+.journey-ranking li .journey-track {
+  grid-column: 1 / -1;
+}
+.journey-ranking li small {
+  font: 400 14px/1.4 var(--sans);
+}
+.journey-ranking .record-link {
+  min-height: 44px;
+}
+.journey-badges li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 16px;
+  border-bottom: 1px solid var(--leaf-border);
+  padding: 20px 0;
+  align-items: center;
+}
+.journey-seal {
+  display: grid;
+  place-items: center;
+  width: 50px;
+  aspect-ratio: 1;
+  border: 1px solid #a3bdb961;
+  outline: 1px solid #a3bdb947;
+  outline-offset: 3px;
+  margin: 4px;
+  border-radius: 50%;
+  color: var(--leaf-light);
+  background-color: var(--leaf-deep);
+}
+.earned .journey-seal {
+  background: radial-gradient(circle at 42% 30%, #fff1b7, #dcb66c 65%, #8d682b);
+  border-color: #f2da95;
+  outline-color: #d8b576ad;
+  color: #594016;
+  box-shadow: 0 2px 22px #f3c56424;
+}
+.redbook .journey-badges h4 {
+  font: 600 21px/1.16 var(--body);
+  color: var(--leaf-text);
+  margin: 0;
+}
+.redbook dialog .journey-badges p {
+  margin: 4px 0 8px;
+  font: 400 17px/1.28 var(--body);
+}
+.journey-badges .journey-track {
+  width: min(120px, 57%);
+}
+.redbook dialog .journey-badges .earned small {
+  color: var(--leaf-gold);
+}
+@media (max-width: 760px) {
+  .journey-rankings,
+  .journey-badges {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 599px) {
+  .redbook .record-views button {
+    font: 550 17px/1.1 var(--body);
+    flex-direction: column;
+    gap: 5px;
+    flex: 1 0 auto;
+    padding-inline: 0;
+  }
+  .journey-landscape {
+    box-shadow: inset 0 0 0 200px #0615144f;
+  }
+  .redbook .journey-record .journey-stat-filters {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .journey-stat-filters select:first-child {
+    grid-column: 1 / -1;
+  }
+}
+@media (max-width: 360px) {
+  .redbook .record-views button {
+    font-size: 16px;
+  }
+  .journey-badges li {
+    gap: 11px;
+  }
+  .journey-seal {
+    width: 42px;
+  }
+}

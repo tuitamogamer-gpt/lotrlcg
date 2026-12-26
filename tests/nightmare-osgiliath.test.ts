@@ -11,6 +11,7 @@ import {
   assaultOsgiliathCapture,
 } from "../src/game/assault-osgiliath";
 import { heirsArcheryTotal } from "../src/game/heirs-numenor";
+import { validateAssaultOsgiliathState } from "../src/game/assault-osgiliath-support";
 import { mainQuestUnit } from "../src/game/quest-state";
 import {
   NIGHTMARE,
@@ -31,6 +32,7 @@ import {
   opening,
   pick,
   reveal,
+  reload,
   shadow,
   valid,
 } from "./nightmare-fixtures";
@@ -381,6 +383,24 @@ test("Nightmare: Relentless Attack, Overrun Defenses and Pressed on All Sides fo
   const raider = add(x, N.invading, true);
   shadow(x, raider, N.pressed, x.heroes[0]);
   assert.equal(x.combat!.attackBonus, 2);
+});
+
+test("controlled Nightmare Osgiliath locations survive a save only in Nightmare mode", () => {
+  for (const code of [N.palace, N.battlements, N.eastern, N.western]) {
+    const s = board("travel");
+    const location = capture(s, code);
+    assert.ok(valid(s), card(code).name);
+    assert.deepEqual(held(reload(s)), [location]);
+    assert.equal(
+      validateAssaultOsgiliathState({ ...s, nightmareMode: false }),
+      false,
+    );
+    location.owner = 1;
+    assert.equal(valid(s), false);
+    location.owner = 0;
+    location.code = N.invading;
+    assert.equal(valid(s), false);
+  }
 });
 
 test("Nightmare: Assault on Osgiliath's Nightmare state survives saves, and seeded games finish with valid saves", () => {

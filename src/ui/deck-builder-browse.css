@@ -29,7 +29,6 @@
 .deck-builder .builder-hero-grid {
   max-height: 340px;
   overflow-y: auto;
-  overscroll-behavior-y: contain;
   scrollbar-width: thin;
   scrollbar-color: var(--leaf-gold) var(--leaf-deep);
   scrollbar-gutter: stable;
@@ -193,19 +192,24 @@
   height: 1px;
   overflow: hidden;
 }
-.deck-builder .builder-card-browser-heading:focus {
-  position: static;
-  clip-path: none;
-  width: auto;
-  height: auto;
-  margin-top: 20px;
+/* On removing the last card, indicate the current view without moving the
+   empty-state action between pointer down (heading blur) and pointer up. */
+.deck-builder
+  .builder-card-views:has(+ .builder-card-browser-heading:focus)
+  [aria-pressed="true"] {
   outline: 2px solid var(--leaf-gold);
-  outline-offset: 5px;
+  outline-offset: 2px;
 }
 .deck-builder .builder-cards .library-toolbar {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.5fr);
+  grid-template-columns: minmax(0, 1fr) minmax(0, 0.8fr) minmax(0, 1fr) minmax(
+      0,
+      1.5fr
+    );
   margin-top: 16px;
+}
+.deck-builder .search-field > input {
+  scroll-margin-block-start: calc(var(--mast-height) + 110px);
 }
 .deck-builder .builder-cards .library-toolbar .search-field {
   grid-column: 1 / -1;
@@ -235,16 +239,10 @@
     margin-top: 4px;
     font-size: 16px;
   }
+}
+@media (max-width: 690px), (860px < width < 1070px) {
   .deck-builder .builder-cards .library-toolbar {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  .deck-builder .builder-cards .library-toolbar select:last-child {
-    grid-column: 1 / -1;
-  }
-}
-@media (max-width: 420px) {
-  .deck-builder .builder-cards .library-toolbar {
-    grid-template-columns: minmax(0, 1fr);
   }
 }
 
@@ -779,6 +777,26 @@
 }
 .redbook .deck-builder .builder-hero-status button:hover {
   border-color: var(--leaf-gold);
+}
+.redbook .deck-builder .builder-hero-status .builder-skip {
+  margin-left: auto;
+  color: var(--leaf-gold);
+  min-height: 44px;
+  background: none;
+  font-size: 17px;
+}
+.redbook .deck-builder .builder-jumps {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  border-block: 1px solid var(--leaf-border);
+  margin: 16px 0;
+}
+.redbook .deck-builder .builder-jumps .text-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
 }
 @keyframes collection-count {
   0% {

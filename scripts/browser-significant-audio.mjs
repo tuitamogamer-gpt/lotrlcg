@@ -58,6 +58,11 @@ defeat.staging[0].resources = 1;
 defeat.staging.push(make(defeat, W.valley));
 const routine = base();
 routine.hand = [make(routine, "01013")];
+const defended = second(base());
+defended.phase = "defense";
+const orc = make(defended, "01089");
+orc.shadows = ["01099"]; // No shadow effect. Aragorn's defense absorbs the attack.
+defended.engaged.push(orc);
 for (const [name, s] of Object.entries({
   stage,
   side,
@@ -65,6 +70,7 @@ for (const [name, s] of Object.entries({
   victory,
   defeat,
   routine,
+  defended,
 })) {
   syncSeat(s);
   assert.ok(validateSave(s), name);
@@ -152,7 +158,7 @@ async function play(p, code) {
 }
 function checkCardSound(sound) {
   assert.equal(sound.src, undefined, "the first sound is synthesized locally");
-  assert.ok(sound.duration > 0.15 && sound.duration < 0.17);
+  assert.ok(sound.duration > 0.61 && sound.duration < 0.63);
   assert.ok(Math.abs(sound.volume - 0.3) < 0.00001);
 }
 async function checkQuiet(p, expectedStarts, label) {
@@ -352,6 +358,23 @@ try {
     await frequency.selectOption("frequent");
     assert.equal(await frequency.inputValue(), "frequent");
     await frequency.selectOption("story");
+    await load(p, defended, true);
+    await p.locator(".engaged-zone .card-action").first().click();
+    await p
+      .getByRole("dialog")
+      .getByRole("button", { name: /Aragorn/ })
+      .click();
+    assert.equal((await probe(p)).starts.length, 0, "selection is silent");
+    await p
+      .getByRole("button", { name: "Resolve enemy attack", exact: true })
+      .click();
+    await reviewedState(p);
+    await checkQuiet(p, 1, "only the resolved block plays a shield effect");
+    const block = (await probe(p)).starts[0];
+    assert.equal(block.src, undefined);
+    assert.ok(block.duration > 0.63 && block.duration < 0.65);
+    assert.equal((await saved(p)).heroes[0].damage, 0);
+    checks.push(`${width}-resolved-block`);
     // The same card play must be eligible again, not silenced by deduplication.
     await load(p, routine, true);
     await settings.click();

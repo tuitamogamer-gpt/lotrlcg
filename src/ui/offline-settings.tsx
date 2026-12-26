@@ -1,8 +1,16 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import { DownloadSimple, Check } from "@phosphor-icons/react";
+import {
+  collectionProgress,
+  megabytes,
+  offlinePrefix,
+  pauseCollection,
+  runCollection,
+  watchCollection,
+} from "./offline-collection";
+import "./offline-settings.css";
 
 const workerPath = "/offline.js";
-const prefix = "there-and-back-again-offline-";
 const supported =
   import.meta.env.PROD && "serviceWorker" in navigator && "caches" in window;
 
@@ -40,6 +48,12 @@ export function OfflineSettings() {
   const [enabled, setEnabled] = useState<boolean>();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const scans = useSyncExternalStore(watchCollection, collectionProgress);
+  const downloading = scans.action === "download";
+  const complete = scans.total > 0 && scans.saved === scans.total;
+  useEffect(() => {
+    if (enabled) void runCollection("inspect");
+  }, [enabled]);
   useEffect(() => {
     if (!supported) return;
     let live = true;
@@ -62,11 +76,11 @@ export function OfflineSettings() {
       const current = await registration();
       if (enabled) {
         await current?.unregister();
-        setEnabled(false);
         const names = (await caches.keys()).filter((name) =>
-          name.startsWith(prefix),
+          name.startsWith(offlinePrefix),
         );
         await Promise.all(names.map((name) => caches.delete(name)));
+        setEnabled(false);
       } else {
         await install();
         setEnabled(true);
@@ -99,12 +113,91 @@ export function OfflineSettings() {
         <button
           className="secondary"
           type="button"
-          disabled={busy}
+          disabled={busy || !!scans.action}
           onClick={() => void toggle()}
         >
           {enabled ? <Check size={17} /> : <DownloadSimple size={17} />}
           {enabled ? "Remove offline files" : "Enable offline play"}
         </button>
+      )}
+      {enabled && (
+        <section className="offline-scans" aria-label="Offline card images">
+          <h3>Card images</h3>
+          {scans.total > 0 && (
+            <>
+              <p>
+                {complete
+                  ? "All bundled scans are saved on this device."
+                  : "Save the full-size scans included with the game. You can close this panel while they download."}
+              </p>
+              <progress
+                aria-label="Card images saved"
+                value={scans.saved}
+                max={scans.total}
+              />
+              <div className="offline-count">
+                <span>
+                  {scans.saved.toLocaleString("en")} of{" "}
+                  {scans.total.toLocaleString("en")} images
+                </span>
+                <span>
+                  {megabytes(scans.savedBytes)} / {megabytes(scans.bytes)}
+                </span>
+              </div>
+            </>
+          )}
+          <p role="status">
+            {downloading
+              ? "Downloading images… Keep this tab open."
+              : scans.action === "remove"
+                ? "Removing saved images…"
+                : scans.action === "inspect"
+                  ? "Checking saved images…"
+                  : scans.saved > 0 && !complete
+                    ? "Paused. Your saved images are available offline."
+                    : ""}
+          </p>
+          {scans.error && <p role="alert">{scans.error}</p>}
+          <div className="offline-buttons">
+            {downloading ? (
+              <button
+                className="secondary"
+                type="button"
+                onClick={pauseCollection}
+              >
+                Pause download
+              </button>
+            ) : (
+              !complete && (
+                <button
+                  className="secondary"
+                  type="button"
+                  disabled={busy || !!scans.action}
+                  onClick={() =>
+                    void runCollection(scans.total ? "download" : "inspect")
+                  }
+                >
+                  <DownloadSimple size={17} />
+                  {scans.saved
+                    ? "Resume download"
+                    : scans.total
+                      ? "Download card images"
+                      : "Check saved images"}
+                </button>
+              )
+            )}
+            {!downloading && scans.saved > 0 && (
+              <button
+                className="secondary"
+                type="button"
+                disabled={busy || !!scans.action}
+                onClick={() => void runCollection("remove")}
+              >
+                Remove card images
+              </button>
+            )}
+          </div>
+        </section>
       )}
     </div>
   );

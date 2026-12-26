@@ -2,7 +2,8 @@ import test from "node:test";
 import type { TestContext } from "node:test";
 import assert from "node:assert/strict";
 import { STARTERS } from "../src/game/cards";
-import { createGame } from "../src/game/engine";
+import { createGame, score, scoreBreakdown } from "../src/game/engine";
+import { selectSeat } from "../src/game/table";
 import {
   readRecords,
   recordGame,
@@ -75,6 +76,41 @@ test("corrupt records cannot crash quest lookup or distort the summary", (t) => 
     ]),
   );
   assert.deepEqual(readRecords(), [storedRecord]);
+});
+test("a scorecard uses completed rounds and the same live seats as the record", (t) => {
+  storage(t);
+  const d = STARTERS[0];
+  const s = createGame(42, d.cards, d.heroes, d.id, {
+    seats: STARTERS.slice(0, 2).map(({ id: deckId, heroes }) => ({
+      deckId,
+      heroes: [...heroes],
+    })),
+  });
+  s.round = 1;
+  assert.equal(scoreBreakdown(s).rounds, 0);
+  s.threat = 25;
+  s.heroes[0].damage = 1;
+  s.fallenThreat = 9;
+  selectSeat(s, 1);
+  s.threat = 33;
+  s.heroes[0].damage = 2;
+  s.victory = 7;
+  s.round = 6;
+  s.status = "won";
+  const before = structuredClone(s);
+  assert.deepEqual(scoreBreakdown(s), {
+    rounds: 50,
+    threat: 58,
+    damage: 3,
+    fallen: 9,
+    victory: 7,
+    total: 113,
+  });
+  assert.equal(score(s), 113);
+  const record = recordGame(s)!;
+  assert.equal(record.threat, 58);
+  assert.equal(record.score, 113);
+  assert.deepEqual(s, before);
 });
 test("records distinguish setups sharing a seed and describe the whole hot-seat table", (t) => {
   storage(t);

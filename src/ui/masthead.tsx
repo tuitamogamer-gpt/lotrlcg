@@ -7,6 +7,7 @@ import {
   Cards,
   Compass,
   FloppyDisk,
+  GlobeHemisphereWest,
   GearSix,
   HandPalm,
   List,
@@ -59,7 +60,8 @@ function FullscreenButton() {
     <button
       className="mast-tool fullscreen"
       aria-label={action}
-      title={action}
+      title={action + " · F"}
+      aria-keyshortcuts="f"
       onBlur={() => setFailed(false)}
       onClick={async () => {
         try {
@@ -93,18 +95,20 @@ export function Masthead({
   menu: boolean;
   setMenu: (open: boolean) => void;
   game?: { title: string; round: number; active: boolean };
-  account: "local" | "user" | "guest";
+  account: "local" | "user" | "guest" | "online";
   onAccount: () => void;
   onPreferences: () => void;
   sound: boolean;
   onSound: () => void;
 }) {
   const accountLabel =
-    account === "local"
-      ? "Local saves and offline play"
-      : account === "user"
-        ? "My account"
-        : "Sign in or register";
+    account === "online"
+      ? "Online players and connection"
+      : account === "local"
+        ? "Local saves and offline play"
+        : account === "user"
+          ? "My account"
+          : "Sign in or register";
   const soundLabel = sound ? "Mute sounds" : "Enable sounds";
   const inGame = page === "table";
   return (
@@ -230,7 +234,9 @@ export function Masthead({
           aria-label={accountLabel}
           title={accountLabel}
         >
-          {account === "local" ? (
+          {account === "online" ? (
+            <GlobeHemisphereWest size={22} />
+          ) : account === "local" ? (
             <FloppyDisk size={21} />
           ) : (
             <UserCircle size={22} />

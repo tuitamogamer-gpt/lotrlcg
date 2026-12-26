@@ -1,6 +1,8 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import {
+  ArrowDown,
   ArrowRight,
+  ArrowUp,
   Check,
   Copy,
   DownloadSimple,
@@ -65,6 +67,33 @@ const cardTypeLabels: Record<string, string> = {
   treasure: "Treasures",
 };
 
+// Search the printed name, trait, release and code in any order. Cache the
+// normalized text once, so changing the working deck does not rebuild it.
+const searchText = new Map(
+  [...HERO_CARDS, ...DECK_CARDS].map((c) => [
+    c.code,
+    normalizeSearchText(
+      [c.name, c.traits, cardProductInfo(c).originLabel, c.code].join(" "),
+    ),
+  ]),
+);
+function matchesTerms(c: Card, terms: string[]) {
+  const text = searchText.get(c.code)!;
+  return terms.every((term) => text.includes(term));
+}
+
+const costOptions = ["0", "1", "2", "3", "4", "5+", "X"];
+function costBand(c: Card) {
+  const cost = c.printed_stats?.cost ?? c.cost;
+  if (cost == null || cost === "") return "none";
+  return Number(cost) >= 5 ? "5+" : String(cost);
+}
+
+function jumpTo(field: HTMLInputElement | null) {
+  field?.focus({ preventScroll: true });
+  field?.scrollIntoView({ block: "start" });
+}
+
 export default function DeckBuilder({
   decks,
   setDecks,
@@ -87,6 +116,7 @@ export default function DeckBuilder({
   const [cardLimit, setCardLimit] = useState(48);
   const [cardView, setCardView] = useState<"all" | "deck">("all");
   const [cardType, setCardType] = useState("all");
+  const [cost, setCost] = useState("all");
   const heroSearch = useRef<HTMLInputElement>(null);
   const nameField = useRef<HTMLInputElement>(null);
   const cardSearch = useRef<HTMLInputElement>(null);
@@ -152,6 +182,7 @@ export default function DeckBuilder({
     setCardLimit(48);
     setCardView("all");
     setCardType("all");
+    setCost("all");
     setSphere("all");
     setProduct("all");
     setEditing({ ...deck, cards: { ...deck.cards }, heroes: [...deck.heroes] });
@@ -279,6 +310,7 @@ export default function DeckBuilder({
       setCardLimit(48);
       setCardView("all");
       setCardType("all");
+      setCost("all");
       setSphere("all");
       setProduct("all");
       setImportText("");
@@ -293,23 +325,21 @@ export default function DeckBuilder({
     }
   };
   if (editing) {
-    const cardTerm = normalizeSearchText(query);
-    const heroTerm = normalizeSearchText(heroQuery);
+    const cardTerms = normalizeSearchText(query).split(" ");
+    const heroTerms = normalizeSearchText(heroQuery).split(" ");
     const visible = DECK_CARDS.filter(
       (c) =>
         (cardView === "all" || (editing.cards[c.code] ?? 0) > 0) &&
         (cardType === "all" || c.type_code.replaceAll("_", "-") === cardType) &&
-        (sphere === "all" || c.sphere_code === sphere) &&
+        (sphere === "all" ||
+          (sphere === "heroes"
+            ? legalSphere(c.code, editing.heroes)
+            : c.sphere_code === sphere)) &&
+        (cost === "all" || costBand(c) === cost) &&
         (product === "all" || cardProductInfo(c).originLabel === product) &&
-        normalizeSearchText(
-          `${c.name} ${c.traits ?? ""} ${cardProductInfo(c).originLabel}`,
-        ).includes(cardTerm),
+        matchesTerms(c, cardTerms),
     );
-    const matchingHeroes = HERO_CARDS.filter((h) =>
-      normalizeSearchText(
-        `${h.name} ${h.traits ?? ""} ${cardProductInfo(h).originLabel}`,
-      ).includes(heroTerm),
-    );
+    const matchingHeroes = HERO_CARDS.filter((h) => matchesTerms(h, heroTerms));
     const visibleHeroes = [
       ...HERO_CARDS.filter((h) => editing.heroes.includes(h.code)),
       ...matchingHeroes.filter((h) => !editing.heroes.includes(h.code)),
@@ -319,11 +349,25 @@ export default function DeckBuilder({
       setSphere("all");
       setProduct("all");
       setCardType("all");
+      setCost("all");
       setCardLimit(48);
-      cardSearch.current?.focus();
+      jumpTo(cardSearch.current);
     };
     const spheres = sphereCounts(editing.cards);
-    const curve = costCurve(editing.cards);
+    // Keep variable costs and cards without a printed cost out of the zero bin.
+    const entries = Object.entries(editing.cards);
+    const curve = costCurve(
+      Object.fromEntries(
+        entries.filter(
+          ([code]) => !["X", "none"].includes(costBand(card(code))),
+        ),
+      ),
+    );
+    const variable = entries.reduce(
+      (total, [code, n]) => total + (costBand(card(code)) === "X" ? n : 0),
+      0,
+    );
+    if (variable) curve.push(variable);
     const peak = Math.max(1, ...curve);
     return (
       <main
@@ -411,6 +455,12 @@ export default function DeckBuilder({
                 </button>
               );
             })}
+            <button
+              className="builder-skip"
+              onClick={() => jumpTo(cardSearch.current)}
+            >
+              Find cards <ArrowDown size={16} />
+            </button>
           </div>
           <div className="builder-hero-toolbar">
             <label className="search-field">
@@ -419,7 +469,7 @@ export default function DeckBuilder({
                 ref={heroSearch}
                 type="search"
                 aria-label="Search heroes"
-                placeholder="Hero name, trait or release…"
+                placeholder="Hero name, trait, release or code…"
                 value={heroQuery}
                 onChange={(event) => setHeroQuery(event.target.value)}
               />
@@ -556,7 +606,7 @@ export default function DeckBuilder({
                 <input
                   ref={cardSearch}
                   aria-label="Search cards"
-                  placeholder="Search by name, trait or release…"
+                  placeholder="Name, trait, release or code…"
                   value={query}
                   onChange={(e) => {
                     setQuery(e.target.value);
@@ -573,6 +623,7 @@ export default function DeckBuilder({
                 }}
               >
                 <option value="all">All spheres</option>
+                <option value="heroes">Hero match</option>
                 {[
                   "leadership",
                   "tactics",
@@ -586,6 +637,22 @@ export default function DeckBuilder({
                     {v[0].toUpperCase() + v.slice(1)}
                   </option>
                 ))}
+              </select>
+              <select
+                aria-label="Filter resource cost"
+                value={cost}
+                onChange={(event) => {
+                  setCost(event.target.value);
+                  setCardLimit(48);
+                }}
+              >
+                <option value="all">All costs</option>
+                {costOptions.map((price) => (
+                  <option key={price} value={price}>
+                    Cost {price}
+                  </option>
+                ))}
+                <option value="none">No cost printed</option>
               </select>
               <select
                 aria-label="Filter deck card type"
@@ -610,7 +677,7 @@ export default function DeckBuilder({
                   setCardLimit(48);
                 }}
               >
-                <option value="all">All supported releases</option>
+                <option value="all">All releases</option>
                 {playableProductNames.map((name) => (
                   <option key={name} value={name}>
                     {name}
@@ -620,11 +687,16 @@ export default function DeckBuilder({
             </div>
             <div className="builder-results">
               <span role="status">
-                {visible.length} cards found · Showing{" "}
-                {Math.min(cardLimit, visible.length)}
+                {visible.length > cardLimit && `Showing ${cardLimit} of `}
+                {visible.length} {visible.length === 1 ? "card" : "cards"}
+                {sphere === "heroes" &&
+                  (editing.heroes.length
+                    ? " · Hero spheres and neutral"
+                    : " · Neutral until you choose heroes")}
               </span>
               {(query ||
                 sphere !== "all" ||
+                cost !== "all" ||
                 product !== "all" ||
                 cardType !== "all") && (
                 <button className="secondary" onClick={clearCardFilters}>
@@ -777,14 +849,28 @@ export default function DeckBuilder({
               {curve.map((n, cost) => (
                 <span
                   key={cost}
-                  title={`${n} cards costing ${cost === 5 ? "5+" : cost}`}
+                  title={`${n} cards costing ${costOptions[cost]}`}
                 >
                   <i style={{ height: `${(n / peak) * 68}%` }}>
                     {n > 0 && <span>{n}</span>}
                   </i>
-                  <small>{cost === 5 ? "5+" : cost}</small>
+                  <small>{costOptions[cost]}</small>
                 </span>
               ))}
+            </div>
+            <div className="builder-jumps">
+              <button
+                className="text-link"
+                onClick={() => jumpTo(heroSearch.current)}
+              >
+                <ArrowUp size={16} /> Heroes
+              </button>
+              <button
+                className="text-link"
+                onClick={() => jumpTo(cardSearch.current)}
+              >
+                <ArrowUp size={16} /> Cards
+              </button>
             </div>
             <ul className="builder-problems">
               {problems.length === 0 ? (
@@ -822,7 +908,7 @@ export default function DeckBuilder({
             <small>
               {editing.heroes.length} / {bondHeroLimit(editing.cards)} heroes ·{" "}
               {problems.length
-                ? `${problems.length} ${problems.length === 1 ? "issue" : "issues"} to review`
+                ? `${problems.length} ${problems.length === 1 ? "issue" : "issues"}`
                 : "Ready to save"}
             </small>
           </span>

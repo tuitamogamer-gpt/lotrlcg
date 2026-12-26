@@ -15,6 +15,7 @@ try {
     page.on("pageerror", (error) => errors.push(error.message));
     const missions = page.locator(".mission-card");
     const search = page.getByRole("searchbox", { name: "Search adventures" });
+    const history = page.getByLabel("Filter adventures by journey record");
     const difficulty = page.getByLabel("Filter adventures by difficulty");
     const collection = page.getByLabel("Filter adventures by collection");
     const favorites = page.getByRole("button", {
@@ -32,6 +33,18 @@ try {
     await search.waitFor();
     const total = await missions.count();
     assert.ok(total > 100);
+    assert.equal(await history.count(), 0);
+    const deckChoices = page.locator("#fellowship-gallery .deck-choice-select");
+    await deckChoices.first().press("ArrowRight");
+    await focused(deckChoices.nth(1));
+    assert.equal(
+      await deckChoices.first().getAttribute("aria-pressed"),
+      "true",
+    );
+    await page.keyboard.press("End");
+    await focused(deckChoices.last());
+    await page.keyboard.press("Home");
+    await focused(deckChoices.first());
     await search.fill("framsburg mithrin");
     assert.equal(await missions.count(), 1);
     await search.press("Enter");
@@ -54,7 +67,45 @@ try {
     await page.keyboard.press("Tab");
     await focused(page.locator(".mission-current"));
 
+    await page.evaluate(() => {
+      const games = [
+        ["mirkwood", "won", 89],
+        ["mirkwood", "won", 72],
+        ["mirkwood", "lost", 0],
+        ["anduin", "lost", 0],
+      ].map(([scenarioId, result, score], i) => ({
+        key: `quest-index-${i}`,
+        at: Date.now(),
+        scenarioId,
+        result,
+        score,
+        playMode: "normal",
+        deck: "Leadership",
+        heroes: ["01001"],
+        players: 1,
+        rounds: 2,
+        threat: 30,
+        easy: false,
+      }));
+      localStorage.setItem(
+        "there-and-back-again.records.v1",
+        JSON.stringify(games),
+      );
+    });
     await page.reload();
+    await history.selectOption("unplayed");
+    assert.equal(await missions.count(), total - 2);
+    await history.selectOption("won");
+    assert.equal(await missions.count(), 1);
+    assert.match(await missions.innerText(), /2 of 3 won · Best 72/);
+    await history.selectOption("lost");
+    assert.match(await anduin.innerText(), /1 defeat/);
+    await favorites.click();
+    assert.equal(await missions.count(), 1);
+    await history.selectOption("won");
+    assert.equal(await missions.count(), 0);
+    await page.getByRole("button", { name: "Clear filters" }).click();
+    assert.equal(await history.inputValue(), "");
     await favorites.click();
     assert.equal(await missions.count(), 1);
     assert.ok(await star.isChecked());
@@ -79,6 +130,8 @@ try {
     await focused(favorites);
     assert.equal(await missions.count(), 0);
     await page.getByRole("button", { name: /Campaign mode/ }).click();
+    assert.equal(await history.count(), 0);
+    assert.equal(await page.locator(".archive-result").count(), 0);
     assert.equal(await page.locator(".mission-card:enabled").count(), 1);
     assert.equal(await page.locator(".quest-star").count(), 0);
     assert.equal(await page.locator(".random-adventure").count(), 0);

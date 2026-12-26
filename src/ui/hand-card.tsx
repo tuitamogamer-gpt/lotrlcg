@@ -1,16 +1,57 @@
 import { useEffect, useRef, useState } from "react";
 import type { CSSProperties, PointerEvent, ReactNode } from "react";
 import { createPortal } from "react-dom";
+import "./hand-motion.css";
 
-type Lift = { x: number; y: number; ready: boolean; recipient?: string };
+type Point = { x: number; y: number };
+type Lift = Point & {
+  source: Point;
+  ready: boolean;
+  aiming: boolean;
+  recipient?: string;
+  above?: number;
+};
 type Recipient = { id: string; name: string };
+
+// Key only the counter so a payment adjustment never moves button focus.
+export function PaymentAmount({ value }: { value: number }) {
+  return (
+    <span className="payment-coin" key={value} data-spending={value > 0}>
+      {value}
+    </span>
+  );
+}
+
+function Aim({ lift }: { lift: Lift }) {
+  const { x, y, source } = lift;
+  const bend = Math.min(58, (source.y - y) * 0.28);
+  const curve = `M ${source.x} ${source.y} Q ${(source.x + x) / 2 + (x < source.x ? -bend : bend)} ${(source.y + y) / 2} ${x} ${y}`;
+  return (
+    <svg
+      aria-hidden="true"
+      className="hand-aim"
+      data-locked={!!lift.recipient}
+      fill="none"
+      stroke="currentColor"
+    >
+      <path d={curve} className="hand-aim-shadow" />
+      <path d={curve} className="hand-aim-trail" />
+      <circle cx={source.x} cy={source.y} r="4" fill="currentColor" />
+      <g transform={`translate(${x} ${y})`}>
+        <circle r="12" />
+        <path d="M-18 0h8M10 0h8M0 -18v8M0 10v8" strokeWidth="2" />
+        <path d="M-4 0L0 -5 4 0 0 5Z" fill="currentColor" />
+      </g>
+    </svg>
+  );
+}
 
 // Keep the arc shallow for two cards, reaching its widest at seven.
 function arc(index: number, count: number) {
   const offset = (index - (count - 1) / 2) / Math.max(3, (count - 1) / 2);
   return {
     "--fan-angle": `${offset * 9}deg`,
-    "--fan-drop": `${offset * offset * 9}%`,
+    "--fan-drop": `${offset * offset * 7}%`,
   } as CSSProperties;
 }
 
@@ -35,7 +76,7 @@ export function HandCardButton({
   recipients?: () => Recipient[];
   children: ReactNode;
 }) {
-  const start = useRef<{ x: number; y: number; id: number } | null>(null);
+  const start = useRef<(Point & { id: number; source: Point }) | null>(null);
   const moved = useRef(false);
   const targets = useRef(new Map<HTMLElement, Recipient>());
   const [lift, setLift] = useState<Lift | null>(null);
@@ -50,7 +91,7 @@ export function HandCardButton({
     const node = document
       .elementFromPoint(e.clientX, e.clientY)
       ?.closest<HTMLElement>("[data-table-unit]");
-    return node ? targets.current.get(node) : undefined;
+    return node && targets.current.has(node) ? node : undefined;
   }
   useEffect(() => {
     if (!dragging) return;
@@ -113,12 +154,33 @@ export function HandCardButton({
           !matchMedia("(min-width: 1100px)").matches
         )
           return;
-        start.current = { x: e.clientX, y: e.clientY, id: e.pointerId };
+        const bounds = e.currentTarget.getBoundingClientRect();
+        start.current = {
+          x: e.clientX,
+          y: e.clientY,
+          id: e.pointerId,
+          source: {
+            x: bounds.left + bounds.width / 2,
+            y: bounds.top + bounds.height / 2,
+          },
+        };
         e.currentTarget.setPointerCapture(e.pointerId);
       }}
       onPointerMove={(e) => {
         const from = start.current;
-        if (!from || from.id !== e.pointerId) return;
+        if (!from) {
+          if (e.pointerType === "mouse" && prepare) {
+            const face = e.currentTarget;
+            const ratio = Math.min(
+              1,
+              Math.max(0, e.nativeEvent.offsetX / face.clientWidth),
+            );
+            face.style.setProperty("--hand-tip", `${(ratio - 0.5) * 8}deg`);
+            face.style.setProperty("--hand-glint", `${ratio * 100}%`);
+          }
+          return;
+        }
+        if (from.id !== e.pointerId) return;
         if (
           !moved.current &&
           Math.hypot(from.x - e.clientX, from.y - e.clientY) < 8
@@ -136,21 +198,29 @@ export function HandCardButton({
         }
         moved.current = true;
         const ready = overTable(e);
-        const recipient = ready ? atPointer(e) : undefined;
-        targets.current.forEach((u, node) => {
-          node.dataset.receiving = recipient === u ? "selected" : "possible";
-        });
+        const host = ready ? atPointer(e) : undefined;
+        const top = host?.getBoundingClientRect().top ?? 0;
+        for (const node of targets.current.keys()) {
+          const mark = host === node ? "selected" : "possible";
+          if (node.dataset.receiving !== mark) node.dataset.receiving = mark;
+        }
         setLift({
           x: e.clientX,
           y: e.clientY,
+          source: from.source,
           ready,
-          recipient: recipient?.name,
+          aiming: ready && targets.current.size > 0,
+          recipient: host ? targets.current.get(host)?.name : undefined,
+          // Float the preview clear of the whole row whenever there is room.
+          above:
+            top > Math.max(168, window.innerHeight * 0.22) ? top : undefined,
         });
       }}
       onPointerUp={(e) => {
         if (start.current?.id !== e.pointerId) return;
         const confirm = moved.current && overTable(e);
-        const recipient = confirm ? atPointer(e) : undefined;
+        const host = confirm ? atPointer(e) : undefined;
+        const recipient = host ? targets.current.get(host) : undefined;
         reset();
         if (confirm) prepare?.(recipient?.id);
       }}
@@ -164,21 +234,38 @@ export function HandCardButton({
       {children}
       {lift &&
         createPortal(
-          <div
-            className="lifted-hand-card"
-            aria-hidden="true"
-            data-ready={lift.ready}
-            style={{ left: lift.x, top: lift.y }}
-          >
-            {children}
-            <strong>
-              {lift.recipient
-                ? `Target · ${lift.recipient}`
-                : lift.ready
-                  ? "Release to review"
-                  : "Drag to the table"}
-            </strong>
-          </div>,
+          <>
+            {lift.aiming && <Aim lift={lift} />}
+            <div
+              className="lifted-hand-card"
+              aria-hidden="true"
+              data-ready={lift.ready}
+              data-aim={
+                lift.aiming
+                  ? lift.x > window.innerWidth - 300
+                    ? "left"
+                    : "right"
+                  : undefined
+              }
+              data-docked={!!lift.above || undefined}
+              style={
+                {
+                  "--lift-x": `${lift.x}px`,
+                  "--lift-y": `${lift.above ?? lift.y}px`,
+                  "--lift-lean": `${Math.max(-6, Math.min(6, (lift.x - lift.source.x) / 40))}deg`,
+                } as CSSProperties
+              }
+            >
+              {children}
+              <strong>
+                {lift.recipient
+                  ? `Target · ${lift.recipient}`
+                  : lift.ready
+                    ? "Release to review"
+                    : "Drag to the table"}
+              </strong>
+            </div>
+          </>,
           document.body,
         )}
     </button>

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import type { CSSProperties, PointerEvent } from "react";
 import { ArrowRight, BookOpen, Pause, Play } from "@phosphor-icons/react";
 import {
@@ -10,67 +10,28 @@ import {
   useTransform,
 } from "motion/react";
 import { useReducedMotion } from "./use-reduced-motion";
+import { usePreference } from "./experience";
+import { SceneryVideo, usePageVisible } from "./scenery-video";
 
 const scenes = [
-  { art: "high-pass", place: "The High Pass", focus: "69% 42%" },
+  { art: "sunwood", place: "The Forest Road", focus: "66% 46%" },
   { art: "river-dawn", place: "The Great River", focus: "65% 46%" },
   { art: "dol-guldur", place: "The Necromancer’s Hill", focus: "70% 39%" },
+  { art: "frostpass", place: "The Winter Pass", focus: "65% 38%" },
+  { art: "underhalls", place: "The Sunken Halls", focus: "66% 44%" },
+  { art: "seafarer", place: "The Western Sea", focus: "68% 40%" },
+  { art: "amber-wastes", place: "The Amber Wastes", focus: "68% 42%" },
+  { art: "high-pass", place: "The High Pass", focus: "69% 42%" },
 ] as const;
+const sceneIds = scenes.map(({ art }) => art);
 
-// Load on demand, using one entire file so the existing offline cache can
-// answer without range requests. The still below it also works without video.
-function RiverScene({
-  active,
-  running,
-}: {
-  active: boolean;
-  running: boolean;
-}) {
-  const video = useRef<HTMLVideoElement>(null);
-  const [loaded, setLoaded] = useState(false);
-  const [shown, setShown] = useState(false);
-  useEffect(() => {
-    if (active && running) setLoaded(true);
-  }, [active, running]);
-  useEffect(() => {
-    if (!loaded) return;
-    const controller = new AbortController();
-    let url: string | undefined;
-    fetch("/motion/river.mp4", { signal: controller.signal })
-      .then((res) => (res.ok ? res.blob() : null))
-      .then((blob) => {
-        if (!blob || !video.current || controller.signal.aborted) return;
-        url = URL.createObjectURL(blob);
-        video.current.src = url;
-      })
-      .catch(() => {
-        /* A missing video leaves the static river in place. */
-      });
-    return () => {
-      controller.abort();
-      if (url) URL.revokeObjectURL(url);
-    };
-  }, [loaded]);
-  useEffect(() => {
-    const el = video.current;
-    if (!el || !el.src) return;
-    if (!running || !active) el.pause();
-    else void el.play().catch(() => {});
-  }, [active, running, shown]);
-  if (!loaded) return null;
-  return (
-    <video
-      ref={video}
-      muted
-      playsInline
-      loop
-      disablePictureInPicture
-      onLoadedData={() => setShown(true)}
-      onError={() => setShown(false)}
-      className={active && shown ? "river-playing" : ""}
-      style={{ objectPosition: scenes[1].focus }}
-    />
-  );
+function sources(art: (typeof scenes)[number]["art"]) {
+  if (art === "river-dawn") return undefined;
+  if (art === "high-pass")
+    return "/art/high-pass-1100.webp 1100w, /art/high-pass.webp 1984w";
+  if (art === "dol-guldur")
+    return "/art/dol-guldur-960.webp 960w, /art/dol-guldur.webp 1672w";
+  return `/art/${art}-1008.webp 1008w, /art/${art}.webp 2016w`;
 }
 
 // Fixed placement keeps the field still when deck or scenario selections change.
@@ -115,6 +76,9 @@ function Flourish() {
 }
 
 export function LandingHero({
+  moving,
+  paused,
+  setPaused,
   savedJourney,
   questName,
   players,
@@ -123,6 +87,9 @@ export function LandingHero({
   onResume,
   onLearn,
 }: {
+  moving: boolean;
+  paused: boolean;
+  setPaused: (paused: boolean) => void;
   savedJourney?: string;
   questName: string;
   players: number;
@@ -134,11 +101,16 @@ export function LandingHero({
   const ref = useRef<HTMLElement>(null);
   const reduced = useReducedMotion();
   const inView = useInView(ref);
-  const [scene, setScene] = useState(0);
-  const [paused, setPaused] = useState(false);
-  const [others, setOthers] = useState(false);
-  const [visible, setVisible] = useState(() => !document.hidden);
-  const running = visible && inView && !reduced && !paused;
+  const [favorite, setFavorite] = usePreference(
+    "opening-scene",
+    "sunwood",
+    sceneIds,
+  );
+  const [scene, setScene] = useState(() => sceneIds.indexOf(favorite));
+  const [loaded, setLoaded] = useState(scene);
+  const [previous, setPrevious] = useState<number>();
+  const visible = usePageVisible();
+  const running = visible && inView && !reduced && moving;
   const { scrollYProgress } = useScroll({
     target: ref,
     offset: ["start start", "end start"],
@@ -150,16 +122,17 @@ export function LandingHero({
   const y = useSpring(py, { stiffness: 50, damping: 23 });
   const particlesX = useTransform(x, (v) => -2.6 * v);
 
-  useEffect(() => {
-    const update = () => setVisible(!document.hidden);
-    document.addEventListener("visibilitychange", update);
-    return () => document.removeEventListener("visibilitychange", update);
-  }, []);
-  useEffect(() => {
-    if (!running || others) return;
-    const timer = window.setTimeout(() => setOthers(true), 2000);
-    return () => window.clearTimeout(timer);
-  }, [running, others]);
+  function selectScene(index: number, automatic = false) {
+    // A manual selection becomes the next opening scene. The timer never
+    // overwrites that choice while the player is away.
+    if (!automatic) setFavorite(sceneIds[index]);
+    // The previous poster is already in the DOM and won't fire another load.
+    if (index === previous) {
+      setPrevious(loaded);
+      setLoaded(index);
+    }
+    setScene(index);
+  }
 
   function move(e: PointerEvent<HTMLElement>) {
     if (!running || e.pointerType !== "mouse") return;
@@ -201,6 +174,7 @@ export function LandingHero({
         ref={ref}
         className="landing-hero"
         data-scene={scenes[scene].art}
+        style={{ "--focus": scenes[loaded].focus } as CSSProperties}
         aria-labelledby="landing-title"
         data-moving={running}
         onPointerMove={move}
@@ -221,26 +195,35 @@ export function LandingHero({
           >
             {scenes.map(
               ({ art, focus }, i) =>
-                (i === 0 || i === scene || others) && (
+                (i === scene || i === loaded || i === previous) && (
                   <img
                     key={art}
                     alt=""
-                    className={i === scene ? "is-active" : ""}
-                    src={`/art/${art}.webp`}
-                    srcSet={
-                      i === 0
-                        ? "/art/high-pass-1100.webp 1100w, /art/high-pass.webp 1984w"
-                        : art === "river-dawn"
-                          ? undefined
-                          : `/art/${art}-960.webp 960w, /art/${art}.webp 1672w`
+                    className={
+                      i === loaded
+                        ? "is-active"
+                        : i === previous
+                          ? "outgoing"
+                          : ""
                     }
+                    src={`/art/${art}.webp`}
+                    srcSet={sources(art)}
                     sizes="(max-width: 700px) 730px, 100vw"
                     style={{ objectPosition: focus }}
-                    fetchPriority={i === 0 ? "high" : "low"}
+                    fetchPriority={i === 0 ? "high" : "auto"}
+                    onLoad={() => {
+                      if (i === scene && i !== loaded) {
+                        setPrevious(loaded);
+                        setLoaded(i);
+                      }
+                    }}
                   />
                 ),
             )}
-            {!reduced && <RiverScene active={scene === 1} running={running} />}
+            <SceneryVideo
+              art={scenes[loaded].art}
+              playing={running && scene === loaded}
+            />
           </motion.div>
         </motion.div>
         <div className="landing-shade" aria-hidden="true" />
@@ -296,9 +279,31 @@ export function LandingHero({
                 title={place}
                 aria-label={`Show ${place}`}
                 aria-pressed={i === scene}
-                onClick={() => setScene(i)}
+                onClick={() => selectScene(i)}
+                onKeyDown={(event) => {
+                  if (event.key !== "ArrowLeft" && event.key !== "ArrowRight")
+                    return;
+                  event.preventDefault();
+                  const next =
+                    (i +
+                      (event.key === "ArrowRight" ? 1 : -1) +
+                      scenes.length) %
+                    scenes.length;
+                  selectScene(next);
+                  event.currentTarget.parentElement
+                    ?.querySelectorAll("button")
+                    [next].focus();
+                }}
               >
-                <span />
+                <span>
+                  <img
+                    src={`/art/${art}-thumb.webp`}
+                    alt=""
+                    width="64"
+                    height="40"
+                    fetchPriority="low"
+                  />
+                </span>
               </button>
             ))}
             {!reduced && (
@@ -307,7 +312,10 @@ export function LandingHero({
                 className="landing-playback"
                 aria-label={paused ? "Resume scenery" : "Pause scenery"}
                 title={paused ? "Resume scenery" : "Pause scenery"}
-                onClick={() => setPaused(!paused)}
+                onClick={() => {
+                  if (!paused) setFavorite(sceneIds[scene]);
+                  setPaused(!paused);
+                }}
               >
                 {paused ? (
                   <Play size={13} weight="fill" />
@@ -326,7 +334,9 @@ export function LandingHero({
                     cx="13"
                     cy="13"
                     r="11.8"
-                    onAnimationEnd={() => setScene((scene + 1) % scenes.length)}
+                    onAnimationEnd={() =>
+                      selectScene((scene + 1) % scenes.length, true)
+                    }
                   />
                 </svg>
               </button>
@@ -347,6 +357,9 @@ export function LandingHero({
             }}
           >
             <img src={`/art/${image}.webp`} alt="" width="960" height="412" />
+            <span className="step-number" aria-hidden="true">
+              {["I", "II", "III"][i]}
+            </span>
             <strong>{label}</strong>
             <span className="step-value" title={value}>
               {value}

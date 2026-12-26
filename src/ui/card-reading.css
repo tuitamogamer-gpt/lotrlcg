@@ -1,0 +1,175 @@
+/* Compact cards share the scan's footprint even on narrow list rows. */
+.redbook .art-fallback.compact-face {
+  min-height: 0;
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+  padding: 5px;
+  gap: 6px;
+  justify-content: center;
+  background: radial-gradient(ellipse at top, #27423c, #0d1d1b 90%);
+  box-shadow: inset 0 0 0 1px #b9a16966;
+  color: #f1e4bb;
+  container-type: inline-size;
+}
+.redbook .art-fallback.compact-face > span {
+  display: -webkit-box;
+  max-width: 90%;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  font: 600 clamp(12px, 10cqw, 19px)/1.18 var(--body);
+}
+.redbook .art-fallback.compact-face > svg {
+  flex: none;
+  max-width: 65%;
+  max-height: 65%;
+  color: #c4ae78;
+}
+@container (max-width: 72px) {
+  .redbook .art-fallback.compact-face > span {
+    display: none;
+  }
+}
+
+.redbook .inspect-picture {
+  container-type: inline-size;
+}
+.redbook .reading-preview {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 190px;
+  padding: 22px 16px;
+  gap: 10px;
+  border: 1px solid #917947;
+  border-radius: 8px;
+  color: #f6edda;
+  background: linear-gradient(155deg, #25443c, #0b1e1b);
+  box-shadow: 0 8px 19px #0005;
+  font: 500 14px/1.35 var(--sans);
+  text-align: center;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.redbook .reading-preview.quest-reference-art {
+  aspect-ratio: auto;
+}
+.redbook .reading-preview strong {
+  font: 600 clamp(19px, 10cqw, 25px)/1.2 var(--display);
+}
+.redbook .reading-preview :is(svg, .reading-prompt) {
+  color: var(--dialog-highlight);
+}
+.redbook .reading-type {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.55em;
+  font: 600 0.78em/1.4 var(--sans);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: #d9c083;
+}
+.redbook .reading-summary {
+  color: #b6d7ca;
+}
+.redbook .reading-excerpt {
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  font: 400 17px/1.4 var(--body);
+}
+.redbook .reading-prompt {
+  margin-top: 4px;
+  font-weight: 600;
+}
+@container (max-width: 218px) {
+  .redbook .reading-preview .reading-excerpt {
+    display: none;
+  }
+}
+
+.card-zoom-stage > div:has(.card-reading) {
+  width: min(100%, 760px);
+}
+.redbook .card-reading {
+  user-select: text;
+  overflow-wrap: anywhere;
+  color: #f6f0dd;
+  font: 400 calc(clamp(18px, 2.6cqw, 23px) * var(--card-scale)) / 1.48
+    var(--body);
+  padding: clamp(18px, 5cqw, 46px);
+  border: 1px solid #947b4d;
+  border-radius: 10px;
+  background: linear-gradient(160deg, #1b3530, #0f2220);
+  box-shadow: 0 8px 24px #0005;
+}
+.redbook .card-reading .reading-type {
+  font-size: 0.67em;
+  justify-content: flex-start;
+}
+.redbook .card-reading .reading-type svg {
+  flex: none;
+  width: 1.25em;
+  height: 1.25em;
+}
+.redbook .card-reading h3 {
+  margin: 0.3em 0;
+  font: 600 1.38em/1.18 var(--display);
+  color: #fff5db;
+}
+.redbook .card-zoom-stage .card-reading p {
+  margin: 0.75em 0 0;
+  font: inherit;
+  color: inherit;
+  white-space: pre-line;
+}
+.redbook .card-zoom-stage .card-reading .reading-traits {
+  margin: 0;
+  font-style: italic;
+  color: #c3dccc;
+}
+.redbook .card-reading dl {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4em 1.1em;
+  padding: 0.65em 0;
+  margin: 1em 0;
+  border-block: 1px solid #ac986363;
+}
+.redbook .card-reading dl > div {
+  display: flex;
+  align-items: baseline;
+  gap: 0.4em;
+  min-width: 0;
+}
+.redbook .card-reading dt {
+  color: #d1e3d8;
+  font: 500 0.72em/1.3 var(--sans);
+}
+.redbook .card-reading dd {
+  margin: 0;
+  font: 600 1.17em/1.2 var(--body);
+  color: #f7d48d;
+}
+.redbook .card-zoom-stage .card-reading .reading-shadow {
+  padding-left: 0.75em;
+  border-left: 3px solid #e0b065;
+  color: #f5d9ac;
+}
+.redbook .card-reading footer {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.5em 1em;
+  margin-top: 1.8em;
+  padding-top: 1em;
+  border-top: 1px solid #ac986363;
+  color: #bcd3c7;
+  font: 500 0.68em/1.45 var(--sans);
+}

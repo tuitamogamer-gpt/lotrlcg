@@ -34,6 +34,7 @@ import { useEffect, useState } from "react";
 import { motion } from "motion/react";
 import { AnimatedNumber, CardPresence, MovingCard } from "./motion";
 import { HandCardButton } from "./hand-card";
+import { RowNavigation } from "./row-navigation";
 import "./hand-layout.css";
 import type { CSSProperties, ReactNode } from "react";
 import {
@@ -545,10 +546,43 @@ export function EscapeTestSummary({ s }: { s: GameState }) {
     </section>
   );
 }
-export function QuestForecast({ s }: { s: GameState }) {
+export function QuestForecast({
+  s,
+  compact = false,
+}: {
+  s: GameState;
+  compact?: boolean;
+}) {
   const will = questWill(s),
     threat = stagingThreat(s),
     net = will - threat;
+  const stat = druadanPlayerQuestStat(s);
+  const statLabel =
+    stat === "attack" ? "Attack" : stat === "defense" ? "Defense" : "Willpower";
+  const StatIcon =
+    stat === "attack" ? Sword : stat === "defense" ? Shield : Feather;
+  const outcome =
+    net > 0 ? "forecast-positive" : net < 0 ? "forecast-negative" : "";
+  if (compact) {
+    return (
+      <div
+        className="quest-comparison"
+        role="group"
+        aria-label="Projected quest result"
+      >
+        <span>
+          <StatIcon size={16} aria-hidden="true" /> {will} {statLabel}
+        </span>
+        <span>vs</span>
+        <span>
+          <Eye size={16} aria-hidden="true" /> {threat} threat
+        </span>
+        <b className={outcome}>
+          {net > 0 ? `+${net} progress` : net < 0 ? `+${-net} threat` : "Even"}
+        </b>
+      </div>
+    );
+  }
   const committed = allCharacters(s).filter(
     (u) =>
       u.committed ||
@@ -556,11 +590,10 @@ export function QuestForecast({ s }: { s: GameState }) {
         ? s.table.seats.some((p) => p.committedIds.includes(u.id))
         : s.committedIds.includes(u.id)),
   ).length;
-  const stat = druadanPlayerQuestStat(s);
-  const statLabel =
-    stat === "attack" ? "Attack" : stat === "defense" ? "Defense" : "Willpower";
-  const StatIcon =
-    stat === "attack" ? Sword : stat === "defense" ? Shield : Feather;
+  const strength = Math.max(0, will);
+  const opposition = Math.max(0, threat);
+  const share =
+    strength + opposition ? strength / (strength + opposition) : 0.5;
   return (
     <div className="forecast" aria-label="Quest forecast">
       <div className="forecast-numbers">
@@ -580,11 +613,10 @@ export function QuestForecast({ s }: { s: GameState }) {
           <small>Staging threat</small>
         </span>
       </div>
-      <p
-        className={
-          net > 0 ? "forecast-positive" : net < 0 ? "forecast-negative" : ""
-        }
-      >
+      <div className="quest-balance" aria-hidden="true">
+        <i style={{ width: `${share * 100}%` }} />
+      </div>
+      <p className={outcome} role="status">
         {net > 0
           ? `+${net} potential progress`
           : net < 0
@@ -627,7 +659,9 @@ export function Hand({
   dispatch,
   art,
   onPiles,
+  readOnly = false,
 }: {
+  readOnly?: boolean;
   s: GameState;
   inspect: (u: Unit) => void;
   play: (u: Unit, targetId?: string) => void;
@@ -648,9 +682,16 @@ export function Hand({
     "list",
     "grid",
   ] as const);
-  const deckTop = gandalfFaceupCard(s);
+  const deckTop = readOnly ? null : gandalfFaceupCard(s);
   const deckReason = deckTop ? gandalfDeckPlayReason(s) : null;
   const entries = s.hand.map((u) => {
+    if (readOnly)
+      return {
+        u,
+        reason: "Inspect while you wait",
+        abilities: [],
+        playable: false,
+      };
     const reason = playReason(s, u);
     const abilities = availableAbilities(s, u);
     const playable = !reason || abilities.some((a) => !a.disabled);
@@ -677,6 +718,7 @@ export function Hand({
       className="hand-zone"
       id="your-hand"
       data-hand-layout={layout}
+      data-readonly={readOnly || undefined}
       tabIndex={-1}
       aria-label="Your hand"
     >
@@ -710,20 +752,25 @@ export function Hand({
             <SquaresFour size={21} />
           </button>
         </div>
+        <RowNavigation label="Hand" />
       </div>
       <div className="hand-toolbar">
-        <button
-          className="filter-toggle"
-          aria-label={`${playable} playable now`}
-          aria-pressed={onlyPlayable}
-          onClick={() => setOnlyPlayable(!onlyPlayable)}
-        >
-          <Funnel size={14} />
-          <span>
-            {playable} playable<span className="hand-now"> now</span>
-          </span>
-          {onlyPlayable && <X size={12} />}
-        </button>
+        {readOnly ? (
+          <span className="waiting-hand-label">Inspect your cards</span>
+        ) : (
+          <button
+            className="filter-toggle"
+            aria-label={`${playable} playable now`}
+            aria-pressed={onlyPlayable}
+            onClick={() => setOnlyPlayable(!onlyPlayable)}
+          >
+            <Funnel size={14} />
+            <span>
+              {playable} playable<span className="hand-now"> now</span>
+            </span>
+            {onlyPlayable && <X size={12} />}
+          </button>
+        )}
         <label>
           <span>Sort</span>
           <select
@@ -794,7 +841,7 @@ export function Hand({
                   inspect={() => inspect(u)}
                   prepare={reason ? undefined : (id) => play(u, id)}
                   recipients={
-                    needsTarget(u)
+                    !readOnly && needsTarget(u)
                       ? () =>
                           playTargets(s, u).map((host) => ({
                             id: host.id,

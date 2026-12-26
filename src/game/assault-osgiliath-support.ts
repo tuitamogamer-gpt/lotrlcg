@@ -1,11 +1,29 @@
 import encounters from "../data/assault-osgiliath-encounter-cards.json";
 import quests from "../data/assault-osgiliath-quest-cards.json";
 import recipes from "../data/assault-osgiliath-recipes.json";
+import nightmare from "../data/nightmare-encounter-cards.json";
 import type { Card, GameState, Unit } from "./types";
 
 export const ASSAULT_OSGILIATH_ENCOUNTERS = encounters as Card[];
 export const ASSAULT_OSGILIATH_QUESTS = quests as Card[];
 export const ASSAULT_OSGILIATH_RECIPES = recipes;
+// The Nightmare deck adds four locations that can change hands just like
+// the standard locations. Keep the two pools separate for save validation.
+const locations = (cards: Card[]) =>
+  new Set(
+    cards
+      .filter(
+        (c) =>
+          c.type_code === "location" && /\bOsgiliath\b/.test(c.traits ?? ""),
+      )
+      .map((c) => c.code),
+  );
+const standardLocations = locations(ASSAULT_OSGILIATH_ENCOUNTERS);
+const nightmareLocations = locations(
+  (nightmare as Card[]).filter(
+    (c) => c.encounter_set === "Assault on Osgiliath - Nightmare",
+  ),
+);
 const code = (title: string) =>
   [...ASSAULT_OSGILIATH_ENCOUNTERS, ...ASSAULT_OSGILIATH_QUESTS].find(
     (c) => c.name === title,
@@ -84,12 +102,8 @@ export function validateAssaultOsgiliathState(
       !!u &&
       (!validUnit || validUnit(u)) &&
       !other.some((o) => o.id === u.id) &&
-      ASSAULT_OSGILIATH_ENCOUNTERS.some(
-        (c) =>
-          c.code === u.code &&
-          c.type_code === "location" &&
-          /\bOsgiliath\b/.test(c.traits ?? ""),
-      ) &&
+      (standardLocations.has(u.code) ||
+        (s.nightmareMode === true && nightmareLocations.has(u.code))) &&
       Number.isInteger(u.owner) &&
       (u.owner ?? -1) >= 0 &&
       (u.owner ?? count) < count &&

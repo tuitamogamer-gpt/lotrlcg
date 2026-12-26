@@ -29,6 +29,7 @@ export function AudioSettings({
   return (
     <section
       className="preference-section audio-settings"
+      tabIndex={-1}
       aria-label="Game audio"
     >
       <h3>
@@ -44,7 +45,7 @@ export function AudioSettings({
       <label className="preference-check">
         <span>
           <strong>Card and token sounds</strong>
-          <small>Hear cards slide and tokens tap the table.</small>
+          <small>Hear cards land, tokens tap and weapons strike shields.</small>
         </span>
         <input
           type="checkbox"

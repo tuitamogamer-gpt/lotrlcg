@@ -242,6 +242,7 @@ import {
   Sword,
   Tree,
   UsersThree,
+  GlobeHemisphereWest,
   X,
   Coins,
   FloppyDisk,
@@ -255,6 +256,7 @@ import {
 } from "@phosphor-icons/react";
 import { coachTip } from "./ui/coach";
 import { Art, Sphere } from "./ui/card-art";
+import { CardZoom, InspectPicture, PrintedValues } from "./ui/card-zoom";
 import { Modal } from "./ui/modal";
 import {
   customId,
@@ -285,9 +287,15 @@ import {
 import type { ShelvedCampaign } from "./ui/campaign-shelf";
 import type { RecoveryImport, RecoveryCandidate } from "./ui/save-recovery";
 import { readRecords, recordGame } from "./ui/records";
+import { Epilogue } from "./ui/epilogue";
 import { CheckpointManager } from "./ui/checkpoint-manager";
 import { writeAutosave } from "./ui/checkpoints";
-import { JourneyRecord } from "./ui/journey-record";
+const JourneyRecord = lazy(() =>
+  import("./ui/journey-record").then((m) => ({ default: m.JourneyRecord })),
+);
+const OnlineDialog = lazy(() => import("./ui/online-dialog"));
+import { useOnlineTable } from "./ui/use-online-table";
+import "./ui/online.css";
 const Library = lazy(() => import("./ui/library"));
 const DeckBuilder = lazy(() => import("./ui/deck-builder"));
 const PublishedContent = lazy(() => import("./ui/published-content"));
@@ -308,8 +316,10 @@ import { DEAD } from "./game/dead-marshes";
 import { singlePoolCard } from "./game/expansion-passives";
 import { motion } from "motion/react";
 import { useReducedMotion } from "./ui/use-reduced-motion";
+import { PaymentAmount } from "./ui/hand-card";
 import "./ui/recovery.css";
 import { AnimatedNumber, MovingCard, useDamageFeedback } from "./ui/motion";
+import { useActionMotion } from "./ui/action-motion";
 import { card, plain, name } from "./game/cards";
 import { BUILT_IN_DECKS } from "./game/built-in-decks";
 import {
@@ -324,7 +334,6 @@ import {
   playTargets,
   publicState,
   questWill,
-  score,
   stageInfo,
   locationQuest,
   stagingThreat,
@@ -478,6 +487,7 @@ import {
   savedDeckId,
   savedSeats,
   setupSeats,
+  expandSeats,
 } from "./ui/setup-decks";
 import {
   activeSeat,
@@ -517,11 +527,14 @@ import {
   questStageLabel,
 } from "./ui/tabletop";
 import { ThreatCounter } from "./ui/threat";
+import { RowNavigation } from "./ui/row-navigation";
 import { StatBadge } from "./ui/stats";
 import { TableCollection, PLAYMATS, PLAYMAT_CHOICES } from "./ui/premium";
 import { Masthead, type Page } from "./ui/masthead";
 import { GuideContents } from "./ui/guide-contents";
 import { LandingHero } from "./ui/landing";
+import { landscape } from "./ui/landscapes";
+import { SceneryVideo } from "./ui/scenery-video";
 import { QuestHeadline, QuestIndex, scenarioRelease } from "./ui/quest-index";
 
 import { DeckPicker, HeroPicker } from "./ui/deck-picker";
@@ -895,10 +908,13 @@ function CardDetail({
   const printing = c as Card & {
     position?: number | string;
     corner_text?: string;
+    back_victory?: number;
+    back_printed_stats?: Card["printed_stats"];
   };
   const printedNumber =
     printing.position ?? (!c.code.startsWith("octgn:") ? c.code : undefined);
   const [reverse, setReverse] = useState(!!c.initialReverse);
+  const [enlarged, setEnlarged] = useState(false);
   const shown = reverse
     ? (companionFront ??
       reverseDefinition ?? {
@@ -909,55 +925,50 @@ function CardDetail({
         imagesrc: c.back_imagesrc ?? c.imagesrc,
         type_code: c.back_type_code ?? c.type_code,
         sphere_code: c.back_sphere_code ?? c.sphere_code,
-        engagement: c.back_engagement ?? c.engagement,
-        threat: c.back_threat ?? c.threat,
-        willpower: c.back_willpower ?? c.willpower,
-        attack: c.back_attack ?? c.attack,
-        defense: c.back_defense ?? c.defense,
-        health: c.back_health ?? c.health,
-        quest: c.back_quest ?? c.quest,
+        // A different face may have a different card type and printed values.
+        printed_stats: printing.back_printed_stats,
+        cost: c.type_code === "quest" ? c.cost : undefined,
+        engagement: c.back_engagement,
+        threat: c.back_threat,
+        willpower: c.back_willpower,
+        attack: c.back_attack,
+        defense: c.back_defense,
+        health: c.back_health,
+        quest: c.back_quest,
+        victory: printing.back_victory,
       })
     : c;
   const otherName = reverse ? c.name : (c.back_name ?? "Reverse side");
   const otherTraits = reverse ? c.traits : c.back_traits;
   const otherText = reverse ? c.text : c.back_text;
-  return (
+  const flip = c.back_imagesrc ? () => setReverse((face) => !face) : undefined;
+  const art = (
+    <Art
+      key={`${c.code}-${reverse}`}
+      c={shown}
+      imageSrc={reverse ? c.back_imagesrc : undefined}
+      className={
+        ["quest", "player-side-quest", "encounter-side-quest"].includes(
+          shown.type_code,
+        )
+          ? "quest-reference-art"
+          : ""
+      }
+    />
+  );
+  const inspector = (
     <Modal title={shown.name} onClose={onClose} wide>
       <div className="card-detail">
-        {c.back_imagesrc ? (
-          <div className="card-detail-art">
-            <Art
-              key={`${c.code}-${reverse}`}
-              className={
-                ["quest", "player-side-quest", "encounter-side-quest"].includes(
-                  c.type_code,
-                )
-                  ? "quest-reference-art"
-                  : ""
-              }
-              imageSrc={reverse ? c.back_imagesrc : undefined}
-              c={shown}
-            />
-            <button
-              className="secondary"
-              aria-pressed={reverse}
-              onClick={() => setReverse((shown) => !shown)}
-            >
+        <div className="card-detail-art">
+          <InspectPicture onOpen={() => setEnlarged(true)}>
+            {art}
+          </InspectPicture>
+          {flip && (
+            <button className="secondary" aria-pressed={reverse} onClick={flip}>
               {reverse ? "Show front" : "Show reverse"}
             </button>
-          </div>
-        ) : (
-          <Art
-            c={c}
-            className={
-              ["quest", "player-side-quest", "encounter-side-quest"].includes(
-                c.type_code,
-              )
-                ? "quest-reference-art"
-                : ""
-            }
-          />
-        )}
+          )}
+        </div>
         <div>
           <div className="card-detail-primary" data-card-primary-face>
             <div className="detail-type">
@@ -968,6 +979,7 @@ function CardDetail({
             <p className="traits" data-card-primary-traits>
               {shown.traits}
             </p>
+            <PrintedValues card={shown} />
             {(shown.health !== undefined || shown.printed_stats?.health) && (
               <div className="detail-stats">
                 {["enemy", "ship-enemy"].includes(shown.type_code) ? (
@@ -1091,6 +1103,21 @@ function CardDetail({
       </div>
     </Modal>
   );
+  return (
+    <>
+      {inspector}
+      {enlarged && (
+        <CardZoom
+          title={shown.name}
+          reverse={reverse}
+          flip={flip}
+          onClose={() => setEnlarged(false)}
+        >
+          {art}
+        </CardZoom>
+      )}
+    </>
+  );
 }
 function Stats({
   s,
@@ -1171,7 +1198,72 @@ export default function App() {
         : activeSaveKey(),
     ),
   );
-  const [game, setGame] = useState<GameState | null>(initialSlot.game);
+  const [localGame, setGame] = useState<GameState | null>(initialSlot.game);
+  // Remote snapshots are transient. Only the host updates the local save slots.
+  const online = useOnlineTable(
+    localGame,
+    page === "table",
+    (action: Action): boolean => {
+      if (page !== "table" || !localGame) return false;
+      const accepted = dispatch(action, true);
+      if (accepted) clearTablePrompt();
+      return accepted;
+    },
+    (message) => setToast(message),
+    () => {
+      setPage("table");
+      window.scrollTo(0, 0);
+    },
+    () => {
+      clearTablePrompt();
+      setShowSettings(false);
+      setShowPiles(false);
+      setDetail(null);
+      setShowLog(false);
+      setShowQuest(false);
+      setPage("adventures");
+      window.scrollTo(0, 0);
+    },
+  );
+  const guest = online.room.mode === "guest";
+  const game: GameState | null = online.room.remote ?? localGame;
+  const canRespond =
+    game &&
+    !online.room.reconnecting &&
+    (guest
+      ? activeSeat(game) === online.room.seat
+      : !online.room.joined.includes(activeSeat(game)));
+  // Keep the board on the acting seat. A waiting player can still read
+  // their own hand and discard pile without changing the shared turn.
+  const readingHand = !!game && (!canRespond || online.room.waiting);
+  const handView =
+    game && readingHand ? seatView(game, online.room.seat) : game;
+  const onlineStatus =
+    (guest || online.room.mode === "host") && game?.status === "playing"
+      ? online.room.reconnecting
+        ? "Reconnecting"
+        : online.room.waiting
+          ? "Sending move"
+          : canRespond
+            ? "Your move"
+            : "Player " + (activeSeat(game) + 1) + " to play"
+      : "";
+  useEffect(() => {
+    if (!onlineStatus) return;
+    const title = document.title;
+    document.title = onlineStatus + " · " + title;
+    return () => {
+      document.title = title;
+    };
+  }, [onlineStatus]);
+  function clearTablePrompt() {
+    setPlayCard(null);
+    setCombatEnemy(null);
+    setClaimId(null);
+  }
+  useEffect(() => {
+    if (online.room.remote || !canRespond) clearTablePrompt();
+  }, [online.room.remote, canRespond]);
   const observedSave = useRef(initialSlot.raw);
   const readSave = useCallback((key: string) => {
     const slot = readGameSlot(key);
@@ -1505,7 +1597,7 @@ export default function App() {
     const current = readDeckStorage();
     if (current.raw !== observedDeckRaw.current) {
       observedDeckRaw.current = current.raw;
-      setDecksState(recoverSavedDecks(game, current.decks));
+      setDecksState(recoverSavedDecks(localGame, current.decks));
       return false;
     }
     const persisted = writeDecks(list, observedDeckRaw.current);
@@ -1607,7 +1699,7 @@ export default function App() {
       game?.fliesSpiders?.treasures ??
       game?.lonelyMountain?.treasures ??
       [];
-    if (game?.status === "won" && treasures.length)
+    if (!guest && game?.status === "won" && treasures.length)
       recordTreasures(tableHeroes(game), treasures);
   }, [
     game?.status,
@@ -1663,6 +1755,7 @@ export default function App() {
   const [combatEnemy, setCombatEnemy] = useState<string | null>(null);
   const [showLog, setShowLog] = useState(false);
   const [showResolution, setShowResolution] = useState(true);
+  const actionMotion = useActionMotion(game, page === "table", showResolution);
   useEffect(() => {
     setShowResolution(true);
   }, [game?.flow?.pending?.id]);
@@ -1701,13 +1794,14 @@ export default function App() {
   );
   // The saved preference applies to the current game, including restored saves.
   useEffect(() => {
-    if (!game?.flow || (game.flow.mode ?? "all") === reviewMode) return;
+    if (guest || !game?.flow || (game.flow.mode ?? "all") === reviewMode)
+      return;
     try {
       setGame(applyAction(game, { type: "SET_REVIEW_MODE", mode: reviewMode }));
     } catch {
       /* An unsupported mode leaves the game unchanged. */
     }
-  }, [game, reviewMode]);
+  }, [game, reviewMode, guest]);
   const [coach, setCoach] = usePreference("coach", "on", [
     "on",
     "off",
@@ -1729,6 +1823,10 @@ export default function App() {
     "ranger-table",
     PLAYMAT_CHOICES,
   );
+  const [scenery, setScenery] = usePreference("scenery", "on", [
+    "on",
+    "off",
+  ] as const);
   const activePlaymat =
     playmat === "adventure"
       ? page === "table" && game
@@ -1783,8 +1881,9 @@ export default function App() {
     };
     window.addEventListener("storage", refreshDeckShelf);
     return () => window.removeEventListener("storage", refreshDeckShelf);
-  }, [game, notify]);
+  }, [localGame, notify]);
   const [showAccount, setShowAccount] = useState(false);
+  const moving = scenery === "on" && !menu && !showSettings && !showAccount;
   const [previewDeck, setPreviewDeck] = useState<string | null>(null);
   const choices = useMemo<FellowshipChoices>(
     () => ({
@@ -1851,6 +1950,7 @@ export default function App() {
     return () => clearTimeout(t);
   }, [toast]);
   useEffect(() => {
+    const game = localGame;
     const warning =
       "Your latest progress could not be saved on this device. Export the adventure to keep it.";
     if (!game) {
@@ -1889,7 +1989,7 @@ export default function App() {
     };
     window.addEventListener("storage", checkOtherTabs);
     return () => window.removeEventListener("storage", checkOtherTabs);
-  }, [game, notify, saveAttempt]);
+  }, [localGame, notify, saveAttempt]);
   const useCurrentSave = () => {
     if (!game) return;
     try {
@@ -1911,10 +2011,10 @@ export default function App() {
   };
   // Finished adventures join the journey record once.
   useEffect(() => {
-    if (!game || game.status === "playing") return;
-    const added = recordGame(game);
+    if (!localGame || localGame.status === "playing") return;
+    const added = recordGame(localGame);
     if (added) setRecords(readRecords());
-  }, [game]);
+  }, [localGame]);
   useEffect(() => {
     try {
       localStorage.setItem(DECK_KEY, selectedDeck);
@@ -1926,7 +2026,16 @@ export default function App() {
     window.render_game_to_text = () =>
       JSON.stringify(
         game && page === "table"
-          ? publicState(game)
+          ? {
+              ...publicState(game),
+              online: {
+                mode: online.room.mode,
+                seat: online.room.seat,
+                joined: online.room.joined,
+                reconnecting: online.room.reconnecting,
+                waiting: online.room.waiting,
+              },
+            }
           : {
               mode: page,
               playMode,
@@ -1948,11 +2057,27 @@ export default function App() {
             },
       );
     window.advanceTime = () => Promise.resolve();
-  }, [game, page, playMode, quest.id, choices]);
-  const dispatch = (action: Action) => {
-    if (!game) return;
+  }, [game, page, playMode, quest.id, choices, online.room]);
+  const dispatch = (action: Action, fromGuest = false): boolean => {
+    if (!game) return false;
+    if (!fromGuest && !canRespond && action.type !== "SELECT_SEAT") {
+      notify("Waiting for Player " + (activeSeat(game) + 1) + ".");
+      return false;
+    }
+    if (guest) {
+      if (online.room.waiting || online.room.reconnecting) return false;
+      try {
+        // Give the player immediate feedback without committing local state.
+        applyAction(game, action);
+        return online.move(action);
+      } catch (e) {
+        notify(e instanceof Error ? e.message : "That move is unavailable.");
+        return false;
+      }
+    }
     try {
       const next = applyAction(game, action);
+      actionMotion.accepted(game, next, action, playCard);
       const milestone = detectSignificantMoment(game, next);
       if (milestone) {
         setSignificantMoment({ ...milestone, serial: ++momentSerial.current });
@@ -2324,6 +2449,17 @@ export default function App() {
     }
   };
   const nav = (p: Page) => {
+    if (guest) {
+      setMenu(false);
+      online.setOpen(true);
+      return;
+    }
+    if (
+      p !== "table" &&
+      online.room.mode === "host" &&
+      !window.confirm("Close the online table and disconnect your friends?")
+    )
+      return;
     if (menu) restoreMenuFocus.current = p === page;
     setPage(p);
     setMenu(false);
@@ -2459,7 +2595,7 @@ export default function App() {
     notify(
       backup.unreadableKeys.length
         ? "Recovery backup exported. Some browser entries could not be read."
-        : "Recovery backup exported with the saves and decks stored on this device.",
+        : "Recovery backup exported with local saves, decks and journey progress.",
     );
   };
   const importBaseline = useRef(new Map<string, string | null>());
@@ -2481,6 +2617,11 @@ export default function App() {
     addedCampaigns: ShelvedCampaign[],
   ) => {
     if (!recoveryImport) return;
+    if (candidate && online.room.mode === "host") {
+      if (!confirm("Close the online table before restoring this adventure?"))
+        return;
+      online.stop();
+    }
     if (candidate) {
       for (const [key, raw] of importBaseline.current) {
         try {
@@ -2613,10 +2754,13 @@ export default function App() {
         !imported.candidates.length &&
         !imported.decks.length &&
         !imported.shelf.length &&
-        !imported.checkpoints.length
+        !imported.checkpoints.length &&
+        !imported.records.length &&
+        !imported.treasures.length &&
+        !imported.favorites.length
       )
         throw new Error(
-          "This backup has no valid adventures, saved campaigns, checkpoints or decks. Nothing was imported.",
+          "This backup has no valid adventures, saved campaigns, checkpoints, decks, journey records, Hobbit treasures or favorite quests. Nothing was imported.",
         );
       reviewImport(imported);
     } catch (e) {
@@ -2628,6 +2772,7 @@ export default function App() {
     }
   };
   const moveThroughHistory = (direction: "undo" | "redo") => {
+    if (guest) return;
     const backward = direction === "undo";
     const next = (backward ? history : future).at(-1);
     if (!game || !next) return;
@@ -2661,6 +2806,13 @@ export default function App() {
       if (e.key === "?") {
         e.preventDefault();
         setShowSettings(true);
+        return;
+      }
+      if (e.key.toLowerCase() === "f" && document.fullscreenEnabled) {
+        e.preventDefault();
+        document
+          .querySelector<HTMLButtonElement>(".site-tools .fullscreen")
+          ?.click();
         return;
       }
       if (
@@ -2697,7 +2849,7 @@ export default function App() {
         e.preventDefault();
         moveThroughHistory(e.shiftKey ? "redo" : "undo");
       }
-      if (e.key.toLowerCase() === "b") {
+      if (!guest && e.key.toLowerCase() === "b") {
         e.preventDefault();
         setShowCheckpoints(true);
       }
@@ -2827,14 +2979,37 @@ export default function App() {
       />
     );
   };
+  const turnControls =
+    game &&
+    page === "table" &&
+    (!canRespond || online.room.waiting ? (
+      <div className="turn-actions online-wait" role="status">
+        <GlobeHemisphereWest size={20} weight="duotone" />
+        <strong>
+          {online.room.reconnecting
+            ? "Reconnecting…"
+            : online.room.waiting
+              ? "Sending move…"
+              : "Waiting for Player " + (activeSeat(game) + 1)}
+        </strong>
+      </div>
+    ) : (
+      <TurnActions
+        s={game}
+        dispatch={dispatch}
+        review={() => setShowResolution(true)}
+        decision={showChoice ? undefined : () => setShowChoice(true)}
+      />
+    ));
   const inspectedHand =
-    game && page === "table" && detail
+    game && page === "table" && detail && !readingHand
       ? game.hand.find((u) => u.code === detail.code)
       : null;
   return (
     <div
       className={`app redbook density-${density} ${page === "table" ? "playing" : ""}`}
       data-playmat={activePlaymat}
+      data-landscape={landscape[activePlaymat]}
     >
       <a className="skip-link" href="#main-content">
         Skip to content
@@ -2855,9 +3030,15 @@ export default function App() {
             : undefined
         }
         account={
-          !account.configured ? "local" : account.user ? "user" : "guest"
+          guest
+            ? "online"
+            : !account.configured
+              ? "local"
+              : account.user
+                ? "user"
+                : "guest"
         }
-        onAccount={() => setShowAccount(true)}
+        onAccount={() => (guest ? online.setOpen(true) : setShowAccount(true))}
         onPreferences={() => setShowSettings(true)}
         sound={sound}
         onSound={() => {
@@ -2869,6 +3050,9 @@ export default function App() {
         {page === "adventures" && (
           <main id="main-content" tabIndex={-1} className="lobby">
             <LandingHero
+              moving={moving}
+              paused={scenery === "off"}
+              setPaused={(value) => setScenery(value ? "off" : "on")}
               questName={quest.shortName}
               players={setupMode === "hotseat" ? seats.length : 1}
               heroes={displayHeroes.length}
@@ -2882,6 +3066,7 @@ export default function App() {
               onLearn={() => nav("guide")}
             />
             <FellowshipSetup
+              onOnline={() => online.setOpen(true)}
               mode={setupMode}
               changeMode={setSetupMode}
               seats={seats}
@@ -3084,6 +3269,7 @@ export default function App() {
                 )}
             </section>
             <QuestIndex
+              records={records}
               selected={quest.id}
               soloSetup={
                 playMode === "normal" &&
@@ -3139,7 +3325,13 @@ export default function App() {
               aria-labelledby="adventure-preview-title"
               className={`adventure-hero adventure-${quest.id}`}
             >
-              <div className={`forest-bg mat-${quest.id}`} key={quest.id} />
+              <div
+                className={`forest-bg mat-${landscape[quest.id]}`}
+                key={quest.id}
+                data-landscape={landscape[quest.id]}
+              >
+                <SceneryVideo art={landscape[quest.id]} playing={moving} />
+              </div>
               <Ambient />
               <div className="hero-copy" key={`intro-${quest.id}`}>
                 <div className="eyebrow">
@@ -3649,8 +3841,8 @@ export default function App() {
               <button onClick={() => setShowRecords(true)}>
                 Your record{" "}
                 <span>
-                  {records.length} {records.length === 1 ? "game" : "games"}{" "}
-                  <ArrowRight size={13} />
+                  {records.length} {records.length === 1 ? "game" : "games"} ·
+                  Statistics & achievements <ArrowRight size={13} />
                 </span>
               </button>
               <button onClick={() => nav("guide")}>
@@ -4064,6 +4256,18 @@ export default function App() {
             className="table-page card-table"
             data-phase={game.phase}
           >
+            <SceneryVideo
+              art={landscape[activePlaymat]}
+              playing={
+                moving &&
+                game.status === "playing" &&
+                !showLog &&
+                !detail &&
+                !showQuest &&
+                !game.choice &&
+                !game.flow?.pending
+              }
+            />
             {significantMoment &&
               !["victory", "defeat"].includes(significantMoment.kind) && (
                 <SignificantMoment
@@ -4075,7 +4279,7 @@ export default function App() {
                   dismiss={dismissMoment}
                 />
               )}
-            {!saved && (
+            {!guest && !saved && (
               <div
                 className={`save-failure-banner${conflict ? " conflict" : ""}`}
                 role="status"
@@ -4159,7 +4363,7 @@ export default function App() {
                   title={`Playmat: ${PLAYMATS[activePlaymat].name}`}
                   onClick={() => setShowSettings(true)}
                 >
-                  <span className={`playmat-swatch mat-${activePlaymat}`} />
+                  <span className="playmat-swatch" />
                   <span>{PLAYMATS[activePlaymat].name}</span>
                   <SlidersHorizontal size={13} />
                 </button>
@@ -4167,16 +4371,23 @@ export default function App() {
                   className={`save-status ${saved ? "" : "unsaved"}`}
                   role={saved ? "status" : undefined}
                   title={
-                    saved
-                      ? "Saved on this device"
-                      : "Changes are not saved on this device."
+                    guest
+                      ? "The host saves this adventure"
+                      : saved
+                        ? "Saved on this device"
+                        : "Changes are not saved on this device."
                   }
                 >
                   {saved ? <Check size={14} /> : <WarningCircle size={14} />}{" "}
-                  {saved ? "Saved on this device" : "Not saved"}
+                  {guest
+                    ? "Saved by host"
+                    : saved
+                      ? "Saved on this device"
+                      : "Not saved"}
                 </span>
                 <button
                   className="icon-button"
+                  disabled={guest}
                   aria-label="Open checkpoints"
                   title="Checkpoints · B"
                   onClick={() => setShowCheckpoints(true)}
@@ -4187,7 +4398,7 @@ export default function App() {
                   className="icon-button"
                   aria-label="Undo last action"
                   title="Undo last action · U"
-                  disabled={!history.length}
+                  disabled={guest || !history.length}
                   onClick={() => moveThroughHistory("undo")}
                 >
                   <ArrowCounterClockwise size={18} />
@@ -4196,7 +4407,7 @@ export default function App() {
                   className="icon-button"
                   aria-label="Redo last action"
                   title="Redo last action · Shift + U"
-                  disabled={!future.length}
+                  disabled={guest || !future.length}
                   onClick={() => moveThroughHistory("redo")}
                 >
                   <ArrowClockwise size={18} />
@@ -4220,7 +4431,39 @@ export default function App() {
               </div>
             </div>
             {game.table && game.table.seats.length > 1 && (
-              <FellowshipSeats s={game} dispatch={dispatch} />
+              <FellowshipSeats
+                s={game}
+                dispatch={dispatch}
+                guestSeat={guest ? online.room.seat : undefined}
+                connectedSeats={
+                  guest || online.room.mode === "host"
+                    ? online.room.joined
+                    : undefined
+                }
+                reconnecting={online.room.reconnecting}
+                online={
+                  !game.epic && (
+                    <button
+                      className="online-table-button"
+                      aria-label="Online table"
+                      onClick={() => online.setOpen(true)}
+                    >
+                      <GlobeHemisphereWest size={22} weight="duotone" />
+                      <span>
+                        {guest
+                          ? online.room.reconnecting
+                            ? "Retrying…"
+                            : online.room.waiting
+                              ? "Sending…"
+                              : "You · P" + (online.room.seat + 1)
+                          : online.room.mode === "host"
+                            ? online.room.joined.length + 1 + " online"
+                            : "Online"}
+                      </span>
+                    </button>
+                  )
+                }
+              />
             )}
             {(game.prisoner || game.captiveMendor) && (
               <div className="prisoner-banner">
@@ -4373,7 +4616,7 @@ export default function App() {
                   }}
                 />
                 <TableDecks
-                  s={game}
+                  s={handView ?? game}
                   kind="player"
                   openDiscard={() => {
                     setPile("player");
@@ -4396,6 +4639,7 @@ export default function App() {
                         <Eye size={15} aria-hidden="true" />{" "}
                         <AnimatedNumber value={stagingThreat(game)} /> threat
                       </span>
+                      <RowNavigation label="Staging" />
                     </div>
                     <motion.div layoutScroll className="board-cards">
                       {ordinaryStaging.map(renderStagingCard)}
@@ -4422,6 +4666,7 @@ export default function App() {
                           <Compass size={15} /> Stormcaller's area
                         </span>
                         <span>Stage {game.stormcaller.enemyStage}</span>
+                        <RowNavigation label="Stormcaller" />
                       </div>
                       <StormcallerQuestSummary s={game} inspect={setDetail} />
                       <motion.div layoutScroll className="board-cards">
@@ -4445,6 +4690,7 @@ export default function App() {
                           <Shield size={15} /> Controlled
                         </span>
                         <span>{game.assaultOsgiliath.controlled.length}</span>
+                        <RowNavigation label="Controlled locations" />
                       </div>
                       <motion.div layoutScroll className="board-cards">
                         {game.assaultOsgiliath.controlled.map((u) => (
@@ -4466,6 +4712,7 @@ export default function App() {
                         <span>
                           <Sword size={15} /> Engaged enemies
                         </span>
+                        <RowNavigation label="Engaged enemies" />
                       </div>
                       <motion.div layoutScroll className="board-cards">
                         {allEngaged(game).map((u) => (
@@ -4536,6 +4783,7 @@ export default function App() {
                         <FellowshipResources s={game} />
                       )}
                     </span>
+                    <RowNavigation label="Fellowship" />
                   </div>
                   {game.phase === "quest" && emynMuilMustCommit(game) && (
                     <p className="quest-selection-note" role="status">
@@ -4613,14 +4861,20 @@ export default function App() {
                   </motion.div>
                 </motion.div>
                 <Hand
-                  key={game.table?.active ?? "classic"}
-                  s={game}
+                  key={
+                    readingHand ? "waiting" : (game.table?.active ?? "classic")
+                  }
+                  s={handView ?? game}
+                  readOnly={readingHand}
                   inspect={(u) => setDetail(card(u.code))}
                   play={beginPlay}
                   playDeck={beginDeckPlay}
                   dispatch={dispatch}
                   art={(u) => <Art c={card(u.code)} />}
-                  onPiles={() => setShowPiles(true)}
+                  onPiles={() => {
+                    setPile("player");
+                    setShowPiles(true);
+                  }}
                 />
               </section>
               <aside className="turn-panel">
@@ -4632,15 +4886,12 @@ export default function App() {
                   </div>
                 )}
                 <h2 key={game.phase} className="phase-title">
-                  {phaseTitle(game)}
+                  {readingHand && game.phase === "setup"
+                    ? "Opening hands"
+                    : phaseTitle(game)}
                 </h2>
-                <TurnActions
-                  s={game}
-                  dispatch={dispatch}
-                  review={() => setShowResolution(true)}
-                  decision={showChoice ? undefined : () => setShowChoice(true)}
-                />
-                <ThreatCounter s={game} inspect={setDetail} />
+                {turnControls}
+                <ThreatCounter s={handView ?? game} inspect={setDetail} />
                 {!!game.pendingWolfReturns?.length && (
                   <p className="turn-tip">
                     {game.pendingWolfReturns.length} Wolf Rider shadow
@@ -4675,11 +4926,13 @@ export default function App() {
                   <div className="turn-tip">
                     {game.phase === "quest"
                       ? "Click a ready character to select it. Click again to unselect."
-                      : game.phase === "planning"
-                        ? `${game.hand.filter((u) => !playReason(game, u)).length} cards playable · Inspect a card for its rules and costs.`
-                        : game.phase === "defense"
-                          ? "Your defender exhausts. Damage is attack minus defense, after shadows."
-                          : "Hover to preview a card. Click to read its full rules."}
+                      : readingHand
+                        ? "You can inspect your hand while you wait."
+                        : game.phase === "planning"
+                          ? `${game.hand.filter((u) => !playReason(game, u)).length} cards playable · Inspect a card for its rules and costs.`
+                          : game.phase === "defense"
+                            ? "Your defender exhausts. Damage is attack minus defense, after shadows."
+                            : "Hover to preview a card. Click to read its full rules."}
                   </div>
                 </details>
                 {game.lastQuest &&
@@ -4761,20 +5014,19 @@ export default function App() {
                 <div>
                   <small>
                     {game.phase === "setup" ? "Setup" : `Round ${game.round}`}
-                    <span aria-label={`${game.threat} threat`}>
+                    <span aria-label={`${(handView ?? game).threat} threat`}>
                       <Eye size={14} aria-hidden="true" />
-                      <AnimatedNumber value={game.threat} />
+                      <AnimatedNumber value={(handView ?? game).threat} />
                     </span>
                   </small>
-                  <strong>{phaseTitle(game)}</strong>
+                  <strong>
+                    {readingHand && game.phase === "setup"
+                      ? "Opening hands"
+                      : phaseTitle(game)}
+                  </strong>
                 </div>
-                <TurnActions
-                  s={game}
-                  dispatch={dispatch}
-                  review={() => setShowResolution(true)}
-                  decision={showChoice ? undefined : () => setShowChoice(true)}
-                />
-                <TableNavigation />
+                {turnControls}
+                <TableNavigation s={game} />
               </footer>
             )}
           </main>
@@ -4794,6 +5046,7 @@ export default function App() {
       )}
       {page === "table" &&
         game &&
+        !guest &&
         tutorial === "pending" &&
         !game.flow?.pending &&
         !game.choice && (
@@ -4864,12 +5117,15 @@ export default function App() {
           title="Your journey record"
           onClose={() => setShowRecords(false)}
         >
-          <JourneyRecord records={records} onClear={() => setRecords([])} />
+          <Suspense fallback={<p role="status">Opening your record…</p>}>
+            <JourneyRecord records={records} onClear={() => setRecords([])} />
+          </Suspense>
         </Modal>
       )}
       {recoveryImport && (
         <RecoveryChooser
           imported={recoveryImport}
+          onProgress={() => setRecords(readRecords())}
           decks={decks}
           campaigns={campaignShelf}
           onRestore={restoreImport}
@@ -4898,9 +5154,37 @@ export default function App() {
       {showSettings && (
         <Modal
           title="Make the table yours"
+          className="table-settings"
           onClose={() => setShowSettings(false)}
         >
+          <nav
+            className="settings-jumps"
+            aria-label="Table preference sections"
+          >
+            {[
+              ["Playmat", ".table-collection"],
+              ["Audio", ".audio-settings"],
+              ["Gameplay", ".gameplay-settings"],
+              ["Shortcuts", ".keyboard-guide"],
+            ].map(([title, selector]) => (
+              <button
+                type="button"
+                key={title}
+                onClick={(event) => {
+                  const section = event.currentTarget
+                    .closest("dialog")
+                    ?.querySelector<HTMLElement>(selector);
+                  section?.scrollIntoView({ block: "start" });
+                  section?.focus({ preventScroll: true });
+                }}
+              >
+                {title}
+              </button>
+            ))}
+          </nav>
           <TableCollection
+            animate={scenery === "on"}
+            setAnimate={(value) => setScenery(value ? "on" : "off")}
             selected={playmat}
             active={activePlaymat}
             select={setPlaymat}
@@ -4916,8 +5200,7 @@ export default function App() {
             setMuted={audio.setMuted}
             setVolume={audio.setVolume}
           />
-          <OfflineSettings />
-          <div className="preference-section">
+          <div className="preference-section gameplay-settings" tabIndex={-1}>
             <h3>Card density</h3>
             <p>Choose more room to read, or more cards on screen.</p>
             <div className="preference-segments">
@@ -4993,7 +5276,8 @@ export default function App() {
               onChange={(e) => setCoach(e.target.checked ? "on" : "off")}
             />
           </label>
-          <div className="keyboard-guide">
+          <OfflineSettings />
+          <div className="keyboard-guide" tabIndex={-1}>
             <h3>
               <Keyboard size={19} />
               Keyboard shortcuts
@@ -5041,6 +5325,14 @@ export default function App() {
                   <kbd>?</kbd>
                 </dd>
               </div>
+              {document.fullscreenEnabled && (
+                <div>
+                  <dt>Toggle fullscreen</dt>
+                  <dd>
+                    <kbd>F</kbd>
+                  </dd>
+                </div>
+              )}
               <div>
                 <dt>Close a card or menu</dt>
                 <dd>
@@ -5048,7 +5340,7 @@ export default function App() {
                 </dd>
               </div>
             </dl>
-            <p>Shortcuts pause while you’re typing or making a choice.</p>
+            <p>Game shortcuts pause while you’re typing or making a choice.</p>
           </div>
         </Modal>
       )}
@@ -5238,7 +5530,7 @@ export default function App() {
           </div>
         </Modal>
       )}
-      {showPiles && game && (
+      {showPiles && game && handView && (
         <Modal title="Discard piles" onClose={() => setShowPiles(false)}>
           <div className="preference-segments">
             {(["player", "encounter"] as const).map((p) => (
@@ -5248,19 +5540,21 @@ export default function App() {
                 onClick={() => setPile(p)}
               >
                 {p === "player"
-                  ? `Your cards · ${game.discard.length}`
+                  ? `Your cards · ${handView.discard.length}`
                   : `Encounters · ${game.encounterDiscard.length}`}
               </button>
             ))}
           </div>
           <p className="pile-note">
             Only discarded cards are shown.{" "}
-            {pile === "player" ? game.deck.length : game.encounterDeck.length}{" "}
+            {pile === "player"
+              ? handView.deck.length
+              : game.encounterDeck.length}{" "}
             cards remain in the {pile === "player" ? "player" : "encounter"}{" "}
             deck.
           </p>
           <div className="pile-list">
-            {[...(pile === "player" ? game.discard : game.encounterDiscard)]
+            {[...(pile === "player" ? handView.discard : game.encounterDiscard)]
               .reverse()
               .map((code, i) => (
                 <div className="pile-entry" key={`${code}-${i}`}>
@@ -5275,6 +5569,7 @@ export default function App() {
                     <Info size={17} />
                   </button>
                   {pile === "player" &&
+                    !readingHand &&
                     // Durin's Dagger: an Ered Mithrin campaign treasure.
                     ["10121", "10145", "12006", ERED.dagger].includes(code) &&
                     (() => {
@@ -5301,7 +5596,7 @@ export default function App() {
                 </div>
               ))}
           </div>
-          {!(pile === "player" ? game.discard : game.encounterDiscard)
+          {!(pile === "player" ? handView.discard : game.encounterDiscard)
             .length && (
             <div className="empty-zone">
               <Stack size={30} />
@@ -5518,19 +5813,26 @@ export default function App() {
           </div>
         </Modal>
       )}
-      {game?.flow?.pending && page === "table" && showResolution && (
-        <ResolutionDialog
-          s={game}
-          inspect={setDetail}
-          continueGame={(stepId) => dispatch({ type: "CONTINUE", stepId })}
-          viewTable={() => setShowResolution(false)}
-          openLog={() => setShowLog(true)}
-        />
-      )}
+      {game?.flow?.pending &&
+        page === "table" &&
+        canRespond &&
+        !online.room.waiting &&
+        showResolution && (
+          <ResolutionDialog
+            s={game}
+            live={actionMotion.live}
+            inspect={setDetail}
+            continueGame={(stepId) => dispatch({ type: "CONTINUE", stepId })}
+            viewTable={() => setShowResolution(false)}
+            openLog={() => setShowLog(true)}
+          />
+        )}
       {game &&
         game.choice &&
         !game.flow?.pending &&
         page === "table" &&
+        canRespond &&
+        !online.room.waiting &&
         showChoice && (
           <ChoiceDialog
             onMinimize={minimizeChoice}
@@ -5829,7 +6131,7 @@ export default function App() {
                       >
                         <Minus size={14} />
                       </button>
-                      <span>{payment[h.id] ?? 0}</span>
+                      <PaymentAmount value={payment[h.id] ?? 0} />
                       <button
                         disabled={(payment[h.id] ?? 0) >= h.resources}
                         onClick={() =>
@@ -5875,29 +6177,7 @@ export default function App() {
           wide
           className="chronicle-dialog"
         >
-          {game.flow?.history.length ? (
-            <ResolutionChronicle s={game} inspect={setDetail} />
-          ) : null}
-          <details
-            className="chronicle-rules-log"
-            open={!game.flow?.history.length}
-          >
-            <summary>
-              <Scroll size={16} /> Detailed rules log{" "}
-              <span>{game.log.length} entries</span>
-            </summary>
-            <div className="full-log">
-              {game.log
-                .slice()
-                .reverse()
-                .map((l) => (
-                  <div className={l.kind} key={l.id}>
-                    <span>R{l.round || "—"}</span>
-                    <p>{l.text}</p>
-                  </div>
-                ))}
-            </div>
-          </details>
+          <ResolutionChronicle s={game} inspect={setDetail} />
         </Modal>
       )}
       {interlude && game?.campaign && (
@@ -6279,54 +6559,19 @@ export default function App() {
         game.status !== "playing" &&
         !game.flow?.pending &&
         page === "table" &&
+        !guest &&
         !interlude && (
-          <Modal
-            title={
-              game.status === "won"
-                ? "Beyond the shadow"
-                : "The fellowship has fallen"
-            }
+          <Epilogue
+            game={game}
+            campaignComplete={!!game.campaign && !nextChapterOf(game.campaign)}
+            records={records}
+            moving={moving && !showLog && !detail && !showRecords}
+            moment={significantMoment}
+            dismiss={dismissMoment}
+            openLog={() => setShowLog(true)}
+            openRecord={() => setShowRecords(true)}
           >
             <div className="endgame">
-              <div className="endgame-moment-slot">
-                {significantMoment &&
-                ["victory", "defeat"].includes(significantMoment.kind) ? (
-                  <SignificantMoment
-                    key={significantMoment.serial}
-                    moment={significantMoment}
-                    inline
-                    dismiss={dismissMoment}
-                  />
-                ) : game.status === "won" ? (
-                  <Tree size={64} weight="thin" />
-                ) : (
-                  <Moon size={64} weight="thin" />
-                )}
-              </div>
-              <h2>
-                {game.status === "won"
-                  ? game.campaign && !nextChapterOf(game.campaign)
-                    ? "Your tale is complete."
-                    : `${scenario(game.scenarioId).shortName} lies behind you.`
-                  : "Every journey leaves a story."}
-              </h2>
-              <p>{game.reason}</p>
-              <div>
-                <span>
-                  <strong>{game.round}</strong>Rounds
-                </span>
-                <span>
-                  <strong>{game.threat}</strong>Threat
-                </span>
-                {game.status === "won" && (
-                  <span>
-                    <strong>{score(game)}</strong>Final score
-                  </span>
-                )}
-              </div>
-              {game.campaign && (
-                <CampaignJournal game={game} inspect={setDetail} />
-              )}
               {game.status === "won" && game.campaign?.resolution ? (
                 <SagaResolution
                   game={game}
@@ -6459,12 +6704,52 @@ export default function App() {
                       : ""}
                   </p>
                 )}
-              <button className="text-link" onClick={() => nav("adventures")}>
-                Return to adventures
-              </button>
+              {game.campaign && (
+                <CampaignJournal game={game} inspect={setDetail} />
+              )}
+              {(game.campaign || game.status === "lost") && (
+                <button className="text-link" onClick={() => nav("adventures")}>
+                  Return to adventures
+                </button>
+              )}
             </div>
-          </Modal>
+          </Epilogue>
         )}
+      {guest && game && game.status !== "playing" && !game.flow?.pending && (
+        <Modal title={game.status === "won" ? "Victory" : "Defeat"}>
+          <p>
+            {scenario(game.scenarioId).name} · Round {game.round}. Your host
+            keeps the save.
+          </p>
+          <button className="primary" onClick={() => online.stop()}>
+            Leave table
+          </button>
+        </Modal>
+      )}
+      {online.open && (
+        <Suspense
+          fallback={
+            <p className="toast" role="status">
+              Opening online table…
+            </p>
+          }
+        >
+          <OnlineDialog
+            online={online}
+            game={page === "table" ? game : null}
+            prepare={() => {
+              setSetupMode("hotseat");
+              if (seats.length < 2)
+                setSeats(expandSeats(seats, 2, decks) ?? seats);
+              requestAnimationFrame(() =>
+                document
+                  .getElementById("fellowship-setup")
+                  ?.scrollIntoView({ block: "start" }),
+              );
+            }}
+          />
+        </Suspense>
+      )}
     </div>
   );
 }

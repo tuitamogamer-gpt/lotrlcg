@@ -31,6 +31,7 @@ export {
   availableAbilities,
   applyAction,
   score,
+  scoreBreakdown,
   publicState,
 } from "./actions";
 export { validateSave, restoreSave } from "./save";

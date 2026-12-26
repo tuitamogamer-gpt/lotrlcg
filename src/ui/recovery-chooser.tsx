@@ -8,17 +8,85 @@ import { MAX_CUSTOM_DECKS, type CustomDeck } from "../game/decks";
 import { scenario } from "../game/scenarios";
 import { CAMPAIGN_SHELF_LIMIT, type ShelvedCampaign } from "./campaign-shelf";
 import { Modal } from "./modal";
+import { FAVORITES_KEY } from "./quest-favorites";
+import { RECORD_LIMIT } from "./records";
+import { planProgressImport, storeProgressImport } from "./recovery-progress";
 import {
   planShelfImport,
   type RecoveryCandidate,
   type RecoveryImport,
 } from "./save-recovery";
 
+function ProgressReview({
+  imported,
+  onProgress,
+}: {
+  imported: RecoveryImport;
+  onProgress: () => void;
+}) {
+  const [plans] = useState(() => planProgressImport(imported));
+  const [saved, setSaved] = useState<string[]>([]);
+  const [error, setError] = useState("");
+  if (!plans.length) return null;
+  return (
+    <section className="preference-section recovery-progress">
+      <h3>Journey progress</h3>
+      <p>
+        Add these separately before restoring an adventure. Existing progress
+        and active games stay on this device.
+      </p>
+      {plans.map((plan) => (
+        <div key={plan.key}>
+          {plan.blocked ? (
+            <p role="alert">
+              Could not read your local {plan.label}. They will be kept intact.
+            </p>
+          ) : saved.includes(plan.key) ? (
+            <p role="status">
+              Added {plan.label} ({plan.count}).
+            </p>
+          ) : plan.count ? (
+            <button
+              type="button"
+              className="secondary"
+              onClick={() => {
+                try {
+                  if (!storeProgressImport(plan)) return;
+                } catch (e) {
+                  setError((e as Error).message);
+                  return;
+                }
+                setError("");
+                setSaved((keys) => [...keys, plan.key]);
+                if (plan.key === FAVORITES_KEY)
+                  window.dispatchEvent(new Event(FAVORITES_KEY));
+                onProgress();
+              }}
+            >
+              Add {plan.label} ({plan.count})
+            </button>
+          ) : !plan.overflow ? (
+            <p>All {plan.label} are already on this device.</p>
+          ) : null}
+          {plan.overflow > 0 && (
+            <p>
+              Your history holds {RECORD_LIMIT} games. Keeping all local records
+              and skipping {plan.overflow} older games from this backup.
+            </p>
+          )}
+        </div>
+      ))}
+      {error && <p role="alert">{error}</p>}
+    </section>
+  );
+}
+
 export function RecoveryChooser({
   imported,
   decks,
   campaigns,
   onRestore,
+  onProgress,
   onClose,
 }: {
   imported: RecoveryImport;
@@ -29,6 +97,7 @@ export function RecoveryChooser({
     decks: CustomDeck[],
     campaigns: ShelvedCampaign[],
   ) => void;
+  onProgress: () => void;
   onClose: () => void;
 }) {
   const deckPlan = planShelfImport(decks, imported.decks, MAX_CUSTOM_DECKS);
@@ -70,7 +139,7 @@ export function RecoveryChooser({
       {(newDecks.length > 0 || newCampaigns.length > 0) && (
         <p>
           {both || single
-            ? "Restoring an adventure also adds the lists below."
+            ? "Restoring an adventure also adds these decks and saved campaigns."
             : "Your active adventures stay unchanged."}{" "}
           Existing decks and saved campaigns are kept.
         </p>
@@ -115,6 +184,7 @@ export function RecoveryChooser({
           {campaignPlan.overflow} that will not fit.
         </p>
       )}
+      <ProgressReview imported={imported} onProgress={onProgress} />
       {imported.checkpoints.length > 0 && (
         <section className="preference-section">
           <h3>Checkpoints</h3>

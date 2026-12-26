@@ -1,12 +1,21 @@
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
+import type { KeyboardEvent } from "react";
 import {
   ArrowCounterClockwise,
+  ArrowUp,
   Check,
+  Coins,
+  Eye,
+  Feather,
+  Flag,
+  Heart,
   ListBullets,
   MagnifyingGlass,
   Plus,
   Scales,
+  Shield,
   SquaresFour,
+  Sword,
   X,
 } from "@phosphor-icons/react";
 import { cards, playerCards } from "../game/cards";
@@ -42,6 +51,56 @@ const playerTypes = new Set([
   "treasure",
 ]);
 
+const readings = [
+  ["cost", "Cost", Coins],
+  ["threat", "Threat", Eye],
+  ["willpower", "Willpower", Feather],
+  ["attack", "Attack", Sword],
+  ["defense", "Defense", Shield],
+  ["health", "Hit points", Heart],
+  ["quest", "Quest points", Flag],
+] as const;
+type Reading = (typeof readings)[number][0];
+
+function printed(card: Card, key: Reading) {
+  // A quest's "cost" field is its stage, not a resource payment.
+  if (key === "cost" && card.type_code === "quest") return;
+  return card.printed_stats?.[key] ?? card[key];
+}
+
+function PrintedStats({ card }: { card: Card }) {
+  const visible = readings.flatMap(([key, label, Icon]) => {
+    const value = printed(card, key);
+    if (value == null || value === "") return [];
+    const name =
+      key === "threat" && card.type_code === "hero" ? "Threat cost" : label;
+    const description = `${name} ${value}`;
+    return [
+      <span
+        key={key}
+        data-stat={key}
+        role="img"
+        aria-label={description}
+        title={description}
+      >
+        <Icon weight="duotone" size={16} aria-hidden="true" />
+        {value}
+      </span>,
+    ];
+  });
+  return visible.length ? (
+    <span className="library-stats">{visible}</span>
+  ) : null;
+}
+
+function rank(card: Card, key: Reading) {
+  const value = printed(card, key);
+  // Keep missing, variable and nonnumeric values after all numeric entries.
+  if (value == null || value === "" || !Number.isFinite(Number(value)))
+    return Infinity;
+  return (key === "cost" || key === "threat" ? 1 : -1) * Number(value);
+}
+
 export default function Library({
   inspect,
   notify,
@@ -70,7 +129,77 @@ export default function Library({
   const [picks, setPicks] = useState<string[]>([]);
   const [comparing, setComparing] = useState(false);
   const search = useRef<HTMLInputElement>(null);
+  const grid = useRef<HTMLDivElement>(null);
   const pairAction = useRef<HTMLButtonElement>(null);
+  function findAgain() {
+    search.current?.focus();
+    search.current?.select();
+    search.current?.scrollIntoView({ block: "center" });
+  }
+  function browse(event: KeyboardEvent<HTMLElement>) {
+    if (
+      event.altKey ||
+      event.ctrlKey ||
+      event.metaKey ||
+      event.shiftKey ||
+      event.nativeEvent.isComposing
+    )
+      return;
+    const target = event.target;
+    if (
+      !(target instanceof HTMLElement) ||
+      target.closest("dialog, select, textarea, [contenteditable]")
+    )
+      return;
+    if (target === search.current) {
+      if (event.key === "Escape" && query) {
+        event.preventDefault();
+        setQuery("");
+        setLimit(32);
+      } else if (
+        (event.key === "ArrowDown" || event.key === "Enter") &&
+        found.length &&
+        grid.current
+      ) {
+        event.preventDefault();
+        grid.current.querySelector<HTMLButtonElement>(".catalog-card")?.focus();
+      }
+      return;
+    }
+    if (target instanceof HTMLInputElement) return;
+    if (
+      event.key === "/" ||
+      (event.key === "Escape" && grid.current?.contains(target))
+    ) {
+      event.preventDefault();
+      findAgain();
+      return;
+    }
+    if (
+      !grid.current ||
+      !target.matches(".catalog-card") ||
+      !event.key.startsWith("Arrow")
+    )
+      return;
+    const buttons = Array.from(
+      grid.current.querySelectorAll<HTMLButtonElement>(".catalog-card"),
+    );
+    const index = buttons.findIndex((button) => button === target);
+    const columns = getComputedStyle(grid.current).gridTemplateColumns.split(
+      " ",
+    ).length;
+    const offset =
+      event.key === "ArrowUp"
+        ? -columns
+        : event.key === "ArrowDown"
+          ? columns
+          : event.key === "ArrowLeft"
+            ? -1
+            : 1;
+    event.preventDefault();
+    if (index + offset < 0) findAgain();
+    else buttons[index + offset]?.focus();
+  }
   const byCode = useMemo(
     () => new Map(catalog.map((c) => [c.code, c])),
     [catalog],
@@ -164,6 +293,8 @@ export default function Library({
       result.sort((a, b) =>
         alphabetical.compare(a.pack_name ?? "", b.pack_name ?? ""),
       );
+    const stat = readings.find(([key]) => key === order)?.[0];
+    if (stat) result.sort((a, b) => rank(a, stat) - rank(b, stat));
     return result;
   }, [
     matches,
@@ -187,7 +318,12 @@ export default function Library({
     setLimit(32);
   };
   return (
-    <main id="main-content" tabIndex={-1} className="content-page library">
+    <main
+      id="main-content"
+      tabIndex={-1}
+      className="content-page library"
+      onKeyDown={browse}
+    >
       <div className="page-heading">
         <div>
           <h1>Card library</h1>
@@ -245,6 +381,7 @@ export default function Library({
             <MagnifyingGlass size={19} />
             <input
               ref={search}
+              aria-keyshortcuts="/"
               aria-label={
                 section === "scenarios" ? "Search scenarios" : "Search cards"
               }
@@ -259,6 +396,7 @@ export default function Library({
                 setLimit(32);
               }}
             />
+            <kbd aria-hidden="true">/</kbd>
           </label>
           {section !== "scenarios" && (
             <>
@@ -336,7 +474,13 @@ export default function Library({
         edition !== "all" ||
         scripted) && (
         <div className="catalog-active-filters">
-          <button className="text-link" onClick={clear}>
+          <button
+            className="text-link"
+            onClick={() => {
+              clear();
+              search.current?.focus();
+            }}
+          >
             <X size={18} /> Clear filters
           </button>
         </div>
@@ -399,6 +543,13 @@ export default function Library({
               </option>
               <option value="name">Name A–Z</option>
               <option value="pack">Release A–Z</option>
+              <optgroup label="Printed values">
+                {readings.map(([key, label]) => (
+                  <option key={key} value={key}>
+                    {label} {key === "cost" || key === "threat" ? "↑" : "↓"}
+                  </option>
+                ))}
+              </optgroup>
             </select>
             <div className="catalog-view" role="group" aria-label="Card layout">
               <button
@@ -419,7 +570,7 @@ export default function Library({
               </button>
             </div>
           </div>
-          <div className={`catalog-grid ${list ? "is-list" : ""}`}>
+          <div ref={grid} className={`catalog-grid ${list ? "is-list" : ""}`}>
             {found.slice(0, limit).map((c) => {
               const picked = picks.includes(c.code);
               return (
@@ -440,6 +591,7 @@ export default function Library({
                         <Check size={14} weight="bold" aria-label="Scripted" />
                       )}
                     </small>
+                    <PrintedStats card={c} />
                     {list && <span className="catalog-code">{c.code}</span>}
                   </button>
                   <button
@@ -471,13 +623,20 @@ export default function Library({
               <p>Try another name, trait, or filter.</p>
             </div>
           )}
-          {found.length > limit && (
-            <button
-              className="secondary load-more"
-              onClick={() => setLimit((v) => v + 32)}
-            >
-              Show more cards <Plus size={16} />
-            </button>
+          {found.length > 8 && (
+            <div className="library-more">
+              {found.length > limit && (
+                <button
+                  className="secondary load-more"
+                  onClick={() => setLimit((v) => v + 32)}
+                >
+                  Show more cards <Plus size={16} />
+                </button>
+              )}
+              <button className="text-link" onClick={findAgain}>
+                <ArrowUp size={16} /> Back to search
+              </button>
+            </div>
           )}
           {selected.length > 0 && (
             <aside
@@ -505,10 +664,7 @@ export default function Library({
                 <button
                   ref={pairAction}
                   className="library-pair-go"
-                  onClick={() => {
-                    search.current?.focus();
-                    search.current?.select();
-                  }}
+                  onClick={findAgain}
                 >
                   <MagnifyingGlass size={18} /> Find a second card
                 </button>

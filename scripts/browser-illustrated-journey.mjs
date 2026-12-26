@@ -41,7 +41,13 @@ try {
     await p.locator(".app").getAttribute("data-playmat"),
     "ranger-table",
   );
-  assert.equal(await hero.getAttribute("data-scene"), "high-pass");
+  assert.equal(await hero.getAttribute("data-scene"), "sunwood");
+  await p.waitForFunction(
+    () => document.querySelector(".landing-hero video")?.currentTime > 0.05,
+  );
+  const video = hero.locator("video");
+  assert.ok(await video.evaluate((el) => el.muted && el.loop));
+  assert.equal(await hero.locator(".scene-picker img").count(), 8);
   if (await p.evaluate(() => document.fullscreenEnabled)) {
     await click("Enter fullscreen");
     await p.waitForFunction(() => !!document.fullscreenElement);
@@ -49,6 +55,9 @@ try {
     await p.waitForFunction(() => !document.fullscreenElement);
   }
   await click("Pause scenery");
+  await p.waitForFunction(
+    () => document.querySelector(".landing-hero video")?.paused,
+  );
   assert.equal(
     await timer.evaluate((node) => getComputedStyle(node).animationPlayState),
     "paused",
@@ -57,18 +66,30 @@ try {
   await imageReady();
   assert.equal(await hero.getAttribute("data-scene"), "river-dawn");
   await click("Resume scenery");
-  const video = hero.locator("video");
   await p.waitForFunction(
-    () => document.querySelector(".river-playing")?.currentTime > 0.05,
+    () =>
+      document.querySelector(".landing-hero .is-playing")?.currentTime > 0.05,
   );
   await click("Pause scenery");
   await p.waitForFunction(
-    () => document.querySelector(".river-playing")?.paused,
+    () => document.querySelector(".landing-hero .is-playing")?.paused,
   );
   assert.ok(await video.evaluate((el) => el.muted));
   await click("Resume scenery");
   await timer.evaluate((el) => el.getAnimations()[0].finish());
   await p.locator('.landing-hero[data-scene="dol-guldur"]').waitFor();
+  await click("Show The Winter Pass");
+  await p
+    .locator('.landing-drift img.is-active[src="/art/frostpass.webp"]')
+    .waitFor();
+  await p.keyboard.press("ArrowRight");
+  await p
+    .locator('.landing-drift img.is-active[src="/art/underhalls.webp"]')
+    .waitFor();
+  await p.keyboard.press("ArrowLeft");
+  await p
+    .locator('.landing-drift img.is-active[src="/art/frostpass.webp"]')
+    .waitFor();
   await click("Choose your adventure");
   await p.locator('.landing-hero[data-moving="false"]').waitFor();
   assert.equal(
@@ -77,6 +98,7 @@ try {
   );
   await p.emulateMedia({ reducedMotion: "reduce" });
   await p.locator(".landing-playback").waitFor({ state: "detached" });
+  assert.equal(await p.locator("video.scenery-video").count(), 0);
   await p.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
   await click("Show The High Pass");
   assert.equal(await hero.getAttribute("data-moving"), "false");
@@ -116,8 +138,9 @@ try {
       .evaluateAll((nodes) =>
         nodes.map((el) => getComputedStyle(el).backgroundImage),
       );
-    assert.equal(artwork.length, 7);
-    assert.equal(new Set(artwork).size, 7);
+    assert.equal(artwork.length, 12);
+    assert.equal(new Set(artwork).size, 12);
+    assert.equal(await p.locator(".playmat-thumbnail .film-icon").count(), 5);
     assert.ok(!artwork.includes("none"));
     assert.ok(
       await p
@@ -130,11 +153,26 @@ try {
   }
   await p.reload();
   await p.locator(".landing-hero").waitFor();
+  assert.equal(await hero.getAttribute("data-scene"), "high-pass");
   assert.equal(
     await p.locator(".app").getAttribute("data-playmat"),
     "we-must-away-ere-break-of-day",
   );
   await click("Table preferences");
+  const sections = p.getByRole("navigation", {
+    name: "Table preference sections",
+  });
+  for (const [name, selector] of [
+    ["Audio", ".audio-settings"],
+    ["Gameplay", ".gameplay-settings"],
+    ["Shortcuts", ".keyboard-guide"],
+    ["Playmat", ".table-collection"],
+  ]) {
+    await sections.getByRole("button", { name }).click();
+    assert.ok(
+      await p.locator(selector).evaluate((el) => el === document.activeElement),
+    );
+  }
   await p.getByRole("checkbox", { name: /Follow the adventure/ }).check();
   await p.keyboard.press("Escape");
   await p.locator(".landing-ready").click();
@@ -146,9 +184,26 @@ try {
     await p.locator(".app").getAttribute("data-playmat"),
     "mirkwood",
   );
+  assert.equal(
+    await p.locator(".app").getAttribute("data-landscape"),
+    "sunwood",
+  );
+  await p.emulateMedia({ reducedMotion: "no-preference" });
+  await p.waitForFunction(
+    () =>
+      document.querySelector("#adventure-preview .is-playing")?.currentTime >
+      0.05,
+  );
+  await click("Table preferences");
+  await p.getByRole("checkbox", { name: /Animate scenery/ }).uncheck();
+  await p.keyboard.press("Escape");
+  await p.reload();
+  await p.locator('.landing-hero[data-moving="false"]').waitFor();
+  await p.getByRole("button", { name: "Resume scenery" }).waitFor();
+  assert.equal(await p.locator(".scenery-video[src]").count(), 0);
   assert.deepEqual(errors, []);
   console.log(
-    "PASS scenery controls, visibility, reduced motion, eight viewports, seven playmats, persistence and review focus",
+    "PASS scenery controls, visibility, reduced motion, eight viewports, twelve playmats, persistence and review focus",
   );
 } finally {
   await browser.close();

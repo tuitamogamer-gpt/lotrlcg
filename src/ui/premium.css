@@ -1,210 +1,130 @@
-/* Tabletop artwork; every counter and control remains live HTML. */
-.redbook[data-playmat="lost-in-mirkwood"],
-.mat-lost-in-mirkwood,
-.redbook[data-playmat="the-mumakil"],
-.mat-the-mumakil,
-.redbook[data-playmat="mirkwood"],
-.mat-mirkwood,
-.redbook[data-playmat="into-fangorn"],
-.mat-into-fangorn,
-.redbook[data-playmat="the-three-trials"],
-.mat-the-three-trials,
-.redbook[data-playmat="return-to-mirkwood"],
-.mat-return-to-mirkwood {
-  --playmat-art: url("/art/premium/mirkwood.webp");
-  --mat-shade: #071e176b;
-  --mat-tint: #173127;
-}
-.redbook[data-playmat="into-ithilien"],
-.mat-into-ithilien,
-.redbook[data-playmat="the-druadan-forest"],
-.mat-the-druadan-forest {
-  --playmat-art: url("/art/premium/mirkwood.webp");
-  --mat-shade: #071e176b;
-  --mat-tint: #173127;
-}
-.redbook[data-playmat="challenge-of-the-wainriders"],
-.mat-challenge-of-the-wainriders,
-.redbook[data-playmat="the-river-running"],
-.mat-the-river-running,
-.redbook[data-playmat="journey-up-the-anduin"],
-.mat-journey-up-the-anduin,
-.redbook[data-playmat="the-crossings-of-poros"],
-.mat-the-crossings-of-poros,
-.redbook[data-playmat="race-across-harad"],
-.mat-race-across-harad,
-.redbook[data-playmat="wastes-of-eriador"],
-.mat-wastes-of-eriador,
-.redbook[data-playmat="across-the-ettenmoors"],
-.mat-across-the-ettenmoors,
-.redbook[data-playmat="anduin"],
-.redbook[data-playmat="voyage-across-belegaer"],
-.mat-voyage-across-belegaer,
-.redbook[data-playmat="flight-of-the-stormcaller"],
-.mat-flight-of-the-stormcaller,
-.redbook[data-playmat="the-fate-of-numenor"],
-.mat-the-fate-of-numenor,
-.redbook[data-playmat="raid-on-the-grey-havens"],
-.mat-raid-on-the-grey-havens,
-.redbook[data-playmat="the-dunland-trap"],
-.mat-the-dunland-trap,
-.redbook[data-playmat="fords-of-isen"],
-.mat-fords-of-isen,
-.redbook[data-playmat="hunt-for-gollum"],
-.redbook[data-playmat="conflict-at-the-carrock"],
-.mat-anduin,
-.mat-hunt-for-gollum,
-.mat-conflict-at-the-carrock,
-.redbook[data-playmat="hills-of-emyn-muil"],
-.mat-hills-of-emyn-muil,
-.redbook[data-playmat="journey-to-rhosgobel"],
-.mat-journey-to-rhosgobel,
-.redbook[data-playmat="the-nin-in-eilph"],
-.mat-the-nin-in-eilph,
-.redbook[data-playmat="dead-marshes"],
-.mat-dead-marshes,
-.redbook[data-playmat="to-catch-an-orc"],
-.mat-to-catch-an-orc,
-.redbook[data-playmat="redhorn-gate"],
-.mat-redhorn-gate,
-.redbook[data-playmat="road-to-rivendell"],
-.mat-road-to-rivendell,
-.redbook[data-playmat="watcher-in-the-water"],
-.mat-watcher-in-the-water {
-  --playmat-art: url("/art/premium/anduin.webp");
-  --mat-shade: #0b202f70;
-  --mat-tint: #1d3037;
-}
-.redbook[data-playmat="peril-in-pelargir"],
-.mat-peril-in-pelargir {
-  --playmat-art: url("/art/premium/anduin.webp");
-  --mat-shade: #0b202f70;
-  --mat-tint: #1d3037;
-}
-.redbook[data-playmat="the-city-of-ulfast"],
-.mat-the-city-of-ulfast,
-.redbook[data-playmat="wrath-and-ruin"],
-.mat-wrath-and-ruin,
-.redbook[data-playmat="danger-in-dorwinion"],
-.mat-danger-in-dorwinion,
-.redbook[data-playmat="under-the-ash-mountains"],
-.mat-under-the-ash-mountains,
-.redbook[data-playmat="the-land-of-sorrow"],
-.mat-the-land-of-sorrow,
-.redbook[data-playmat="the-fortress-of-nurn"],
-.mat-the-fortress-of-nurn,
-.redbook[data-playmat="the-massing-at-osgiliath"],
-.mat-the-massing-at-osgiliath,
-.redbook[data-playmat="we-must-away-ere-break-of-day"],
-.mat-we-must-away-ere-break-of-day,
-.redbook[data-playmat="over-the-misty-mountains-grim"],
-.mat-over-the-misty-mountains-grim,
-.redbook[data-playmat="dungeons-deep-and-caverns-dim"],
-.mat-dungeons-deep-and-caverns-dim,
-.redbook[data-playmat="flies-and-spiders"],
-.mat-flies-and-spiders,
-.redbook[data-playmat="temple-of-doom"],
-.mat-temple-of-doom,
-.redbook[data-playmat="the-black-serpent"],
-.mat-the-black-serpent,
-.redbook[data-playmat="the-dungeons-of-cirith-gurat"],
-.mat-the-dungeons-of-cirith-gurat,
-.redbook[data-playmat="the-kings-quest"],
-.mat-the-kings-quest,
-.redbook[data-playmat="escape-from-mount-gram"],
-.mat-escape-from-mount-gram,
-.redbook[data-playmat="beneath-the-sands"],
-.mat-beneath-the-sands,
-.redbook[data-playmat="the-treachery-of-rhudaur"],
-.mat-the-treachery-of-rhudaur,
-.redbook[data-playmat="the-battle-of-carn-dum"],
-.mat-the-battle-of-carn-dum,
-.redbook[data-playmat="the-dread-realm"],
-.mat-the-dread-realm,
-.redbook[data-playmat="dol-guldur"],
-.mat-dol-guldur,
-.redbook[data-playmat="deadmens-dike"],
-.mat-deadmens-dike,
-.redbook[data-playmat="into-the-pit"],
-.mat-into-the-pit,
-.redbook[data-playmat="the-seventh-level"],
-.mat-the-seventh-level,
-.redbook[data-playmat="flight-from-moria"],
-.mat-flight-from-moria,
-.redbook[data-playmat="the-long-dark"],
-.mat-the-long-dark,
-.redbook[data-playmat="foundations-of-stone"],
-.mat-foundations-of-stone,
-.redbook[data-playmat="shadow-and-flame"],
-.mat-shadow-and-flame {
-  --playmat-art: url("/art/premium/dol-guldur.webp");
-  --mat-shade: #21172352;
-  --mat-tint: #30252d;
-}
-.redbook[data-playmat="siege-of-cair-andros"],
-.mat-siege-of-cair-andros,
-.redbook[data-playmat="the-stewards-fear"],
-.mat-the-stewards-fear,
-.redbook[data-playmat="assault-on-osgiliath"],
-.mat-assault-on-osgiliath,
-.redbook[data-playmat="celebrimbors-secret"],
-.mat-celebrimbors-secret,
-.redbook[data-playmat="trouble-in-tharbad"],
-.mat-trouble-in-tharbad,
-.redbook[data-playmat="encounter-at-amon-din"],
-.mat-encounter-at-amon-din {
-  --playmat-art: url("/art/premium/dol-guldur.webp");
-  --mat-shade: #21172352;
-  --mat-tint: #30252d;
+[data-landscape] {
+  --thumbnail: initial;
 }
 
-/* The gallery inherits a woodland mat for quests without a region. */
-:where(.redbook[data-playmat]) {
+/* Regional artwork shared by the playmat, preview and gallery. */
+[data-landscape="ranger-table"] {
+  --playmat-art: url("/art/ranger-table.webp");
+  --mat-shade: #0c211748;
+  --mat-tint: #14231e;
+}
+[data-landscape="sunwood"] {
+  --playmat-art: url("/art/sunwood.webp");
+  --thumbnail: url("/art/sunwood-thumb.webp");
+  --mat-shade: #0b1d187a;
+  --mat-tint: #192e25;
+}
+[data-landscape="mirkwood"] {
   --playmat-art: url("/art/premium/mirkwood.webp");
   --mat-shade: #071e176b;
   --mat-tint: #173127;
 }
-.redbook[data-playmat="over-the-misty-mountains-grim"],
-.mat-over-the-misty-mountains-grim,
-.redbook[data-playmat="road-to-rivendell"],
-.mat-road-to-rivendell,
-.redbook[data-playmat="flight-to-the-ford"],
-.mat-flight-to-the-ford,
-.redbook[data-playmat="the-ring-goes-south"],
-.mat-the-ring-goes-south {
+[data-landscape="anduin"] {
+  --playmat-art: url("/art/premium/anduin.webp");
+  --mat-shade: #0b202f70;
+  --mat-tint: #1d3037;
+}
+[data-landscape="dol-guldur"] {
+  --playmat-art: url("/art/premium/dol-guldur.webp");
+  --mat-shade: #21172352;
+  --mat-tint: #30252d;
+}
+[data-landscape="high-pass"] {
   --playmat-art: url("/art/high-pass.webp");
   --mat-shade: #1a271e78;
   --mat-tint: #193730;
 }
-.redbook[data-playmat="the-siege-of-annuminas"],
-.mat-the-siege-of-annuminas,
-.redbook[data-playmat="a-knife-in-the-dark"],
-.mat-a-knife-in-the-dark,
-.redbook[data-playmat="helms-deep"],
-.mat-helms-deep,
-.redbook[data-playmat="the-withered-heath"],
-.mat-the-withered-heath,
-.redbook[data-playmat="redhorn-gate"],
-.mat-redhorn-gate {
+[data-landscape="watchtower"] {
   --playmat-art: url("/art/watchtower.webp");
   --mat-shade: #07131d4f;
   --mat-tint: #172835;
 }
-.redbook[data-playmat="we-must-away-ere-break-of-day"],
-.mat-we-must-away-ere-break-of-day,
-.redbook[data-playmat="the-oath"],
-.mat-the-oath,
-.redbook[data-playmat="the-oath-2018"],
-.mat-the-oath-2018,
-.redbook[data-playmat="the-road-to-isengard"],
-.mat-the-road-to-isengard {
+[data-landscape="fireside"] {
   --playmat-art: url("/art/fireside.webp");
   --mat-shade: #2c1a1352;
   --mat-tint: #332623;
 }
+[data-landscape="seafarer"] {
+  --playmat-art: url("/art/seafarer.webp");
+  --thumbnail: url("/art/seafarer-thumb.webp");
+  --mat-shade: #07151f89;
+  --mat-tint: #142a31;
+}
+[data-landscape="frostpass"] {
+  --playmat-art: url("/art/frostpass.webp");
+  --thumbnail: url("/art/frostpass-thumb.webp");
+  --mat-shade: #101a2d91;
+  --mat-tint: #1e2b3d;
+}
+[data-landscape="underhalls"] {
+  --playmat-art: url("/art/underhalls.webp");
+  --thumbnail: url("/art/underhalls-thumb.webp");
+  --mat-shade: #071b1d6b;
+  --mat-tint: #112725;
+}
+[data-landscape="amber-wastes"] {
+  --playmat-art: url("/art/amber-wastes.webp");
+  --thumbnail: url("/art/amber-wastes-thumb.webp");
+  --mat-shade: #2c151985;
+  --mat-tint: #352123;
+}
 @media (prefers-reduced-motion:no-preference) {
   .collection-preview .collection-objects { animation: surface-arrive .4s var(--table-ease) both }
   .collection-preview-caption { animation: phase-arrive .32s var(--table-ease) both }
+}
+
+@media (max-width: 800px) {
+  [data-landscape="sunwood"] {
+    --playmat-art: url("/art/sunwood-1008.webp");
+  }
+  [data-landscape="seafarer"] {
+    --playmat-art: url("/art/seafarer-1008.webp");
+  }
+  [data-landscape="frostpass"] {
+    --playmat-art: url("/art/frostpass-1008.webp");
+  }
+  [data-landscape="amber-wastes"] {
+    --playmat-art: url("/art/amber-wastes-1008.webp");
+  }
+  [data-landscape="underhalls"] {
+    --playmat-art: url("/art/underhalls-1008.webp");
+  }
+}
+
+.scenery-video {
+  display: block;
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.85s;
+}
+.scenery-video.is-playing {
+  opacity: 1;
+}
+.forest-bg .scenery-video {
+  object-position: center 42%;
+}
+.collection-preview .scenery-video {
+  mask-image: linear-gradient(90deg, transparent, #0004 38%, #000);
+}
+.redbook.playing .main-shell {
+  isolation: isolate;
+}
+.table-page > .scenery-video {
+  position: fixed;
+  height: 100dvh;
+  z-index: -1;
+  filter: brightness(0.77);
+  mask-image: radial-gradient(
+    ellipse at 50% 45%,
+    black 12%,
+    #0007 52%,
+    transparent 73%
+  );
 }
 
 /* A stitched illustrated mat set into a dark walnut and brass table. */
@@ -558,7 +478,7 @@
   height: 65px;
   margin: 3px 3px 8px;
   border-radius: 2px;
-  background: var(--playmat-art) center / cover;
+  background: var(--thumbnail, var(--playmat-art)) center / cover;
   box-shadow: inset 0 0 0 1px #4b392452;
 }
 .playmat-options button strong {
@@ -585,6 +505,45 @@
   border-radius: 50%;
   background: #c7ac72;
   color: #282e20;
+}
+.playmat-thumbnail > .film-icon {
+  inset: auto auto 4px 4px;
+  padding: 3px;
+  background: #06110deb;
+  color: #ffe6b4;
+  border: 0;
+  border-radius: 3px;
+}
+.scenery-settings {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 20px;
+  justify-content: space-between;
+  margin-block: 10px;
+}
+.scenery-settings .playmat-follow {
+  min-height: 40px;
+  margin: 0;
+}
+.scenery-settings .playmat-follow strong {
+  margin: 0;
+}
+.table-collection .playmat-options {
+  margin-top: 4px;
+}
+.table-collection .playmat-options strong {
+  display: block;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+.table-collection .collection-materials {
+  margin-top: 14px;
+}
+@media (min-width: 640px) {
+  .table-collection .playmat-options {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 8px;
+  }
 }
 .playmat-follow {
   display: flex;
@@ -688,23 +647,6 @@
   .collection-heading h3 {
     font-size: 19px;
   }
-}
-.redbook[data-playmat="hunt-for-gollum"],
-.mat-hunt-for-gollum {
-  --playmat-art: url("/art/premium/anduin.webp");
-}
-
-.redbook[data-playmat="the-blood-of-gondor"],
-.mat-the-blood-of-gondor {
-  --playmat-art: url("/art/premium/mirkwood.webp");
-  --mat-shade: #071e176b;
-  --mat-tint: #173127;
-}
-.redbook[data-playmat="the-morgul-vale"],
-.mat-the-morgul-vale {
-  --playmat-art: url("/art/premium/dol-guldur.webp");
-  --mat-shade: #21172352;
-  --mat-tint: #30252d;
 }
 
 .scenario-state-summary {
@@ -848,10 +790,4 @@
   border: 1px solid #a68b57;
   border-radius: 4px;
   font: inherit;
-}
-
-.redbook[data-playmat="ranger-table"], .mat-ranger-table {
-  --playmat-art:url("/art/ranger-table.webp");
-  --mat-tint:#14231e;
-  --mat-shade:#0c211748;
 }

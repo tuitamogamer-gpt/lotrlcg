@@ -12,7 +12,7 @@ import { stormcallerAttackBonus } from "../game/stormcaller-player";
 import { druadanPlayerUndefendedTargets } from "../game/druadan-player-cards";
 import { amonPlayerCannotDeclareAttack } from "../game/amon-din-player-cards";
 import { useEffect, useId, useRef, useState } from "react";
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import {
   ArrowRight,
   Check,
@@ -35,7 +35,8 @@ import {
   seatName,
 } from "../game/table";
 import type { Action, Card, GameState, Unit } from "../game/types";
-import { StatBadge } from "./stats";
+import { StatBadge, StatIcon } from "./stats";
+import "./combat-preview.css";
 
 export function DecisionDialog({
   title,
@@ -225,7 +226,14 @@ export function DecisionStats({
         }
         caption
       />
-      <StatBadge kind="defense" value={st.defense} caption />
+      <StatBadge
+        kind="defense"
+        value={
+          st.defense +
+          (enemy && !attackContribution ? defenseBonus(s, u, enemy) : 0)
+        }
+        caption
+      />
       <StatBadge
         kind="health"
         value={Math.max(0, st.health - u.damage)}
@@ -322,6 +330,69 @@ export function ChoiceDialog({
   );
 }
 
+function defenseBonus(s: GameState, u: Unit, enemy: Unit) {
+  return (
+    blackRidersPlayerDefenseBonus(s, u, enemy) +
+    roadDarkensPlayerDefenseBonus(s, u, enemy)
+  );
+}
+
+// Compare the visible values only. Hidden shadows and later combat effects
+// are resolved by the game after the player confirms.
+function CombatPreview({
+  attack,
+  defense,
+  willpower,
+  selection,
+  undefended,
+}: {
+  attack: number | null;
+  defense: number | null;
+  willpower: boolean;
+  selection: string;
+  undefended: boolean;
+}) {
+  const maximum = Math.max(1, attack ?? 0, defense ?? 0);
+  const power = (value: number | null) =>
+    ({ "--power": (value ?? 0) / maximum }) as CSSProperties;
+  return (
+    <div
+      className="duel-preview"
+      data-ready={!!selection || undefended}
+      role="img"
+      aria-label={`${willpower ? "Willpower" : "Attack"} ${attack ?? "pending"}, defense ${defense ?? "pending"}`}
+    >
+      <span className="duel-entry">
+        <StatIcon kind={willpower ? "willpower" : "attack"} />
+        {willpower ? "Willpower" : "Attack"}
+        <b key={attack}>{attack ?? "—"}</b>
+      </span>
+      <span className="duel-meter" aria-hidden="true">
+        <i style={power(attack)} />
+        <span
+          className="duel-emblem"
+          key={undefended ? "undefended" : selection}
+        >
+          {undefended ? (
+            <WarningCircle size={24} />
+          ) : (
+            <>
+              <Sword size={24} />
+              <Sword size={24} />
+            </>
+          )}
+        </span>
+        <i style={power(defense)} />
+      </span>
+      <span className="duel-entry">
+        <StatIcon kind="defense" />
+        Defense
+        <b key={defense}>{defense ?? "—"}</b>
+      </span>
+    </div>
+  );
+}
+
 export function CombatDialog({
   s,
   enemy,
@@ -342,6 +413,7 @@ export function CombatDialog({
     ? defendersFor(s, enemy)
     : attackersFor(s, enemy);
   const picked = candidates.filter((u) => selected.includes(u.id));
+  const enemyStats = stats(s, enemy);
   const attackStat =
     !defending && batch4Scenario(s).attackStat?.(s, enemy) === "will"
       ? "will"
@@ -356,10 +428,7 @@ export function CombatDialog({
           landSorrowPlayerAttackBonus(s, u, enemy) +
           blackRidersPlayerAttackBonus(s, u, enemy)
         : 0) +
-      (defending
-        ? blackRidersPlayerDefenseBonus(s, u, enemy) +
-          roadDarkensPlayerDefenseBonus(s, u, enemy)
-        : 0),
+      (defending ? defenseBonus(s, u, enemy) : 0),
     0,
   );
   const ownAttacker = picked.some((u) => ownerOf(s, u) === activeSeat(s));
@@ -370,6 +439,8 @@ export function CombatDialog({
   const canConfirm = defending
     ? (undefended || picked.length > 0) && !invalidGroup
     : ownAttacker && !amonPlayerCannotDeclareAttack(s);
+  const ownPower = picked.length || undefended ? total : null;
+  const names = picked.map(name).join(" + ");
   const choose = (id: string) => {
     setUndefended(false);
     setSelected((old) =>
@@ -408,15 +479,30 @@ export function CombatDialog({
       onClose={onClose}
       footer={
         <>
-          <div className="decision-summary" aria-live="polite">
-            <strong>
-              {undefended
-                ? "Undefended attack"
-                : picked.length
-                  ? `${picked.map(name).join(" + ")} · ${total} ${defending ? "defense" : attackStat === "will" ? "willpower" : "attack"}`
-                  : "No character selected"}
-            </strong>
+          <div
+            className="decision-summary"
+            aria-live="polite"
+            aria-atomic="true"
+            data-unsafe={undefended}
+          >
+            <CombatPreview
+              attack={defending ? enemyStats.attack : ownPower}
+              defense={defending ? ownPower : enemyStats.defense}
+              willpower={!defending && attackStat === "will"}
+              selection={selected.join(",")}
+              undefended={undefended}
+            />
             <small>
+              <b title={names || undefined}>
+                {undefended
+                  ? "Undefended attack"
+                  : !picked.length
+                    ? "No character selected"
+                    : picked.length > 2
+                      ? `${picked.length} ${defending ? "defenders" : "attackers"}`
+                      : names}
+              </b>
+              {" · "}
               {!defending && amonPlayerCannotDeclareAttack(s)
                 ? "Hobbit-sense prevents this fellowship from declaring attacks this round."
                 : invalidGroup
@@ -424,8 +510,8 @@ export function CombatDialog({
                   : !defending && picked.length && !ownAttacker
                     ? "Include at least one attacker from your own fellowship."
                     : defending
-                      ? "Shadow effects resolve after you confirm and may change the damage."
-                      : "Card abilities and responses resolve before damage is dealt."}
+                      ? "Before shadow effects"
+                      : "Before card effects"}
             </small>
           </div>
           <div className="decision-actions">
@@ -444,7 +530,10 @@ export function CombatDialog({
         </>
       }
     >
-      <div className="combat-selection">
+      <div
+        className="combat-selection"
+        data-side={defending ? "defense" : "attack"}
+      >
         <aside className="combat-enemy">
           <h3>{defending ? "Attacking enemy" : "Your target"}</h3>
           <DecisionCard c={card(enemy.code)} inspect={inspect}>

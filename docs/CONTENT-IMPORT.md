@@ -97,7 +97,7 @@ All card identities, pack membership, required source fields, record quantities,
 
 ## Automation boundary
 
-Importing a card’s published text or a scenario recipe does not implement its rules in the local game engine. The engine currently registers 76 original standard/easy adventures and 714 player definitions, including all six Angmar Awakened packs, The Grey Havens deluxe, Flight of the Stormcaller, The Thing in the Depths, Temple of the Deceived, The Drowned Ruins, A Storm on Cobas Haven, The City of Corsairs, The Sands of Harad, The Mûmakil, Race Across Harad, Beneath the Sands, the remaining three original Haradrim adventures, all three original Wilds of Rhovanion quests all six original Ered Mithrin Adventure Packs, A Shadow in the East and Wrath and Ruin. The four Core learning decks and six published preconstructed decks retain their recipes. `SCRIPTED` is derived from implemented engine definitions; coverage is reproduced by `npm run audit:rules` and recorded in `public/automation-coverage.json`. Imported content is presented as reference content until corresponding game mechanics are implemented and verified.
+The current engine registers 123 scenarios, 862 player definitions and 2,961 encounter definitions. All 4,183 references and 355 setup recipes resolve. Run `npm run audit:rules` to update `public/automation-coverage.json`. Registration counts alone cannot verify rules interactions. The [seeded play audit](PLAY-AUDIT.md) checks gameplay and save restoration across setups.
 
 The importer writes:
 

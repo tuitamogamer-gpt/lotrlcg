@@ -4,6 +4,9 @@
   grid-template-columns: minmax(0, 1fr) minmax(0, 260px) auto auto;
   gap: 12px;
 }
+.redbook .quest-filters:has(.quest-history) {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 238px) auto auto auto;
+}
 .quest-filters .adventure-release select {
   width: 100%;
   min-width: 0;
@@ -39,6 +42,41 @@
 }
 .quest-row .mission-difficulty {
   text-align: center;
+}
+.mission-card .difficulty-scale {
+  --rating-color: var(--setup-gold);
+  display: block;
+  margin: 5px auto 0;
+  width: 40px;
+  height: 4px;
+  mask-image: repeating-linear-gradient(
+    90deg,
+    black 0 3px,
+    transparent 3px 4px
+  );
+  background: linear-gradient(
+    90deg,
+    var(--rating-color) var(--rating),
+    #73867d70 var(--rating)
+  );
+}
+.difficulty-scale[data-level="low"] {
+  --rating-color: #8fd8b4;
+}
+.difficulty-scale[data-level="high"] {
+  --rating-color: #f69e78;
+}
+.mission-card .archive-result {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin-top: 3px;
+  font: 500 16px/1.15 var(--body);
+  color: var(--setup-subtle);
+}
+.archive-result svg {
+  flex-shrink: 0;
+  color: var(--setup-gold);
 }
 .quest-star {
   position: relative;
@@ -76,6 +114,9 @@
   .quest-filters .adventure-search {
     grid-column: 1 / -1;
   }
+  .redbook .quest-filters:has(.quest-history) {
+    grid-template-columns: minmax(0, 1fr) min(154px, 23vw) min(139px, 21vw) auto;
+  }
 }
 @media (max-width: 599px) {
   .redbook .quest-filters {
@@ -84,6 +125,12 @@
   }
   .quest-filters .adventure-release:not(.quest-difficulty) {
     grid-column: 1 / -1;
+  }
+  .redbook .quest-filters:has(.quest-history) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .redbook .quest-filters:has(.quest-history) .adventure-release {
+    grid-column: auto;
   }
   .quest-filters .adventure-release select {
     font-size: 16px;

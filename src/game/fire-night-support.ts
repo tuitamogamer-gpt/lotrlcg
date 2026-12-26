@@ -1,7 +1,13 @@
 import encounters from "../data/fire-night-encounter-cards.json";
 import quests from "../data/fire-night-quest-cards.json";
 import recipes from "../data/fire-night-recipes.json";
-import playerCards from "../data/official-player-cards.json";
+import angmar from "../data/angmar-player-cards.json";
+import sands from "../data/beneath-sands-player-cards.json";
+import serpent from "../data/black-serpent-player-cards.json";
+import harad from "../data/harad-player-cards.json";
+import lostRealm from "../data/lost-realm-side-quests.json";
+import mumakil from "../data/mumakil-player-cards.json";
+import race from "../data/race-harad-player-cards.json";
 import type { Card, GameState } from "./types";
 export type { FireNightState } from "./fire-night-types";
 export const FIRE_NIGHT_ENCOUNTERS = encounters as Card[];
@@ -38,9 +44,19 @@ export const FIRE_NIGHT = {
 export const FIRE_NIGHT_SIDE_QUESTS = encounters
   .filter((c) => c.type_code === "encounter-side-quest")
   .map((c) => c.code);
+// Reuse the printed sets already bundled by the engine. Importing the
+// registry here would introduce a cycle through fire-night-scenario-data.
 const sideCodes = new Set([
   ...FIRE_NIGHT_SIDE_QUESTS,
-  ...playerCards
+  ...[
+    ...angmar,
+    ...sands,
+    ...serpent,
+    ...harad,
+    ...lostRealm,
+    ...mumakil,
+    ...race,
+  ]
     .filter((c) => c.type_code === "player-side-quest")
     .map((c) => c.code),
 ]);

@@ -17,6 +17,123 @@
 .library-choice > .catalog-card > small {
   color: var(--leaf-caption);
 }
+.library .search-field kbd {
+  display: none;
+}
+@media (hover: hover) and (pointer: fine) and (min-width: 910px) {
+  .library .search-field kbd {
+    display: block;
+    background: var(--leaf-deep);
+    color: var(--leaf-caption);
+    border: 1px solid var(--leaf-border);
+    border-radius: 4px;
+    padding: 2px 7px;
+    font: 500 14px/1.2 var(--sans);
+  }
+}
+.library-more,
+.library-more .text-link {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 8px 24px;
+  margin: 28px 0;
+}
+.library-more :is(.load-more, .text-link) {
+  gap: 8px;
+  min-height: 44px;
+  margin: 0;
+}
+.library-stats,
+.library-stats > span {
+  display: flex;
+  gap: 3px;
+  align-items: center;
+  color: var(--leaf-text);
+  font: 500 17px/1.2 var(--body);
+  font-variant-numeric: tabular-nums;
+}
+.library-stats {
+  gap: 4px clamp(5px, 0.75vw, 12px);
+  flex-wrap: wrap;
+  margin-top: 8px;
+}
+.library-stats svg {
+  color: var(--leaf-gold);
+}
+.library-stats [data-stat="willpower"] svg {
+  color: #e5e6f7;
+}
+.library-stats [data-stat="attack"] svg {
+  color: #f0aa83;
+}
+.library-stats [data-stat="defense"] svg {
+  color: #8ac9ed;
+}
+.library-stats [data-stat="health"] svg {
+  color: #ff9184;
+}
+.library-stats [data-stat="quest"] svg {
+  color: #97d6ac;
+}
+.redbook .library .is-list .catalog-card {
+  grid-template-columns:
+    72px minmax(0, 1fr) minmax(0, 1fr) minmax(198px, 0.9fr)
+    minmax(74px, 0.45fr);
+}
+.is-list .catalog-code {
+  grid-column: 5;
+}
+.is-list .library-stats {
+  margin: 0;
+}
+@media (max-width: 1000px) {
+  .redbook .library .is-list .catalog-card {
+    grid-template-columns: 64px minmax(0, 1fr);
+    gap: 4px 12px;
+    align-content: center;
+  }
+  .redbook .library .is-list .catalog-card :is(img, .art-fallback) {
+    grid-row: 1 / 4;
+  }
+  .redbook .library .is-list .catalog-card .catalog-code {
+    display: none;
+  }
+  .redbook .library .is-list .catalog-card > div:not(.art-fallback) {
+    align-self: end;
+  }
+  .is-list .library-stats {
+    align-self: start;
+  }
+}
+@media (max-width: 465px) {
+  .library-stats {
+    column-gap: 6px;
+  }
+  .library-stats > span {
+    font-size: 16px;
+    gap: 2px;
+  }
+  .library-stats svg {
+    width: 14px;
+  }
+}
+@media (max-width: 365px) {
+  .library-stats {
+    column-gap: 2px;
+  }
+  .library-stats > span {
+    font-size: 15px;
+    gap: 1px;
+  }
+  .library-stats svg {
+    width: 13px;
+  }
+  .redbook .library .is-list .catalog-card {
+    column-gap: 8px;
+  }
+}
 .library-pick,
 .library-pair button {
   min-height: 44px;

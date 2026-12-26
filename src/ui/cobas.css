@@ -1,9 +1,3 @@
-.redbook[data-playmat="a-storm-on-cobas-haven"],
-.mat-a-storm-on-cobas-haven {
-  --playmat-art: url("/art/premium/anduin.webp");
-  --mat-shade: #091a2b8c;
-  --mat-tint: #193b45;
-}
 .cobas-scenario-state {
   display: flex;
   flex-wrap: wrap;

@@ -1,9 +1,3 @@
-.redbook[data-playmat="the-drowned-ruins"],
-.mat-the-drowned-ruins {
-  --playmat-art: url("/art/premium/anduin.webp");
-  --mat-shade: #061d338c;
-  --mat-tint: #163944;
-}
 .drowned-scenario-state {
   display: flex;
   flex-wrap: wrap;

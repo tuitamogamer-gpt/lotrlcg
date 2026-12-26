@@ -1,5 +1,5 @@
 import { engagedEnemies } from "../game/considered-engagement";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import {
   Crown,
   Eye,
@@ -8,6 +8,7 @@ import {
   Coins,
   Check,
   UsersThree,
+  GlobeHemisphereWest,
   Sword,
   ArrowLeft,
   ArrowRight,
@@ -49,7 +50,9 @@ export function FellowshipSetup({
   inspect,
   decks = [],
   onBuild,
+  onOnline,
 }: {
+  onOnline?: () => void;
   mode: "classic" | "hotseat";
   changeMode: (mode: "classic" | "hotseat") => void;
   seats: SeatConfig[];
@@ -87,8 +90,24 @@ export function FellowshipSetup({
         });
     };
     const updateEdges = () => {
-      const start = list.scrollLeft <= 2;
-      const end = list.scrollLeft + list.clientWidth >= list.scrollWidth - 2;
+      const { clientWidth, scrollWidth, scrollLeft } = list;
+      if (!scrollWidth) return;
+      const start = scrollLeft <= 2;
+      const end = scrollLeft + clientWidth >= scrollWidth - 2;
+      // Let the position marker follow swipes without rerendering the decks.
+      const visible = clientWidth / scrollWidth;
+      const offset = Math.max(
+        0,
+        Math.min(1 - visible, scrollLeft / scrollWidth),
+      );
+      gallery.current?.style.setProperty(
+        "--gallery-visible",
+        `${visible * 100}%`,
+      );
+      gallery.current?.style.setProperty(
+        "--gallery-offset",
+        `${offset * 100}%`,
+      );
       setGalleryEdges((current) =>
         current.start === start && current.end === end
           ? current
@@ -125,6 +144,28 @@ export function FellowshipSetup({
         ? "instant"
         : "smooth",
     });
+  }
+  function browseDecks(event: KeyboardEvent<HTMLDivElement>) {
+    if (expanded || event.altKey || event.ctrlKey || event.metaKey) return;
+    if (!["Home", "End", "ArrowLeft", "ArrowRight"].includes(event.key)) return;
+    if (!(event.target instanceof HTMLButtonElement)) return;
+    // Keep inspection separate from selection and skip unavailable decks.
+    const selector = event.target.matches(".deck-view")
+      ? ".deck-view"
+      : ".deck-choice-select:enabled";
+    const choices = Array.from(
+      event.currentTarget.querySelectorAll<HTMLButtonElement>(selector),
+    );
+    const current = choices.indexOf(event.target);
+    if (current < 0) return;
+    event.preventDefault();
+    const destination: Record<string, number> = {
+      Home: 0,
+      End: choices.length - 1,
+      ArrowLeft: current - 1,
+      ArrowRight: current + 1,
+    };
+    choices[destination[event.key]]?.focus();
   }
   const unavailable =
     mode === "hotseat"
@@ -173,6 +214,12 @@ export function FellowshipSetup({
             <Cards size={18} />
             <span>Classic solo</span>
           </button>
+          {onOnline && (
+            <button onClick={onOnline} aria-label="Online multiplayer">
+              <GlobeHemisphereWest size={18} />
+              <span>Online</span>
+            </button>
+          )}
         </div>
       </div>
       <div className="company-options">
@@ -280,6 +327,7 @@ export function FellowshipSetup({
         id="fellowship-gallery"
         className={`fellowship-gallery${expanded ? " expanded" : ""}`}
         ref={gallery}
+        onKeyDown={browseDecks}
       >
         <DeckPicker
           value={activeDeck}
@@ -325,7 +373,15 @@ export function FellowshipSetup({
 export function FellowshipSeats({
   s,
   dispatch,
+  guestSeat,
+  connectedSeats,
+  reconnecting,
+  online,
 }: {
+  guestSeat?: number;
+  connectedSeats?: number[];
+  reconnecting?: boolean;
+  online?: React.ReactNode;
   s: GameState;
   dispatch: (action: Action) => unknown;
 }) {
@@ -340,12 +396,20 @@ export function FellowshipSeats({
   }, [s.table?.active]);
   if (!s.table) return null;
   return (
-    <section className="fellowship-seats" aria-label="Player seats">
+    <section
+      className={online ? "fellowship-seats with-online" : "fellowship-seats"}
+      aria-label="Player seats"
+    >
+      {online}
       <div className="seat-section-heading">
         <span>
           <UsersThree size={17} /> THE COMPANY
         </span>
-        <small>Switch players to manage their fellowships</small>
+        <small>
+          {guestSeat !== undefined
+            ? "Your seat · Player " + (guestSeat + 1)
+            : "Switch players to manage their fellowships"}
+        </small>
       </div>
       <div
         ref={tabs}
@@ -356,7 +420,11 @@ export function FellowshipSeats({
         {seatIndices(s).map((i) => {
           const p = seatView(s, i),
             code = p.startingHeroes[0],
-            gone = s.table!.seats[i].eliminated;
+            gone = s.table!.seats[i].eliminated,
+            mine =
+              guestSeat === undefined
+                ? !connectedSeats?.includes(i)
+                : guestSeat === i;
           return (
             <button
               key={i}
@@ -365,7 +433,11 @@ export function FellowshipSeats({
               aria-label={`Control ${seatName(s, i)}`}
               aria-keyshortcuts={String(i + 1)}
               title={`Control ${seatName(s, i)} · ${i + 1}`}
-              disabled={!!s.choice && activeSeat(s) !== i}
+              disabled={
+                reconnecting ||
+                (!!s.choice && activeSeat(s) !== i) ||
+                (guestSeat !== undefined && guestSeat !== i)
+              }
               onClick={() => dispatch({ type: "SELECT_SEAT", seat: i })}
             >
               <div className="seat-portrait">
@@ -383,13 +455,25 @@ export function FellowshipSeats({
                 <span className="seat-eyebrow">
                   {gone
                     ? "ELIMINATED"
-                    : activeSeat(s) === i
-                      ? "IN YOUR HANDS"
-                      : s.table!.passed.includes(i)
-                        ? "TURN COMPLETE"
-                        : s.table!.turn === i
-                          ? "AWAITING YOUR TURN"
-                          : `FELLOWSHIP ${i + 1}`}
+                    : reconnecting
+                      ? "RECONNECTING"
+                      : activeSeat(s) === i
+                        ? mine
+                          ? "IN YOUR HANDS"
+                          : "PLAYING NOW"
+                        : guestSeat === i
+                          ? "YOUR SEAT"
+                          : connectedSeats && !mine
+                            ? i === 0
+                              ? "HOST"
+                              : connectedSeats.includes(i)
+                                ? "CONNECTED"
+                                : "HOST CONTROLS"
+                            : s.table!.passed.includes(i)
+                              ? "TURN COMPLETE"
+                              : s.table!.turn === i
+                                ? "AWAITING YOUR TURN"
+                                : `FELLOWSHIP ${i + 1}`}
                 </span>
                 <strong>
                   Player {i + 1} · {seatName(s, i)}

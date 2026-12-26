@@ -1,0 +1,361 @@
+/* The opposed tracks share one scale. They only compare visible values. */
+.app.redbook dialog.decision-dialog:has(.combat-selection) {
+  & .decision-footer {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 10px clamp(16px, 2.4vw, 40px);
+  }
+  & .decision-summary {
+    text-align: center;
+  }
+  & .decision-summary small {
+    font: 400 16px/1.25 var(--body);
+    margin-top: 4px;
+    text-wrap: balance;
+  }
+  & .decision-summary b {
+    color: var(--dialog-highlight);
+    font-weight: 600;
+  }
+  & .decision-summary[data-unsafe="true"] b {
+    color: #ffb397;
+  }
+  & .decision-summary[data-unsafe="true"] .duel-emblem {
+    color: #ffac87;
+  }
+  & .combat-company .decision-card.is-selected .decision-face {
+    box-shadow:
+      0 0 0 2px #f6d190,
+      0 0 0 4px #382f22,
+      0 6px 20px #e9be6866;
+  }
+  & .combat-company .decision-card.is-selected .decision-select > strong {
+    color: var(--dialog-highlight);
+  }
+  & .combat-enemy > p {
+    align-items: center;
+  }
+  & .decision-actions .primary {
+    min-height: 55px;
+    padding-inline: 34px;
+  }
+}
+.duel-preview {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-variant-numeric: tabular-nums;
+}
+.duel-entry {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--ivory);
+  font: 600 18px/1.15 var(--body);
+}
+.duel-entry:last-child {
+  flex-direction: row-reverse;
+}
+.duel-entry .stat-emblem {
+  height: 32px;
+  width: 32px;
+}
+.duel-entry > b {
+  min-width: 1ch;
+  font: 600 25px/1 var(--body);
+}
+.duel-meter {
+  display: flex;
+  align-items: center;
+  flex: 1;
+}
+.duel-meter > i {
+  flex: 1;
+  background: #020e10;
+  border-block: 1px solid #d8b37542;
+  padding-block: 2px;
+}
+.duel-meter > i:before {
+  display: block;
+  content: "";
+  height: 4px;
+  transform-origin: left;
+  transform: scaleX(var(--power));
+  background: linear-gradient(90deg, #9c412b, #f39966);
+}
+.duel-meter > i:last-child:before {
+  transform-origin: right;
+  background: linear-gradient(90deg, #b4e3f3, #4d8cae);
+}
+.duel-emblem {
+  display: grid;
+  place-items: center;
+  color: var(--dialog-highlight);
+  width: 29px;
+  height: 29px;
+  position: relative;
+}
+.duel-emblem > svg {
+  grid-area: 1 / 1;
+}
+.duel-emblem > svg + svg {
+  scale: -1 1;
+}
+.duel-emblem:after {
+  content: "";
+  position: absolute;
+  inset: -10px;
+  background: radial-gradient(circle, #fff5d3, #ffcc706b 28%, transparent 62%);
+  opacity: 0;
+  pointer-events: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .duel-meter > i:before {
+    transition: transform 0.36s cubic-bezier(0.16, 0.8, 0.33, 1);
+  }
+  .duel-preview[data-ready="true"] .duel-emblem > svg {
+    animation: duel-cross 0.45s var(--table-ease);
+  }
+  .duel-preview[data-ready="true"] .duel-emblem:after {
+    animation: duel-glint 0.38s 0.16s ease-out;
+  }
+  .duel-entry b {
+    animation: duel-value 0.34s var(--table-ease);
+  }
+  .app.redbook
+    dialog.decision-dialog
+    .combat-company
+    .decision-card.is-selected
+    .decision-face {
+    animation: combat-brace 0.48s var(--table-ease) both;
+    &:after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+      background: linear-gradient(
+          113deg,
+          transparent 36%,
+          #ffebac80 50%,
+          transparent 64%
+        )
+        no-repeat;
+      background-size: 280% 100%;
+      pointer-events: none;
+      animation: combat-polish 0.55s ease-out both;
+    }
+  }
+  .app.redbook
+    dialog.decision-dialog
+    .combat-selection[data-side="attack"]
+    .combat-company
+    .decision-card.is-selected
+    .decision-face {
+    animation-name: combat-ready;
+  }
+  .app.redbook
+    dialog.decision-dialog
+    .combat-company
+    .undefended.selected
+    > svg {
+    animation: duel-value 0.35s var(--table-ease);
+  }
+}
+@keyframes combat-brace {
+  0% {
+    transform: perspective(750px) translateY(0) rotateX(0deg);
+  }
+  24% {
+    transform: perspective(750px) translateY(-7px) rotateX(-9deg) scale(1.035);
+  }
+  62% {
+    transform: perspective(750px) translateY(-1px) rotateX(2deg);
+  }
+  100% {
+    transform: translateY(-3px);
+  }
+}
+@keyframes combat-ready {
+  0% {
+    transform: none;
+  }
+  26% {
+    transform: translate(3px, -5px) rotate(2deg);
+  }
+  56% {
+    transform: translate(-4px, -7px) rotate(-2deg) scale(1.025);
+  }
+  100% {
+    transform: translateY(-3px);
+  }
+}
+@keyframes combat-polish {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: 0 0;
+  }
+}
+@keyframes duel-cross {
+  0% {
+    transform: translateX(5px) rotate(38deg);
+  }
+  42% {
+    transform: translateX(-1px) rotate(-6deg);
+  }
+  70% {
+    transform: translateX(1px) rotate(3deg);
+  }
+  100% {
+    transform: none;
+  }
+}
+@keyframes duel-glint {
+  0% {
+    opacity: 0;
+    transform: scale(0.32);
+  }
+  12% {
+    opacity: 0.88;
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1);
+  }
+}
+@keyframes duel-value {
+  0% {
+    transform: translateY(3px) scale(0.87);
+  }
+  42% {
+    transform: translateY(-1px) scale(1.18);
+  }
+  100% {
+    transform: none;
+  }
+}
+@media (min-width: 851px) {
+  /* Keep one to three combatants together without reserving an empty fourth slot. */
+  .app.redbook
+    dialog.decision-dialog:has(
+      .combat-company .decision-card:last-child:nth-child(-n + 3)
+    ) {
+    max-width: min(858px, calc(100vw - 40px));
+    & .combat-company .decision-grid {
+      grid-template-columns: repeat(auto-fit, minmax(145px, 165px));
+      justify-content: center;
+    }
+  }
+}
+@media (max-width: 850px) {
+  .app.redbook dialog.decision-dialog:has(.combat-selection) {
+    & .decision-footer {
+      grid-template-columns: 1fr;
+      gap: 7px;
+      padding: 10px 14px;
+    }
+    & .decision-actions {
+      display: grid;
+      grid-template-columns: 1fr 2.2fr;
+      gap: 8px;
+      width: 100%;
+    }
+    & .decision-actions button,
+    & .decision-actions .primary:not(:disabled) {
+      white-space: normal;
+      min-height: 46px;
+      padding: 8px 6px;
+      width: 100%;
+    }
+    & .decision-actions .primary,
+    & .decision-actions .primary:not(:disabled) {
+      padding-inline: 20px;
+    }
+  }
+}
+@media (max-width: 480px) {
+  .app.redbook dialog.decision-dialog:has(.combat-selection) {
+    & .decision-header {
+      padding: 13px 16px;
+    }
+    & .decision-header h2 {
+      font-size: 21px;
+    }
+    & .decision-header p {
+      margin: 5px 0 0;
+      font-size: 16px;
+      padding-right: 42px;
+    }
+    & .decision-card .decision-inspect {
+      min-height: 44px;
+    }
+    & .decision-body {
+      padding: 13px 15px;
+    }
+    & .combat-enemy .decision-select > strong {
+      padding: 0;
+    }
+    & .combat-enemy > p {
+      margin: 2px 0 0;
+    }
+    & .decision-actions button {
+      font-size: 16px;
+    }
+    & .decision-summary small {
+      font-size: 15px;
+    }
+    & .decision-actions button svg {
+      display: none;
+    }
+  }
+  .duel-preview {
+    gap: 4px;
+  }
+  .duel-entry {
+    gap: 4px;
+    font-size: 16px;
+  }
+  .duel-entry .stat-emblem {
+    height: 24px;
+    width: 24px;
+  }
+  .duel-entry > b {
+    font-size: 21px;
+  }
+}
+@media (max-height: 540px) and (min-width: 620px) {
+  .app.redbook dialog.decision-dialog:has(.combat-selection) {
+    & .decision-footer {
+      grid-template-columns: minmax(0, 1fr) minmax(245px, 41%);
+      gap: 12px;
+    }
+    & .decision-actions button {
+      font-size: 16px;
+    }
+    & .decision-actions button svg {
+      display: none;
+    }
+    & .decision-header {
+      padding-block: 9px;
+    }
+    & .decision-header p {
+      font-size: 16px;
+      margin-top: 4px;
+    }
+    & .decision-body {
+      padding: 14px;
+    }
+    & .decision-summary small {
+      font-size: 15px;
+    }
+  }
+  .duel-entry .stat-emblem {
+    width: 24px;
+    height: 24px;
+  }
+  .duel-entry {
+    font-size: 16px;
+    gap: 4px;
+  }
+}

@@ -106,8 +106,19 @@
   color: var(--setup-gold);
 }
 #fellowship-setup .fellowship-gallery-controls button:not(.gallery-layout) svg {
-  width: 26px;
-  height: 26px;
+  width: 23px;
+  height: 23px;
+}
+#fellowship-setup .fellowship-gallery-controls button:not(.gallery-layout) {
+  border: 1px solid var(--setup-line);
+  border-radius: 50%;
+  background: #07131299;
+}
+#fellowship-setup
+  .fellowship-gallery-controls
+  button:not(.gallery-layout):enabled:hover {
+  border-color: var(--setup-gold);
+  background: #1c312b;
 }
 #fellowship-setup .fellowship-gallery-controls button:disabled {
   opacity: 0.34;
@@ -117,6 +128,20 @@
   min-width: 0;
   margin-inline: -6px;
   max-width: calc(100% + 12px);
+}
+#fellowship-setup .fellowship-gallery:not(.expanded)::after {
+  content: "";
+  display: block;
+  margin: 8px 6px 0;
+  height: 2px;
+  background: linear-gradient(
+    to right,
+    var(--setup-line) var(--gallery-offset, 0%),
+    var(--setup-gold) var(--gallery-offset, 0%),
+    var(--setup-gold)
+      calc(var(--gallery-offset, 0%) + var(--gallery-visible, 0%)),
+    var(--setup-line) 0
+  );
 }
 #fellowship-setup .deck-picker {
   position: relative;
@@ -214,6 +239,16 @@
 #fellowship-setup .deck-choice-state {
   border: 0;
   font: 500 17px/1.2 var(--body);
+}
+#fellowship-setup .is-unavailable .deck-choice-select {
+  opacity: 1;
+}
+#fellowship-setup .is-unavailable .deck-hero-triptych {
+  opacity: 0.58;
+  filter: saturate(0.45);
+}
+#fellowship-setup .is-unavailable .deck-choice-state {
+  color: #f0c3a5;
 }
 #fellowship-setup .deck-view {
   background: transparent;
@@ -328,9 +363,21 @@
   justify-content: space-between;
   gap: 12px;
   flex-wrap: wrap;
+  padding-top: 16px;
+}
+#fellowship-setup .expanded + .company-ready {
   border-top: 1px solid var(--setup-line);
-  padding-top: 20px;
   margin-top: 8px;
+}
+#fellowship-setup .company-ready a {
+  border: 1px solid #deb9758a;
+  border-radius: 4px;
+  padding: 8px 18px;
+  background: #142925;
+}
+#fellowship-setup .company-ready a:hover {
+  border-color: var(--setup-gold);
+  background: #233933;
 }
 #fellowship-setup .company-note {
   margin: 0;
@@ -342,6 +389,7 @@
 #fellowship-setup .company-note strong {
   color: var(--setup-title);
   font: 600 22px/1.15 var(--body);
+  overflow-wrap: anywhere;
 }
 @media (max-width: 1199px) {
   #fellowship-setup {
@@ -370,9 +418,27 @@
     padding: 0;
   }
   #fellowship-setup .deck-picker-heading {
-    margin-top: 4px;
+    margin-top: 8px;
+  }
+  #fellowship-setup .setup-seats {
+    gap: 3px;
+    margin-top: 10px;
+  }
+  #fellowship-setup .setup-seats > button {
+    padding: 8px;
+  }
+  #fellowship-setup .deck-picker {
+    padding-block: 12px 2px;
+  }
+  #fellowship-setup .deck-hero-triptych {
+    height: min(70cqi, clamp(160px, 27svh, 245px));
+  }
+  #fellowship-setup .deck-hero-triptych > span {
+    width: min(38%, clamp(86px, 14.5svh, 132px));
   }
   #fellowship-setup .company-ready {
+    gap: 8px;
+    padding-top: 10px;
     justify-content: center;
     text-align: center;
   }

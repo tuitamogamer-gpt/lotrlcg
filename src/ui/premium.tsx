@@ -1,8 +1,9 @@
-import { Check } from "@phosphor-icons/react";
-import type { ScenarioId } from "../game/types";
+import { Check, FilmStrip } from "@phosphor-icons/react";
+import { gallery, landscape, type PlaymatId } from "./landscapes";
+import { hasClip, SceneryVideo } from "./scenery-video";
+import { useReducedMotion } from "./use-reduced-motion";
 import { CardBack, TableToken } from "./tabletop";
 
-type PlaymatId = ScenarioId | "ranger-table";
 export const PLAYMATS = {
   "ranger-table": {
     name: "Ranger’s Table",
@@ -496,168 +497,48 @@ export const PLAYMATS = {
 } satisfies Record<PlaymatId, { name: string; detail: string }>;
 
 export const PLAYMAT_CHOICES = [
-  "ranger-table",
   "adventure",
-  "mirkwood",
-  "anduin",
-  "dol-guldur",
-  "hunt-for-gollum",
-  "conflict-at-the-carrock",
-  "hills-of-emyn-muil",
-  "journey-to-rhosgobel",
-  "dead-marshes",
-  "return-to-mirkwood",
-  "into-the-pit",
-  "the-seventh-level",
-  "flight-from-moria",
-  "redhorn-gate",
-  "road-to-rivendell",
-  "watcher-in-the-water",
-  "the-long-dark",
-  "foundations-of-stone",
-  "peril-in-pelargir",
-  "into-ithilien",
-  "siege-of-cair-andros",
-  "the-stewards-fear",
-  "the-druadan-forest",
-  "encounter-at-amon-din",
-  "assault-on-osgiliath",
-  "the-blood-of-gondor",
-  "the-morgul-vale",
-  "fords-of-isen",
-  "to-catch-an-orc",
-  "into-fangorn",
-  "the-dunland-trap",
-  "the-three-trials",
-  "trouble-in-tharbad",
-  "the-nin-in-eilph",
-  "celebrimbors-secret",
-  "the-antlered-crown",
-  "intruders-in-chetwood",
-  "the-weather-hills",
-  "deadmens-dike",
-  "wastes-of-eriador",
-  "escape-from-mount-gram",
-  "across-the-ettenmoors",
-  "the-treachery-of-rhudaur",
-  "the-battle-of-carn-dum",
-  "the-dread-realm",
-  "voyage-across-belegaer",
-  "the-fate-of-numenor",
-  "raid-on-the-grey-havens",
-  "flight-of-the-stormcaller",
-  "the-thing-in-the-depths",
-  "temple-of-the-deceived",
-  "the-drowned-ruins",
-  "a-storm-on-cobas-haven",
-  "the-city-of-corsairs",
-  "escape-from-umbar",
-  "desert-crossing",
-  "the-long-arm-of-mordor",
-  "the-mumakil",
-  "race-across-harad",
-  "beneath-the-sands",
-  "the-withered-heath",
-  "roam-across-rhovanion",
-  "fire-in-the-night",
-  "the-ghost-of-framsburg",
-  "mount-gundabad",
-  "the-fate-of-wilderland",
-  "the-river-running",
-  "danger-in-dorwinion",
-  "temple-of-doom",
-  "wrath-and-ruin",
-  "challenge-of-the-wainriders",
-  "under-the-ash-mountains",
-  "the-land-of-sorrow",
-  "the-fortress-of-nurn",
-  "the-massing-at-osgiliath",
-  "we-must-away-ere-break-of-day",
-  "over-the-misty-mountains-grim",
-  "dungeons-deep-and-caverns-dim",
-  "flies-and-spiders",
-  "the-lonely-mountain",
-  "the-battle-of-five-armies",
-  "the-battle-of-lake-town",
-  "a-shadow-of-the-past",
-  "a-knife-in-the-dark",
-  "flight-to-the-ford",
-  "the-stone-of-erech",
-  "the-old-forest",
-  "the-ring-goes-south",
-  "journey-in-the-dark",
-  "breaking-of-the-fellowship",
-  "fog-on-the-barrow-downs",
-  "the-uruk-hai",
-  "helms-deep",
-  "the-road-to-isengard",
-  "the-passage-of-the-marshes",
-  "journey-to-the-cross-roads",
-  "shelobs-lair",
-  "the-passing-of-the-grey-company",
-  "the-siege-of-gondor",
-  "the-battle-of-the-pelennor-fields",
-  "the-tower-of-cirith-ungol",
-  "the-black-gate-opens",
-  "mount-doom",
-  "the-oath-2018",
-  "the-oath",
-  "the-caves-of-nibin-dum-2018",
-  "the-caves-of-nibin-dum",
-  "the-ruins-of-belegost",
-  "murder-at-the-prancing-pony",
-  "the-siege-of-annuminas",
-  "attack-on-dol-guldur",
-  "the-wizards-quest",
-  "the-woodland-realm",
-  "the-mines-of-moria",
-  "escape-from-khazad-dum",
-  "the-hunt-for-the-dreadnaught",
-  "the-city-of-ulfast",
-  "the-black-serpent",
-  "the-dungeons-of-cirith-gurat",
-  "the-crossings-of-poros",
-  "journey-up-the-anduin",
-  "lost-in-mirkwood",
-  "the-kings-quest",
-  "shadow-and-flame",
+  ...(Object.keys(PLAYMATS) as PlaymatId[]),
 ] as const;
-
-// Each regional painting gets a single thumbnail. The selector below keeps
-// all named presets and the corresponding stored preference IDs available.
-const landscapes = [
-  "ranger-table",
-  "mirkwood",
-  "anduin",
-  "dol-guldur",
-  "the-siege-of-annuminas",
-  "we-must-away-ere-break-of-day",
-  "over-the-misty-mountains-grim",
-] as const satisfies readonly PlaymatId[];
 const presets = (Object.keys(PLAYMATS) as PlaymatId[]).sort((a, b) =>
   PLAYMATS[a].name.localeCompare(PLAYMATS[b].name, "en"),
 );
 
 export function TableCollection({
+  animate,
+  setAnimate,
   selected,
   active,
   select,
 }: {
+  animate: boolean;
+  setAnimate: (enabled: boolean) => void;
   selected: (typeof PLAYMAT_CHOICES)[number];
   active: PlaymatId;
   select: (value: (typeof PLAYMAT_CHOICES)[number]) => void;
 }) {
+  const reduced = useReducedMotion();
+  const activeArt = landscape[active];
   return (
-    <section className="table-collection" aria-labelledby="collection-title">
+    <section
+      className="table-collection"
+      aria-labelledby="collection-title"
+      tabIndex={-1}
+    >
       <div className="collection-heading">
         <h3 id="collection-title">Choose your playmat</h3>
-        <p>Choose a table or let the quest set the scene.</p>
+        <p>
+          Pick a landscape or follow the quest. A film icon marks animated
+          scenes.
+        </p>
       </div>
       <div
         key={active}
-        className={`collection-preview mat-${active}`}
+        className="collection-preview"
+        data-landscape={landscape[active]}
         aria-hidden="true"
       >
+        <SceneryVideo art={activeArt} playing={animate} />
         <div className="collection-preview-caption">
           <strong>{PLAYMATS[active].name}</strong>
           <small>{PLAYMATS[active].detail}</small>
@@ -672,21 +553,48 @@ export function TableCollection({
           </div>
         </div>
       </div>
+      <div className="scenery-settings">
+        <label className="playmat-follow">
+          <input
+            type="checkbox"
+            checked={selected === "adventure"}
+            onChange={(event) =>
+              select(event.target.checked ? "adventure" : active)
+            }
+          />
+          <strong>Follow the adventure</strong>
+        </label>
+        <label className="playmat-follow">
+          <input
+            type="checkbox"
+            checked={!reduced && animate}
+            disabled={reduced}
+            onChange={(event) => setAnimate(event.target.checked)}
+          />
+          <span>
+            <strong>Animate scenery</strong>
+            {reduced && <small>Paused by your device’s motion setting.</small>}
+          </span>
+        </label>
+      </div>
       <div
         className="playmat-options"
         role="group"
         aria-label="Playmat artwork"
       >
-        {landscapes.map((id) => (
+        {Object.values(gallery).map((id) => (
           <button
             key={id}
             aria-label={`${PLAYMATS[id].name} playmat`}
-            aria-pressed={active === id}
-            className={active === id ? "selected" : ""}
+            aria-pressed={activeArt === landscape[id]}
+            className={activeArt === landscape[id] ? "selected" : ""}
             onClick={() => select(id)}
           >
-            <span className={`playmat-thumbnail mat-${id}`}>
-              {active === id && <Check size={15} weight="bold" />}
+            <span className="playmat-thumbnail" data-landscape={landscape[id]}>
+              {hasClip(landscape[id]) && (
+                <FilmStrip className="film-icon" size={16} />
+              )}
+              {activeArt === landscape[id] && <Check size={15} weight="bold" />}
             </span>
             <strong>{PLAYMATS[id].name}</strong>
           </button>
@@ -705,19 +613,6 @@ export function TableCollection({
             </option>
           ))}
         </select>
-      </label>
-      <label className="playmat-follow">
-        <input
-          type="checkbox"
-          checked={selected === "adventure"}
-          onChange={(event) =>
-            select(event.target.checked ? "adventure" : active)
-          }
-        />
-        <span>
-          <strong>Follow the adventure</strong>
-          <small>Match the playmat to each quest automatically.</small>
-        </span>
       </label>
       <div className="collection-materials" aria-label="Table accessories">
         <span>

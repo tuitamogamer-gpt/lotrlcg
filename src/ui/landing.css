@@ -35,8 +35,11 @@
   background: var(--night);
   color: var(--ivory);
 }
-.landing-hero[data-scene="anduin"] {
+.landing-hero[data-scene="river-dawn"] {
   --sun: #ffd392;
+}
+.landing-hero:is([data-scene="frostpass"], [data-scene="underhalls"]) {
+  --sun: #a6dafa;
 }
 .landing-hero[data-scene="dol-guldur"] {
   --sun: #ff8433;
@@ -60,12 +63,16 @@
 }
 .landing-drift :is(img, video) {
   object-fit: cover;
+  object-position: var(--focus);
   opacity: 0;
-  transition: opacity 1.8s;
+  transition: opacity 0.85s;
 }
-.landing-drift img.is-active,
-.landing-drift video.river-playing {
+.landing-drift img.is-active {
   opacity: 1;
+}
+.landing-drift img.outgoing {
+  opacity: 1;
+  z-index: -1;
 }
 .landing-shade {
   z-index: -2;
@@ -78,10 +85,10 @@
     ),
     linear-gradient(
       90deg,
-      #051110d4 0%,
-      #0611109c 28%,
-      #06121378 40%,
-      transparent 55%
+      #051110e3 0%,
+      #061110bd 27%,
+      #06121383 41%,
+      transparent 59%
     );
 }
 .landing-atmosphere {
@@ -231,7 +238,10 @@
   text-shadow: 0 1px 8px #000;
 }
 .landing-place {
-  color: #f2e4c7;
+  color: #fff0ce;
+  text-shadow:
+    0 1px 4px #02100f,
+    0 1px 12px #02100f;
   letter-spacing: 0.02em;
   font: 500 20px/1.2 var(--body);
   animation: appear 0.5s both;
@@ -239,34 +249,54 @@
 .scene-picker {
   display: flex;
   align-items: center;
+  gap: clamp(5px, 0.55vw, 10px);
 }
 .scene-picker button {
   position: relative;
   background: none;
   display: grid;
   place-items: center;
-  width: 31px;
+  width: clamp(42px, 3.6vw, 65px);
   height: 44px;
   color: #f0dbab;
   padding: 0;
 }
 .scene-picker span {
-  width: 8px;
-  height: 8px;
-  transform: rotate(45deg);
-  border: 1px solid #f7d99f;
+  display: block;
+  width: 100%;
+  aspect-ratio: 1.65;
+  border: 1px solid #e8d6aa8a;
+  border-radius: 3px;
+  overflow: hidden;
+  box-shadow: 0 2px 8px #0008;
   transition:
-    background 0.3s,
-    box-shadow 0.3s;
+    transform 0.26s var(--ease-out),
+    border-color 0.26s;
+}
+.scene-picker img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0.7;
+  transition: opacity 0.3s;
 }
 .scene-picker button[aria-pressed="true"] span,
 .scene-picker button:hover span {
-  background: #f5d48e;
-  box-shadow: 0 0 9px #ffc35999;
+  border-color: #ffe5a1;
+  box-shadow: 0 0 11px #ffc3594d;
+}
+.scene-picker button:is([aria-pressed="true"], :hover) img {
+  opacity: 1;
 }
 .scene-picker button[aria-pressed="true"] span {
-  outline: 1px solid #ebc27ca8;
-  outline-offset: 3px;
+  outline: 1px solid #ebc27c;
+  outline-offset: 2px;
+}
+@media (min-width: 701px) and (prefers-reduced-motion: no-preference) {
+  .scene-picker button:hover span {
+    transform: translateY(-4px);
+  }
 }
 .scene-picker .landing-playback {
   margin-left: 5px;
@@ -306,12 +336,21 @@
   align-items: flex-start;
   min-height: var(--step-size);
   padding: 24px clamp(20px, 2.2vw, 48px);
+  border: 1px solid #d5b57759;
+  box-shadow:
+    inset 0 0 0 4px #09120e66,
+    inset 0 0 0 5px #d5b57726,
+    0 8px 20px #02090973;
+  border-radius: 4px;
+  overflow: hidden;
   color: var(--ivory);
   text-decoration: none;
   text-shadow:
     0 1px 5px #000,
     0 2px 12px #000;
-  transition: transform 0.32s var(--ease-out);
+  transition:
+    transform 0.32s var(--ease-out),
+    border-color 0.3s;
 }
 .journey-steps img,
 .journey-steps a::before {
@@ -320,10 +359,6 @@
   width: 100%;
   height: 100%;
   pointer-events: none;
-  mask-image:
-    linear-gradient(90deg, transparent, black 13% 88%, transparent),
-    linear-gradient(0deg, transparent, black 17% 82%, transparent);
-  mask-composite: intersect;
 }
 .journey-steps img {
   object-fit: cover;
@@ -347,6 +382,20 @@
 .journey-steps .landing-ready img {
   object-position: center 66%;
 }
+.step-number {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin-bottom: 8px;
+  font: 600 17px/1 var(--display);
+  color: #ecc984;
+}
+.step-number::after {
+  content: "";
+  width: 55px;
+  height: 1px;
+  background: linear-gradient(90deg, #e9c475cc, transparent);
+}
 .journey-steps strong {
   font: 600 clamp(25px, 2.2vw, 39px)/1.12 var(--body);
   color: #ffefcb;
@@ -362,8 +411,8 @@
 }
 .journey-steps svg {
   position: absolute;
-  left: clamp(20px, 2.2vw, 48px);
-  bottom: 12%;
+  right: 18px;
+  bottom: 10%;
   width: 32px;
   height: 25px;
   color: #f5cd83;
@@ -375,6 +424,7 @@
 }
 .journey-steps a:is(:hover, :focus-visible) {
   transform: translateY(-3px);
+  border-color: #f5cd83;
 }
 .journey-steps a:is(:hover, :focus-visible) img {
   transform: scale(1.05);
@@ -503,6 +553,7 @@
   }
   .landing-actions .landing-primary {
     gap: 12px;
+    padding-inline: 36px;
   }
   .journey-steps a {
     padding: 17px;
@@ -522,7 +573,7 @@
   }
   .landing-hero {
     min-height: 550px;
-    padding-bottom: 96px;
+    padding-bottom: 110px;
   }
   .landing-shade {
     background:
@@ -539,6 +590,9 @@
     font-size: 19px;
     padding: 10px 13px;
     gap: 7px;
+  }
+  .landing-actions .landing-primary {
+    padding-inline: 32px;
   }
   .journey-steps {
     gap: 10px;
@@ -559,6 +613,7 @@
   }
   .journey-steps .step-value {
     font-size: 17px;
+    max-width: 100%;
   }
 }
 @media (max-width: 700px) {
@@ -583,9 +638,6 @@
   }
   .landing-scene {
     height: 61%;
-  }
-  .landing-drift :is(img, video) {
-    object-position: 72% 40% !important;
   }
   .landing-shade {
     background:
@@ -639,12 +691,26 @@
   }
   .scene-picker {
     background: #06110ea6;
-    padding: 0 4px;
+    padding: 0 6px;
     border-radius: 30px;
+    gap: 0;
   }
   .scene-picker button {
-    width: 36px;
-    height: 38px;
+    width: clamp(29px, 8vw, 36px);
+    height: 40px;
+  }
+  .scene-picker span {
+    width: 8px;
+    height: 8px;
+    transform: rotate(45deg);
+    border-radius: 0;
+    border-color: #f7d99f;
+  }
+  .scene-picker button[aria-pressed="true"] span {
+    background: #f5d48e;
+  }
+  .scene-picker img {
+    display: none;
   }
   .journey-steps {
     grid-template-columns: 1fr;
@@ -653,6 +719,12 @@
   .journey-steps a {
     justify-content: center;
     padding: 16px 21px;
+  }
+  .step-number {
+    margin-bottom: 0;
+  }
+  .journey-steps .step-value {
+    max-width: 83%;
   }
   .journey-steps a::before {
     background: linear-gradient(

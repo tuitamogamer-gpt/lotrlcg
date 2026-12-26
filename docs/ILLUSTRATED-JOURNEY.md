@@ -1,12 +1,28 @@
 # Illustrated journey
 
-The home screen opens on The High Pass. The Great River plays a quiet loop on demand. The Necromancer’s Hill uses the original Dol Guldur landscape. The scene timer advances every 24 seconds and pauses when the page is hidden, the scene moves out of view or the player presses Pause. Reduced motion keeps the landscape still and leaves the scene buttons available.
+The home screen opens on The Forest Road. Pick one of the eight scenes or use the left and right arrow keys while a scene button has focus. Your browser remembers the last scene you picked. The 24-second timer pauses when the page is hidden, the scene moves out of view or you press Pause. Automatic transitions leave your opening choice intact.
 
-The three illustrated links take keyboard focus directly to fellowship setup, quest selection and the final review. Their captions reflect the active party, quest and mode. A saved game adds a direct route back to the table. The playmat gallery in Table preferences includes seven distinct scenes. Players can choose a fixed background, select a quest preset or let the mat follow the adventure.
+The three illustrated links take keyboard focus directly to fellowship setup, quest selection and the final review. Their captions reflect the active party, quest and mode. A saved game adds a direct route back to the table.
+
+Open **Table preferences** with the gear or **?** to choose from twelve playmats. Pick a fixed background, select a quest preset or turn on **Follow the adventure**. Five playmats have a film icon. They move during the preview and at the table, with a quieter treatment behind the cards. **Animate scenery** and the home screen pause button control the same preference. Device settings for reduced motion take priority. A browser reporting Data Saver skips the videos.
 
 ## Artwork
 
 All runtime images live under [public/art](../public/art). Titles, captions and action labels are HTML. The [tree and stars](../public/art/wayfarer.svg) and the divider in [landing.tsx](../src/ui/landing.tsx) are original SVG drawings. The printed card images and their existing credits are unchanged.
+
+### Regional paintings and animation
+
+The five original paintings were generated in Higgsfield with Nano Banana 3 at 2K and animated with Muse Video 2.0. Each eight-second shot keeps a fixed viewpoint. A one-second crossfade joins the ends in a silent seven-second H.264 loop at 24 fps. The five videos add about 8.1 MB to the optional offline download. During regular play, only visible scenes request video. Their WebP illustrations remain visible if playback fails.
+
+| Opening scene | Gallery preset | Landscape | Animation |
+| --- | --- | --- | --- |
+| The Forest Road | Mirkwood | [Woodland bridge](../public/art/sunwood.webp) | [Stag, leaves and brook](../public/motion/sunwood.mp4) |
+| The Winter Pass | The Redhorn Gate | [Mountain trail](../public/art/frostpass.webp) | [Snow and wind](../public/motion/frostpass.mp4) |
+| The Western Sea | Belegaer | [Sailing ship](../public/art/seafarer.webp) | [Sails and waves](../public/motion/seafarer.mp4) |
+| The Sunken Halls | Into the Pit | [Underground palace](../public/art/underhalls.webp) | [Mist and braziers](../public/motion/underhalls.mp4) |
+| The Amber Wastes | The Desert of Harad | [Oasis](../public/art/amber-wastes.webp) | [Sand and river](../public/motion/amber-wastes.mp4) |
+
+[Landscape assignments](../src/ui/landscapes.ts) cover all 123 quests. [Scenery playback](../src/ui/scenery-video.tsx) runs independently from rules, narration and saved games.
 
 ### The High Pass
 
@@ -48,6 +64,20 @@ Higgsfield generated [the river landscape](../public/motion/river.mp4) with Muse
 
 > A seamless ambient loop, one continuous perfectly static locked-off ultra-wide landscape of a majestic winding river passing through a deep primeval high fantasy mountain valley. Painterly realism of a richly detailed oil-painted fantasy book cover brought to life. At 73% of the frame from the left: pale gold dawn reflected in a beautiful wide, gently flowing river, luminous mist drifting slowly over its surface, distant misty waterfall cascades from an ancient bridge, dramatic blue-green crags reaching to the sky behind it. Tall spruce and ancient oak boughs framing the corners, a few drifting tiny golden fireflies. The leftmost 40% is in deep dark forest shadow for negative space. Bright warm rays in the sky and on the water on the right only. Moving water ripples naturally, tiny leaf movement and subtle slow drifting fog. Absolutely locked camera, no zoom, no pan, no cuts, no narrative, no people, no text, no logos, no game interface, no borders. Beautiful quiet looping atmosphere with steady exposure, near-identical beginning and end.
 
+### The end of a quest
+
+[Daybreak](../public/art/daybreak.webp) shows a teal banner above a sunlit valley. [Last Stand](../public/art/last-stand.webp) shows a shattered shield under a torn pennant. Both landscapes were illustrated with Nano Banana 3 and animated from those references with Muse Video 2.0 in Higgsfield. Each silent 7-second loop uses a one-second crossfade. The table animation pauses behind the result, and the result pauses while reviewing the chronicle or a card. Both paintings and both loops are part of the offline download.
+
+The scorecard download uses the local painting and the visible result. The 1680 × 1040 PNG contains the quest title, mode, difficulty, player count and final statistics. No save file, personal identifier or card image is embedded.
+
+### Playing cards and resolving attacks
+
+On desktop, drag a playable card from your hand towards a highlighted target. The raised card moves aside to keep the target visible. On touch screens use the play control and tap the recipient. Check the resource split before confirming. A short arc follows the card to its destination, with a coin from each payer. An event lingers briefly before it goes to discard.
+
+When choosing attackers or a defender, the comparison uses the values visible at that moment. Shadows and other effects can still change the outcome. The final animation uses the recorded result. A blue shield marks a blocked hit. A strike shows the damage taken or identifies a defeated card. In a review or the chronicle, **Replay** repeats only the animation. It cannot spend resources, sound the hit again or apply damage.
+
+Higgsfield Nano Banana 3 and Muse Video 2.0 produced the original [golden ring](../public/motion/gilded-wind.webp) and [steel sparks](../public/motion/steel-strike.webp). Both effects use 24-frame WebP sheets included in the optional offline download. The moving cards and impact effects follow system reduced motion. Sound effects use the table audio controls. Scenery playback has a separate switch.
+
 ## Browser verification
 
 Start the production preview on the same address used for testing. Browser storage belongs to that origin, so switching hosts or ports creates a separate set of local saves.
@@ -58,3 +88,7 @@ npm run preview -- --host 127.0.0.1 --port 5178
 ```
 
 Run `npm run test:illustrated-journey` from a second terminal. It checks playback, reduced motion, the river video, setup navigation, playmat selection, persistence and eight viewport widths. Screenshots go to `output/illustrated-journey/`. Use `npm run test:motion` for in-game transitions and `npm run test:offline` for offline play and save recovery.
+
+Run `npm run test:phase-guide`, `npm run test:card-zoom` and `npm run test:chronicle` to verify table controls. Run `npm run test:epilogue` for the result dialog, motion preferences, chronicle round trip, score details, PNG downloads and restart controls at four viewport sizes.
+
+Run `npm run test:hand-motion` for drag targeting and payment, `npm run test:combat-preview` for selection and combat estimates, `npm run test:action-motion` for live and reviewed actions, and `npm run test:significant-audio` for sound playback. Use `node --import tsx --test tests/battle-impact.test.ts tests/significant-audio.test.ts` to check the outcome and sound logic without a browser.

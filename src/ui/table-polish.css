@@ -26,6 +26,15 @@
     background-attachment: fixed;
   }
 }
+/* Hold contrast over the brightest skies, including the moving frames. */
+.redbook.playing:not([data-playmat="ranger-table"]) .main-shell::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: linear-gradient(#06131142, #04121357 46%, #05111042);
+}
 .redbook.playing .toast {
   inset: calc(var(--mast-height) + 7px) 0 auto;
   width: fit-content;
@@ -291,6 +300,30 @@
   & .board-cards {
     justify-content: safe center;
   }
+  & .row-navigation:not([hidden]) {
+    display: flex;
+    gap: 6px;
+    & button {
+      display: grid;
+      place-items: center;
+      padding: 0;
+      width: 36px;
+      height: 28px;
+      color: var(--table-brass);
+      background: #0a1a19e6;
+      border: 1px solid #e1c18e7a;
+      border-radius: 5px;
+      &:hover:not(:disabled),
+      &:focus-visible {
+        background: #324a3c;
+        border-color: var(--table-brass);
+        color: #fff0cb;
+      }
+      &:disabled {
+        opacity: 0.48;
+      }
+    }
+  }
   & .zone-label {
     min-height: 25px;
     gap: 10px;
@@ -307,7 +340,7 @@
     text-transform: none;
     gap: 7px;
   }
-  & .zone-label > span:last-child:not(:first-child),
+  & .zone-label > span:last-of-type:not(:first-child),
   & .tabletop-label > span,
   & .company-resources {
     display: inline-flex;
@@ -617,6 +650,27 @@
     padding: 11px 12px;
     & .forecast-numbers {
       gap: 5px;
+      display: grid;
+      grid-template-columns: minmax(0, 0.9fr) auto minmax(0, 1.1fr);
+      text-align: center;
+      & > span:not(.forecast-vs) {
+        align-self: start;
+        justify-items: center;
+        justify-content: center;
+        grid-template-columns: auto auto;
+        & svg {
+          justify-self: end;
+        }
+        & strong {
+          justify-self: start;
+        }
+      }
+      & > span:first-child > :is(strong, svg) {
+        color: #b3e4cd;
+      }
+      & > span:last-child > :is(strong, svg) {
+        color: #ffc2a4;
+      }
     }
     & .forecast-numbers strong {
       color: var(--table-brass);
@@ -631,6 +685,36 @@
     }
     & small {
       color: var(--table-muted);
+    }
+  }
+  & .quest-balance {
+    position: relative;
+    height: 5px;
+    margin: 11px auto 0;
+    width: 100%;
+    max-width: 260px;
+    border-radius: 3px;
+    background: linear-gradient(90deg, #eeae83, #bd6048);
+    box-shadow: 0 0 0 1px #0007;
+    & > i {
+      display: block;
+      height: 100%;
+      background: linear-gradient(90deg, #509682, #b4e7c9);
+      border-radius: 3px;
+      @media (prefers-reduced-motion: no-preference) {
+        transition: width 260ms var(--table-ease);
+      }
+    }
+    &::after {
+      content: "";
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: 7px;
+      height: 7px;
+      background: #ffe3a5;
+      border: 1px solid #2d220d;
+      transform: translate(-50%, -50%) rotate(45deg);
     }
   }
 }
@@ -755,6 +839,21 @@
         );
       grid-template-rows: minmax(0, 0.91fr) minmax(0, 1.09fr) var(--hand-zone);
       overflow: visible;
+      & #your-hand .row-navigation:not([hidden]) {
+        position: absolute;
+        left: var(--controls);
+        right: 0;
+        top: 45%;
+        transform: translateY(-50%);
+        justify-content: space-between;
+        pointer-events: none;
+        z-index: 2;
+        & button {
+          pointer-events: auto;
+          height: 48px;
+          width: 28px;
+        }
+      }
       & .journey-area {
         padding: clamp(6px, 2.8dvh, 38px) 12px 4px;
         align-self: stretch;
@@ -833,6 +932,9 @@
             4px 8px 0 #a59070,
             5px 11px 18px 3px #000b;
         }
+        & .deck-count {
+          right: -6px;
+        }
         & .discard-on-table.has-cards .discard-card {
           --deck-height: min(7vw, 36cqh);
           transform: rotate(-5deg);
@@ -876,6 +978,9 @@
           flex: none;
           justify-content: center;
           gap: 15px;
+          & .row-navigation {
+            margin-block: -2px;
+          }
           & > span + span {
             font-size: 20px;
           }
@@ -1250,7 +1355,19 @@
       }
     }
     & .gameboard {
+      /* Keep extra companies inside the scrollable character row on tablets. */
+      width: 100%;
+      max-width: 100%;
       order: 2;
+      & :is(.fellowship-zone, .encounter-zone, .engaged-zone) > .zone-label {
+        position: sticky;
+        left: 0;
+        gap: 6px;
+        & .row-navigation > button {
+          min-width: 44px;
+          min-height: 44px;
+        }
+      }
       & .journey-area {
         padding: 12px;
         gap: 6px 16px;
@@ -1317,6 +1434,37 @@
       border-top: 1px solid #d8b47887;
       background: #0c1b1bf7;
       box-shadow: 0 -5px 18px #020e0e70;
+      & .quest-comparison {
+        grid-column: 1 / -1;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        gap: clamp(5px, 1.6vw, 15px);
+        font: 500 16px/1.2 var(--body);
+        color: var(--table-muted);
+        & > span {
+          display: inline-flex;
+          align-items: center;
+          gap: 4px;
+          &:first-child {
+            color: #b3e4cd;
+          }
+          &:last-of-type {
+            color: #ffc2a4;
+          }
+        }
+        & b {
+          padding-left: 9px;
+          border-left: 1px solid var(--table-line);
+          color: var(--table-ink);
+        }
+        & b.forecast-positive {
+          color: #b3e4cd;
+        }
+        & b.forecast-negative {
+          color: #ffc2a4;
+        }
+      }
       & > div:first-child {
         display: grid;
         gap: 4px;
@@ -1386,6 +1534,9 @@
           }
         }
       }
+    }
+    &:has(.forecast) {
+      --jump-clearance: calc(190px + env(safe-area-inset-bottom));
     }
     /* Replace the phase label with the pending choice while inspecting. */
     & .mobile-action-bar:has(.decision-paused) {
@@ -1494,6 +1645,7 @@
       }
       & .turn-actions {
         grid-column: 3;
+        grid-row: 1;
       }
     }
   }
@@ -1531,10 +1683,13 @@
       }
     }
     & .gameboard {
+      & .character-row:has(.hero-company .has-attachments) {
+        --hero-height: clamp(96px, (95vw - 78px) / 2.145, 215px);
+      }
       & .zone-label > span:first-child {
         letter-spacing: 0;
       }
-      & .zone-label > span:last-child:not(:first-child),
+      & .zone-label > span:last-of-type:not(:first-child),
       & .company-resources {
         font-size: 17px;
       }
@@ -1552,7 +1707,7 @@
       gap: 4px;
     }
     & .gameboard .tabletop-label {
-      font-size: 10px;
+      font-size: 16px;
       letter-spacing: 0.03em;
       gap: 4px;
       & > svg {
@@ -1562,6 +1717,27 @@
     & .gameboard .journey-area {
       padding: 10px;
       gap: 6px 12px;
+    }
+    & .gameboard .table-decks {
+      gap: 15px;
+      padding-inline: 4px;
+      & :is(.deck-on-table, .discard-on-table) > span:last-child {
+        font-size: 15px;
+      }
+    }
+    & .gameboard .zone-label:has(.row-navigation:not([hidden])) {
+      & > span:first-child,
+      & > span:last-of-type {
+        font-size: clamp(15px, 4.65vw, 16px);
+      }
+    }
+    & .mobile-action-bar > div:first-child small {
+      font-size: 13px;
+      letter-spacing: 0.025em;
+      gap: 5px;
+    }
+    & .mobile-action-bar .quest-comparison {
+      font-size: 14px;
     }
     & .phase-track > div:not(.active) svg {
       width: 14px;

@@ -62,6 +62,13 @@ try {
   });
   assert.ok(cached.includes("/index.html") && cached.includes("/catalog.json"));
   assert.ok(cached.includes(intro), "The offline download includes narration");
+  for (const scene of ["daybreak", "last-stand"]) {
+    assert.ok(cached.includes(`/art/${scene}.webp`));
+    assert.ok(cached.includes(`/motion/${scene}.mp4`));
+  }
+  for (const effect of ["steel-strike", "gilded-wind"]) {
+    assert.ok(cached.includes(`/motion/${effect}.webp`));
+  }
   assert.ok(!cached.some((path) => /^\/cards\/[^/]+\.(png|jpg)$/.test(path)));
   // Open the saved game once while online. Only artwork actually requested
   // after opting in should be present, separately from the core download.
@@ -109,7 +116,26 @@ try {
   await noOverflow(fresh);
   await fresh.screenshot({ path: dir + "/game.png" });
   await fresh.reload();
+  // The catalogue must support a cold offline visit, including uncached
+  // double-sided cards on a narrow screen with the HTTP cache disabled.
   await fresh.setViewportSize({ width: 320, height: 710 });
+  await click(fresh, "Open navigation");
+  await click(fresh, "Card library");
+  await fresh.getByLabel("Search cards").fill("Up the Pass");
+  await fresh
+    .locator(
+      '.catalog-card:has(.compact-face[data-card-code="octgn:0ec5f691-e5b3-41b5-bcec-2f963786ef4d"])',
+    )
+    .click();
+  await click(fresh, "Enlarge card");
+  const face = fresh.locator(".card-zoom .reading-rules");
+  assert.match(await face.textContent(), /Setup:/);
+  await click(fresh, "Flip");
+  assert.match(await face.textContent(), /When Revealed:/);
+  await click(fresh, "Zoom in");
+  await noOverflow(fresh);
+  await fresh.screenshot({ path: dir + "/offline-text.png" });
+  await fresh.reload();
   await click(fresh, local);
   await noOverflow(fresh);
   await click(fresh, "Remove offline files");
@@ -129,7 +155,7 @@ try {
   );
   assert.deepEqual(errors, []);
   console.log(
-    "PASS: preview shortcut, opt-in, offline restart, resume and removal without save loss.",
+    "PASS: preview shortcut, opt-in, offline restart, resume, offline card text and removal without save loss.",
     cached.length,
     "static files",
   );

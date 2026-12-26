@@ -1,7 +1,8 @@
-/* The build supplies revision and files. Only public game files belong here. */
+/* The build supplies revision, scanRevision and files. Only public game files belong here. */
 const prefix = "there-and-back-again-offline-";
 const name = prefix + revision;
 const art = name + "-viewed";
+const collection = prefix + "collection-" + scanRevision;
 const paths = new Set(files.map((path) => "/" + path));
 
 // Store only illustrations the player actually opens. Cache limits or quota
@@ -39,7 +40,7 @@ self.addEventListener("activate", (event) => {
   event.waitUntil(
     (async () => {
       const old = (await caches.keys()).filter(
-        (key) => key.startsWith(prefix) && key !== name,
+        (key) => key.startsWith(prefix) && key !== name && key !== collection,
       );
       await Promise.all(old.map((key) => caches.delete(key)));
       await self.clients.claim();
@@ -82,10 +83,12 @@ self.addEventListener("fetch", (event) => {
     );
   } else if (
     request.destination === "image" &&
-    /^\/cards\/[\w/-]+\.(?:png|jpg|webp)$/i.test(url.pathname)
+    /^\/cards\/[\w/.-]+\.(?:png|jpg|webp)$/i.test(url.pathname)
   ) {
     const response = (async () => {
-      const cached = await caches.match(url.pathname, { cacheName: art });
+      const cached =
+        (await caches.match(url.pathname, { cacheName: collection })) ??
+        (await caches.match(url.pathname, { cacheName: art }));
       if (cached) return cached;
       try {
         const result = await fetch(request);

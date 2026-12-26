@@ -563,6 +563,62 @@
   max-width: 100%;
   font: inherit;
 }
+.app.redbook dialog.modal.table-settings {
+  --top-height: 64px;
+  scroll-padding-top: calc(var(--top-height) + 60px);
+  & .modal-top {
+    height: var(--top-height);
+    margin-bottom: 0;
+    padding-block: 8px;
+    box-shadow: none;
+  }
+  &
+    :is(
+      .keyboard-guide,
+      .gameplay-settings,
+      .table-collection,
+      .audio-settings
+    ):focus {
+    outline: none;
+  }
+  & .settings-jumps {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    position: sticky;
+    top: calc(var(--top-height) - 1px);
+    z-index: 4;
+    background: #102422;
+    margin: 0 calc(-1 * var(--inset)) 14px;
+    border-bottom: 1px solid var(--dialog-edge);
+    box-shadow: 0 6px 12px #020c0d33;
+    & button {
+      min-height: 44px;
+      color: #f3d397;
+      background: transparent;
+      padding: 4px 0;
+      font: 550 clamp(12px, 3.3vw, 15px)/1.3 var(--sans);
+      &:hover,
+      &:focus-visible {
+        color: #ffebca;
+        background: #d9b77117;
+        outline-offset: -3px;
+      }
+    }
+  }
+  & .playmat-options button {
+    display: grid;
+    grid-template-rows: auto 1fr;
+    align-items: center;
+    & strong {
+      text-wrap: balance;
+    }
+  }
+}
+@media (max-height: 450px) {
+  .app.redbook dialog.modal.table-settings .settings-jumps {
+    position: static;
+  }
+}
 @media (max-width: 599px) {
   .app.redbook dialog.modal .modal-top {
     padding-block: 10px;

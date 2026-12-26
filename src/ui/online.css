@@ -1,0 +1,176 @@
+.redbook .fellowship-seats.with-online {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0 8px;
+}
+.with-online > .seat-tabs {
+  grid-column: 1;
+  grid-row: 2;
+  min-width: 0;
+}
+.with-online > :is(.company-status, .seat-section-heading) {
+  grid-column: 1/-1;
+}
+.with-online > .company-status {
+  grid-row: 3;
+}
+.with-online > .seat-section-heading {
+  grid-row: 1;
+}
+.redbook .with-online .online-table-button {
+  grid-column: 2;
+  grid-row: 2;
+  justify-self: end;
+  display: grid;
+  justify-items: center;
+  gap: 3px;
+  min-width: 74px;
+  padding: 6px;
+  color: #edce97;
+  font: 500 14px/1.1 var(--body);
+  background: #0c201f;
+  border: 1px solid #dfbc7059;
+  border-radius: 6px;
+}
+.redbook .with-online .online-table-button:hover {
+  background: #203936;
+}
+.redbook .card-table .turn-actions.online-wait {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  color: #f0d5a2;
+  min-height: 46px;
+  text-align: center;
+  font: 500 17px/1.15 var(--body);
+}
+.online-wait svg {
+  flex-shrink: 0;
+}
+.online-body,
+.online-body section {
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+}
+.online-body {
+  padding: clamp(14px, 3vw, 26px);
+  color: #f4e7cc;
+  font: 400 19px/1.35 var(--body);
+}
+.online-body :is(section, .online-heading) {
+  padding-bottom: 14px;
+  border-bottom: 1px solid #caa97045;
+}
+.online-body :is(strong, label) {
+  font: 600 22px/1.2 var(--body);
+  color: #f5d99e;
+}
+.online-body p,
+.online-body small {
+  margin: 0;
+  color: #c9d4cd;
+}
+.online-body small {
+  font: 400 14px/1.5 var(--sans);
+}
+.online-body [role="alert"] {
+  color: #ffbf9d;
+}
+.online-body input {
+  box-sizing: border-box;
+  width: 100%;
+  border: 1px solid #75684b;
+  border-radius: 4px;
+  background: #081513;
+  color: #fff0d7;
+  font: 400 15px/1.3 var(--sans);
+  padding: 12px;
+  min-width: 0;
+}
+.online-body button {
+  justify-self: start;
+}
+.online-copy,
+.online-heading,
+.online-controls {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+.online-copy button,
+.online-heading svg {
+  flex-shrink: 0;
+  color: #efd192;
+}
+.online-controls {
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+#fellowship-setup .play-style {
+  flex-wrap: wrap;
+}
+@media (max-width: 680px) {
+  #fellowship-setup .play-style button {
+    padding-inline: 8px;
+    min-width: 0;
+    gap: 4px;
+    font-size: 15px;
+  }
+  .redbook .with-online .online-table-button {
+    min-width: 55px;
+    font-size: 13px;
+  }
+  .online-copy {
+    flex-wrap: wrap;
+  }
+}
+.online-seat {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px 16px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.online-seat > div {
+  flex: 1 1 160px;
+}
+.online-seat p {
+  font-size: 16px;
+}
+.online-body small.online-present,
+.online-body section p[role="status"] {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: #acd9bf;
+}
+.online-present::before {
+  content: "";
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: currentColor;
+}
+.online-body .online-replace {
+  font: 500 14px/1.2 var(--sans);
+  color: #d6bd8c;
+  padding: 9px 0;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.online-confirm {
+  padding: 14px;
+  display: grid;
+  gap: 12px;
+  border-radius: 6px;
+  background: #cba66a11;
+  border: 1px solid #cba66a44;
+}
+.hand-toolbar .waiting-hand-label {
+  color: #ecd4a5;
+  font: 500 15px/1.2 var(--body);
+}

@@ -303,8 +303,7 @@ import {
   HEIRS_NUMENOR_ENCOUNTERS,
   HEIRS_NUMENOR_QUESTS,
 } from "./heirs-numenor-support";
-import scriptedScenarioArt from "../data/scripted-scenario-art.json";
-import referenceScenarioArt from "../data/reference-scenario-art.json";
+import { cachedImageSource } from "./scenario-image-source";
 import {
   STEWARD_FEAR_ENCOUNTERS,
   STEWARD_FEAR_QUESTS,
@@ -960,20 +959,22 @@ export const card = (code: string): Card => {
   return c;
 };
 registerGundabadCardTypes((code) => card(code).type_code);
-export const cachedImageSource = (src: string | undefined) =>
-  scriptedScenarioArt[src as keyof typeof scriptedScenarioArt] ??
-  referenceScenarioArt[src as keyof typeof referenceScenarioArt] ??
-  src;
-export const imageUrl = (c: Card) =>
-  scriptedScenarioArt[c.imagesrc as keyof typeof scriptedScenarioArt] ??
-  referenceScenarioArt[c.imagesrc as keyof typeof referenceScenarioArt] ??
-  (c.imagesrc?.startsWith("/cards/") || c.imagesrc?.startsWith("/art/")
-    ? c.imagesrc
-    : c.pack_name === "Core Set" && c.type_code !== "quest" && cards[c.code]
-      ? `/cards/${c.code}.${c.sphere_code === "encounter" ? "jpg" : "png"}`
-      : c.imagesrc?.startsWith("http")
-        ? c.imagesrc
-        : `https://ringsdb.com${c.imagesrc ?? `/bundles/cards/${c.code}.png`}`);
+export { cachedImageSource };
+export function imageUrl(c: Card) {
+  // Some RingsDB entries omit the image field. Resolve the canonical source
+  // through the same exact-face index before falling back to the network.
+  const source = cachedImageSource(
+    c.imagesrc ?? `/bundles/cards/${c.code}.png`,
+  )!;
+  if (source.startsWith("/cards/") || source.startsWith("/art/")) return source;
+  if (c.pack_name === "Core Set" && c.type_code !== "quest" && cards[c.code])
+    return `/cards/${c.code}.${c.sphere_code === "encounter" ? "jpg" : "png"}`;
+  // Check absolute aliases last. Some reprints have a different scan at
+  // the relative path, including the collector's edition of card 22081.
+  return source.startsWith("http")
+    ? source
+    : cachedImageSource(`https://ringsdb.com${source}`)!;
+}
 export const name = (u: Unit) =>
   (u.flipped ? card(u.code).back_name : undefined) ?? card(u.code).name;
 export const plain = (s = "") =>

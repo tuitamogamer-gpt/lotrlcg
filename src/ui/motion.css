@@ -273,12 +273,6 @@
 .resolution-dialog[data-resolution-kind="shadow"] .reveal-card-back {
   background: radial-gradient(ellipse, #5a3b35, #261c1c 75%);
 }
-.combat-animated .combat-strikers img,
-.combat-animated .combat-receivers img,
-.combat-animated .combat-impact {
-  animation-delay: 150ms;
-  animation-duration: 780ms;
-}
 
 @keyframes surface-arrive {
   from {

@@ -6,7 +6,7 @@ import {
   parseAudioPreferences,
   significantAudioId,
 } from "../src/ui/significant-audio.ts";
-import type { GameState } from "../src/game/types.ts";
+import type { GameState, ResolutionStep } from "../src/game/types.ts";
 import { tableSound, renderTableSound } from "../src/ui/table-sounds.ts";
 import {
   openings,
@@ -390,7 +390,9 @@ test("one sound per accepted action, without hot-seat hand or resource confusion
     tableSound(before, transfer, { type: "ABILITY", id: "a" }),
     "token",
   );
-  assert.equal(tableSound(before, transfer, { type: "PLAY", id: "x" }), "play");
+  const play = { type: "PLAY", id: "x" } as const;
+  assert.equal(tableSound(before, { ...transfer, hand: [] }, play), "play");
+  assert.equal(tableSound(before, before, play), undefined);
   assert.equal(tableSound(before, draw, { type: "MULLIGAN" }), "shuffle");
   assert.equal(
     tableSound(before, before, { type: "TOGGLE_QUEST", id: "a" }),
@@ -413,6 +415,93 @@ test("one sound per accepted action, without hot-seat hand or resource confusion
   );
 });
 
+test("combat audio follows a new resolved result, never a declaration or earlier review", () => {
+  const strike: ResolutionStep = {
+    id: 2,
+    round: 1,
+    phase: "defense",
+    player: 0,
+    kind: "combat",
+    title: "Enemy attack result",
+    detail: "",
+    cards: [
+      { code: "01089", label: "Attacker", instanceId: "e" },
+      { code: "01001", label: "Defender", instanceId: "h" },
+    ],
+    changes: [
+      {
+        label: "Aragorn · Damage",
+        code: "01001",
+        before: "0 / 5",
+        after: "1 / 5",
+      },
+    ],
+    lines: [],
+  };
+  const declared: ResolutionStep = {
+    ...strike,
+    id: 1,
+    kind: "action",
+    title: "Defense declared",
+    changes: [],
+  };
+  const blocked: ResolutionStep = {
+    ...strike,
+    changes: [],
+    lines: [
+      {
+        id: 11,
+        round: 1,
+        kind: "normal",
+        text: "Dol Guldur Orcs attacks for 2 − 2 defense = 0 damage.",
+      },
+    ],
+  };
+  const state = (...history: ResolutionStep[]) =>
+    ({
+      status: "playing",
+      hand: [],
+      heroes: [],
+      flow: { nextId: (history.at(-1)?.id ?? 0) + 1, pending: null, history },
+    }) as unknown as GameState;
+  const defend = { type: "DEFEND", enemyId: "e", defenderId: "h" } as const;
+  const next = { type: "CONTINUE", stepId: 1 } as const;
+  assert.equal(tableSound(state(), state(declared), defend), undefined);
+  assert.equal(tableSound(state(), state(declared, blocked), defend), "shield");
+  assert.equal(
+    tableSound(state(declared), state(declared, strike), next),
+    "impact",
+  );
+  assert.equal(
+    tableSound(state(declared), state({ ...strike, changes: [] }), next),
+    "clash",
+  );
+  assert.equal(
+    tableSound(state(declared), state({ ...strike, cards: [] }), next),
+    undefined,
+  );
+  assert.equal(
+    tableSound(state(strike), state(strike), { type: "CONTINUE", stepId: 2 }),
+    undefined,
+  );
+  assert.equal(tableSound(state(strike), state(declared), next), undefined);
+  assert.equal(
+    tableSound(state(declared), state(strike), {
+      type: "SET_REVIEW_MODE",
+      mode: "hidden",
+    }),
+    undefined,
+  );
+  const damage = { ...strike, id: 3 };
+  assert.equal(
+    tableSound(state(declared, blocked), state(damage), {
+      type: "CHOOSE",
+      id: "h",
+    }),
+    "impact",
+  );
+});
+
 test("local effects are short and quiet at different device sample rates", () => {
   for (const sampleRate of [44100, 48000, 96000]) {
     const context = {
@@ -423,9 +512,39 @@ test("local effects are short and quiet at different device sample rates", () =>
         return { getChannelData: () => samples };
       },
     } as unknown as AudioContext;
-    for (const kind of ["token", "play", "draw", "shuffle"] as const) {
+    for (const kind of [
+      "token",
+      "play",
+      "draw",
+      "shuffle",
+      "shield",
+      "impact",
+      "clash",
+    ] as const) {
       const samples = renderTableSound(context, kind).getChannelData(0);
-      assert.ok(samples.length / sampleRate <= 0.28);
+      const contact =
+        kind === "play"
+          ? 0.48
+          : kind === "shield" || kind === "impact" || kind === "clash"
+            ? 0.4
+            : null;
+      if (contact !== null) {
+        const peak =
+          samples.reduce(
+            (best, value, i) =>
+              Math.abs(value) > Math.abs(samples[best]) ? i : best,
+            0,
+          ) / sampleRate;
+        assert.ok(
+          peak >= contact && peak < contact + 0.035,
+          `${kind} peaks at ${peak}`,
+        );
+        assert.ok(samples.length / sampleRate <= contact + 0.25);
+        assert.deepEqual(
+          samples,
+          renderTableSound(context, kind).getChannelData(0),
+        );
+      } else assert.ok(samples.length / sampleRate <= 0.28);
       const rms = Math.sqrt(
         samples.reduce((sum, x) => sum + x * x, 0) / samples.length,
       );

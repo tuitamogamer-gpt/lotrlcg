@@ -19,3 +19,10 @@
   display: block;
   white-space: normal;
 }
+
+.modal.recovery-chooser .recovery-progress button {
+  width: 100%;
+  min-height: 44px;
+  margin-block: 3px;
+  white-space: normal;
+}

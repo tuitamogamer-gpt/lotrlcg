@@ -1,11 +1,12 @@
-import { useEffect, useRef, useState } from "react";
-import type { KeyboardEvent } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import type { CSSProperties, KeyboardEvent } from "react";
 import {
   ArrowRight,
   Shuffle,
   Check,
   MagnifyingGlass,
   Star,
+  Trophy,
   X,
 } from "@phosphor-icons/react";
 import { encounterCards } from "../game/cards";
@@ -14,6 +15,8 @@ import { SCENARIOS, scenario } from "../game/scenarios";
 import type { ScenarioId } from "../game/types";
 import { normalizeSearchText as normalize } from "../search-text";
 import { RandomAdventure, type SoloSetup } from "./random-adventure";
+import { summarize, type GameRecord } from "./records";
+import { FAVORITES_KEY, readFavorites } from "./quest-favorites";
 import "./quest-index.css";
 
 type Scenario = (typeof SCENARIOS)[number];
@@ -352,23 +355,6 @@ const RELEASE_GROUPS = SCENARIOS.reduce<{ name: string; quests: Scenario[] }[]>(
   [],
 );
 
-const FAVORITES_KEY = "there-and-back-again.favorite-quests.v1";
-
-function readFavorites(): Set<ScenarioId> {
-  try {
-    const stored: unknown = JSON.parse(
-      localStorage.getItem(FAVORITES_KEY) ?? "[]",
-    );
-    if (Array.isArray(stored)) {
-      const saved = new Set(stored);
-      return new Set(SCENARIOS.map((q) => q.id).filter((id) => saved.has(id)));
-    }
-  } catch {
-    // A corrupt list or blocked storage must not prevent choosing an adventure.
-  }
-  return new Set();
-}
-
 const searchText = (text: string) =>
   normalize(text)
     .replace(/'/g, "")
@@ -395,6 +381,7 @@ export function QuestIndex({
   soloSetup,
   campaign,
   completed,
+  records,
   onSelect,
 }: {
   selected: ScenarioId;
@@ -406,6 +393,7 @@ export function QuestIndex({
     chapterNumber?: (id: ScenarioId) => string;
   };
   completed: readonly ScenarioId[];
+  records?: GameRecord[];
   onSelect: (id: ScenarioId) => void;
 }) {
   const index = useRef<HTMLDivElement>(null);
@@ -414,15 +402,34 @@ export function QuestIndex({
   const [query, setQuery] = useState("");
   const [release, setRelease] = useState("");
   const [difficulty, setDifficulty] = useState("");
+  const [history, setHistory] = useState("");
   const [favorites, setFavorites] = useState(readFavorites);
   const [favoritesOnly, setFavoritesOnly] = useState(false);
   const [saveFailed, setSaveFailed] = useState(false);
   const [focused, setFocused] = useState<ScenarioId>();
   const locked = !!campaign;
+  // Use the same finished games and scoring as the player's journey record.
+  // Campaign chapters keep their own progression and ignore archive filters.
+  const results = useMemo(() => summarize(records ?? []).byScenario, [records]);
+  const resultFilter = records?.length ? history : "";
+  function matchesRecord(id: ScenarioId) {
+    const result = results[id];
+    switch (resultFilter) {
+      case "unplayed":
+        return !result;
+      case "lost":
+        return result?.won === 0;
+      case "won":
+        return !!result?.won;
+      default:
+        return true;
+    }
+  }
   const terms = searchText(query).split(" ");
   const [low, high] = difficulty.split("-").map(Number);
   const filtered =
-    !locked && !!(query || release || difficulty || favoritesOnly);
+    !locked &&
+    !!(query || release || difficulty || resultFilter || favoritesOnly);
   const groups = campaign
     ? [
         {
@@ -441,6 +448,7 @@ export function QuestIndex({
             (q) =>
               (!release || group.name === release) &&
               (!difficulty || (q.difficulty >= low && q.difficulty <= high)) &&
+              matchesRecord(q.id) &&
               (!favoritesOnly || favorites.has(q.id)) &&
               terms.every((word) => titles.get(q.id)!.includes(word)),
           ),
@@ -479,14 +487,20 @@ export function QuestIndex({
   }
 
   useEffect(() => {
+    function refreshFavorites() {
+      setFavorites(readFavorites());
+      setSaveFailed(false);
+    }
     function sync(event: StorageEvent) {
-      if (event.key === FAVORITES_KEY || event.key === null) {
-        setFavorites(readFavorites());
-        setSaveFailed(false);
-      }
+      if (event.key === FAVORITES_KEY || event.key === null) refreshFavorites();
     }
     window.addEventListener("storage", sync);
-    return () => window.removeEventListener("storage", sync);
+    // Recovery in this tab does not fire a browser storage event.
+    window.addEventListener(FAVORITES_KEY, refreshFavorites);
+    return () => {
+      window.removeEventListener("storage", sync);
+      window.removeEventListener(FAVORITES_KEY, refreshFavorites);
+    };
   }, []);
 
   function toggleFavorite(id: ScenarioId) {
@@ -507,6 +521,7 @@ export function QuestIndex({
     setQuery("");
     setRelease("");
     setDifficulty("");
+    setHistory("");
     setFavoritesOnly(false);
     setFocused(undefined);
     search.current?.focus();
@@ -536,7 +551,8 @@ export function QuestIndex({
       list.scrollTop = 0;
       return;
     }
-    const headerRoom = 48;
+    const headerRoom =
+      current.closest(".mission-group")?.querySelector("h3")?.offsetHeight ?? 0;
     const top = current.offsetTop - headerRoom;
     const bottom = current.offsetTop + current.offsetHeight;
     if (top < list.scrollTop || bottom > list.scrollTop + list.clientHeight)
@@ -544,7 +560,15 @@ export function QuestIndex({
         0,
         current.offsetTop - list.clientHeight / 2 + current.offsetHeight / 2,
       );
-  }, [selected, query, release, difficulty, favoritesOnly, locked]);
+  }, [
+    selected,
+    query,
+    release,
+    difficulty,
+    resultFilter,
+    favoritesOnly,
+    locked,
+  ]);
   return (
     <>
       {!locked && (
@@ -560,7 +584,7 @@ export function QuestIndex({
               type="search"
               aria-label="Search adventures"
               aria-describedby="quest-keys"
-              placeholder="Find your next adventure…"
+              placeholder="Find a quest…"
               value={query}
               onChange={(event) => setQuery(event.target.value)}
               onKeyDown={(event) => {
@@ -605,6 +629,21 @@ export function QuestIndex({
               <option value="7-10">Difficulty 7–10</option>
             </select>
           </label>
+          {!!records?.length && (
+            <label className="adventure-release quest-history">
+              <select
+                aria-label="Filter adventures by journey record"
+                title="Results from the last 200 games on this device"
+                value={resultFilter}
+                onChange={(event) => setHistory(event.target.value)}
+              >
+                <option value="">Any result</option>
+                <option value="unplayed">Unplayed</option>
+                <option value="lost">Defeats only</option>
+                <option value="won">Won</option>
+              </select>
+            </label>
+          )}
           <button
             ref={favoritesFilter}
             className="quest-favorites"
@@ -691,6 +730,7 @@ export function QuestIndex({
               {group.quests.map((q) => {
                 const done = completed.includes(q.id);
                 const favorite = favorites.has(q.id);
+                const record = !locked && results[q.id];
                 return (
                   <div
                     key={q.id}
@@ -717,6 +757,22 @@ export function QuestIndex({
                       <span className="mission-text">
                         <strong>{q.name}</strong>
                         <em>{q.tagline}</em>
+                        {record && (
+                          <span className="archive-result">
+                            {record.won ? (
+                              <>
+                                <Trophy size={15} aria-hidden />
+                                {record.won} of {record.played} won · Best{" "}
+                                {record.bestScore}
+                              </>
+                            ) : (
+                              <>
+                                {record.played}{" "}
+                                {record.played === 1 ? "defeat" : "defeats"}
+                              </>
+                            )}
+                          </span>
+                        )}
                       </span>
                       <small
                         className="mission-difficulty"
@@ -726,7 +782,29 @@ export function QuestIndex({
                             : `Difficulty ${q.difficulty} of 10`
                         }
                       >
-                        {done ? "Done" : `${q.difficulty} / 10`}
+                        {done ? (
+                          "Done"
+                        ) : (
+                          <>
+                            {q.difficulty} / 10
+                            <span
+                              className="difficulty-scale"
+                              aria-hidden
+                              style={
+                                {
+                                  "--rating": `${q.difficulty * 10}%`,
+                                } as CSSProperties
+                              }
+                              data-level={
+                                q.difficulty < 4
+                                  ? "low"
+                                  : q.difficulty < 7
+                                    ? "medium"
+                                    : "high"
+                              }
+                            />
+                          </>
+                        )}
                       </small>
                     </button>
                     {!locked && (
@@ -758,9 +836,17 @@ export function QuestIndex({
             </div>
           ))}
         </div>
-        <button className="mission-current" onClick={viewAdventure}>
+        <button
+          className="mission-current"
+          aria-controls="adventure-preview"
+          onClick={viewAdventure}
+        >
           <span>
-            <small>Selected quest</small>
+            <small>
+              {filtered && !visible.includes(selected)
+                ? "Selected outside these results"
+                : "Review selected quest"}
+            </small>
             <strong aria-live="polite">{scenario(selected).name}</strong>
           </span>
           <ArrowRight size={20} aria-hidden="true" />

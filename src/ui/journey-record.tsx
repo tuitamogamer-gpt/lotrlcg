@@ -6,16 +6,19 @@ import { normalizeSearchText } from "../search-text";
 import { clearRecords, summarize } from "./records";
 import type { GameRecord } from "./records";
 import "./journey-record.css";
+import {
+  JourneyAchievements,
+  JourneyStatistics,
+  RecordViews,
+  type RecordView,
+} from "./journey-insights";
+import { winRate } from "./journey-stats";
 
 const normalize = (value: string) =>
   normalizeSearchText(value)
     .replace(/'/g, "")
     .replace(/[^\p{L}\p{N}]+/gu, " ")
     .trim();
-
-function winRate(won: number, played: number) {
-  return played ? `${Math.round((won / played) * 1000) / 10}%` : "—";
-}
 
 function RecordedDate({ at }: { at: number }) {
   const date = new Date(at);
@@ -31,6 +34,28 @@ function RecordedDate({ at }: { at: number }) {
 }
 
 export function JourneyRecord({
+  records,
+  onClear,
+}: {
+  records: GameRecord[];
+  onClear: () => void;
+}) {
+  const [view, setView] = useState<RecordView>("history");
+  return (
+    <div className="journey-record">
+      <RecordViews view={view} change={setView} />
+      {view === "statistics" ? (
+        <JourneyStatistics records={records} />
+      ) : view === "achievements" ? (
+        <JourneyAchievements records={records} />
+      ) : (
+        <RecordHistory records={records} onClear={onClear} />
+      )}
+    </div>
+  );
+}
+
+function RecordHistory({
   records,
   onClear,
 }: {
@@ -96,7 +121,7 @@ export function JourneyRecord({
     if (
       filtering ||
       !confirm(
-        `Clear all ${records.length} recorded games on this device? This cannot be undone. Your saved adventures and decks will stay on this device.`,
+        `Clear all ${records.length} recorded games and reset achievements on this device? This cannot be undone. Your saved adventures and decks will stay on this device.`,
       )
     )
       return;
@@ -110,7 +135,7 @@ export function JourneyRecord({
       );
   }
   return (
-    <div className="journey-record">
+    <>
       <div className="records-summary">
         <div>
           <strong>{sum.played}</strong>
@@ -347,6 +372,6 @@ export function JourneyRecord({
           )}
         </>
       )}
-    </div>
+    </>
   );
 }

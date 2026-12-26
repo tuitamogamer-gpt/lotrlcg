@@ -4028,20 +4028,32 @@ function applyActionCore(input: GameState, action: Action): GameState {
   return s;
 }
 
+export function scoreBreakdown(s: GameState) {
+  const rounds = (s.round - 1) * 10;
+  let threat = 0,
+    fallen = 0,
+    damage = 0;
+  for (const i of seatIndices(s)) {
+    // The active seat can be ahead of its snapshot. Only read player fields
+    // here, so showing the score never synchronizes a split scenario's areas.
+    const p = s.table && i !== s.table.active ? s.table.seats[i] : s;
+    threat += p.threat;
+    fallen += p.fallenThreat;
+    damage += p.heroes.reduce((n, h) => n + h.damage, 0);
+  }
+  const victory = s.victory;
+  return {
+    rounds,
+    threat,
+    fallen,
+    damage,
+    victory,
+    total: rounds + threat + fallen + damage - victory,
+  };
+}
+
 export function score(s: GameState) {
-  return (
-    (s.round - 1) * 10 +
-    seatIndices(s).reduce((n, i) => {
-      const p = seatView(s, i);
-      return (
-        n +
-        p.threat +
-        p.fallenThreat +
-        p.heroes.reduce((n, h) => n + h.damage, 0)
-      );
-    }, 0) -
-    s.victory
-  );
+  return scoreBreakdown(s).total;
 }
 
 export function publicState(s: GameState) {

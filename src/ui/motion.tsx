@@ -40,7 +40,9 @@ export const MovingCard = forwardRef<
     <motion.div
       ref={ref}
       layout={reduced ? false : "position"}
-      layoutId={reduced ? undefined : `card-${id}`}
+      layoutId={
+        reduced || className.startsWith("hand-card") ? undefined : `card-${id}`
+      }
       data-motion-card={id}
       className={className}
       initial={reduced ? false : { opacity: 0, y: 22, rotate: -2 }}

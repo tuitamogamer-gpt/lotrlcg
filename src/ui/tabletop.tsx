@@ -2,7 +2,8 @@ import { cityPlayerAbilityAnyPlayer } from "../game/city-player";
 import { isHero } from "../game/card-types";
 import { gramQuestUnit } from "../game/mount-gram-support";
 import { selectedSideQuest } from "../game/side-quest-support";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import type { KeyboardEvent } from "react";
 import {
   Cards,
   Check,
@@ -19,8 +20,10 @@ import {
   Sword,
   Tree,
   UsersThree,
+  X,
 } from "@phosphor-icons/react";
 import type { Action, Card, GameState, Unit } from "../game/types";
+import { questStat } from "../game/core";
 import { card, imageUrl, name } from "../game/cards";
 import { gandalfFaceupCard } from "../game/road-darkens-player-cards";
 import { foundationsArea } from "../game/foundations-stone-support";
@@ -39,7 +42,7 @@ import {
   seatName,
   seatView,
 } from "../game/table";
-import { QuestGoals } from "./experience";
+import { QuestForecast, QuestGoals } from "./experience";
 import { motion, useReducedMotion } from "motion/react";
 import { AnimatedNumber, CountChange, tableSpring } from "./motion";
 import { scenarioStageCount } from "../game/scenarios";
@@ -55,6 +58,7 @@ import { templePlayerAbilityAnyPlayer } from "../game/temple-player";
 import { WATCHER_WATER } from "../game/watcher-water-support";
 import { currentQuestInspection } from "./quest-inspection";
 import { questFace, questStageLabel } from "./quest-display";
+import "./phase-guide.css";
 
 export { questFace, questStageLabel };
 
@@ -68,8 +72,41 @@ const phases = [
   { key: "refresh", label: "Refresh", Icon: SunHorizon },
 ] as const;
 
+function phaseAdvice(s: GameState, key: (typeof phases)[number]["key"]) {
+  switch (key) {
+    case "resource":
+      return "Heroes collect resources and you draw a card. Check for events you can use before planning.";
+    case "planning":
+      return "Pay for allies and attachments with matching hero resources. Save some for events.";
+    case "quest": {
+      const stat = questStat(s);
+      const strength = stat === "will" ? "willpower" : stat;
+      return s.phase === "staging"
+        ? `Check the new staging threat. Use available events or abilities before comparing it with your ${strength}.`
+        : `Commit enough ${strength} to beat the threat in staging. Keep a defender ready for combat.`;
+    }
+    case "travel":
+      return "Check the travel cost. An active location leaves staging and takes progress before the quest.";
+    case "encounter":
+      return s.scenarioId === "anduin" && s.stage === 2
+        ? "On the river, automatic engagement checks are skipped. Consider engaging one enemy to clear its threat from staging."
+        : "Check which enemies have an engagement cost at or below your threat. Can you defend against them?";
+    case "attack":
+      return s.earlyAttackPlayers?.length
+        ? "Oath of Eorl allows early attacks. Keep defenders ready for enemies that survive."
+        : s.phase === "attack"
+          ? "Choose an eligible enemy. Combine ready characters so their total attack exceeds its defense."
+          : "Choose a defender before revealing the shadow card. Save a ready attacker to strike back.";
+    case "refresh":
+      return "Cards ready and threat normally rises by one. Check your dial and any end-of-round effects.";
+  }
+}
+
 export function RoundTrack({ s }: { s: GameState }) {
   const reduced = useReducedMotion();
+  const buttons = useRef<(HTMLButtonElement | null)[]>([]);
+  const [guide, setGuide] = useState<number | null>(null);
+  useEffect(() => setGuide(null), [s.phase, s.round]);
   const phase =
     s.phase === "staging"
       ? "quest"
@@ -77,50 +114,117 @@ export function RoundTrack({ s }: { s: GameState }) {
         ? "attack"
         : s.phase;
   const current = phases.findIndex(({ key }) => key === phase);
+  const status = (i: number) =>
+    i === current ? "Current" : i < current ? "Completed" : "Upcoming";
+  function closeGuide() {
+    if (guide !== null) buttons.current[guide]?.focus({ preventScroll: true });
+    setGuide(null);
+  }
+  function browse(event: KeyboardEvent<HTMLButtonElement>, i: number) {
+    if (event.altKey || event.ctrlKey || event.metaKey) return;
+    if (event.key === "Escape") return closeGuide();
+    const count = phases.length;
+    const index = {
+      ArrowLeft: (i + count - 1) % count,
+      ArrowRight: (i + 1) % count,
+      Home: 0,
+      End: count - 1,
+    }[event.key];
+    if (index === undefined) return;
+    event.preventDefault();
+    buttons.current[index]?.focus();
+    setGuide(index);
+  }
+  const selected = guide === null ? null : phases[guide];
   return (
-    <div className="round-strip">
-      <div className="round-number">
-        {s.phase === "setup" ? (
-          <span aria-current="step">Setup</span>
-        ) : (
-          <>
-            <span>Round</span>
-            <strong>
-              <AnimatedNumber value={s.round} />
-            </strong>
-          </>
-        )}
-      </div>
-      <div className="phase-track" role="list" aria-label="Round phases">
-        {phases.map(({ key, label, Icon }, i) => (
-          <div
-            key={key}
-            role="listitem"
-            className={i === current ? "active" : i < current ? "complete" : ""}
-            aria-current={i === current ? "step" : undefined}
-            aria-label={`${i + 1}. ${label}${i < current ? ", completed" : ""}`}
-            title={`${i + 1}. ${label}`}
-          >
-            <span aria-hidden="true">
-              {i < current ? (
-                <Check size={15} weight="bold" />
-              ) : (
-                <Icon size={17} weight="duotone" />
-              )}
-            </span>
-            <b>{label}</b>
-            {i === current && (
-              <motion.i
-                className="phase-cursor"
-                layoutId="phase-cursor"
-                transition={reduced ? { duration: 0 } : tableSpring}
-                aria-hidden="true"
+    <>
+      <div className="round-strip">
+        <div className="round-number">
+          {s.phase === "setup" ? (
+            <span aria-current="step">Setup</span>
+          ) : (
+            <>
+              <span>Round</span>
+              <strong>
+                <AnimatedNumber value={s.round} />
+              </strong>
+            </>
+          )}
+        </div>
+        <div className="phase-track" role="list" aria-label="Round phases">
+          {phases.map(({ key, label, Icon }, i) => (
+            <div
+              key={key}
+              role="listitem"
+              className={
+                i === current ? "active" : i < current ? "complete" : ""
+              }
+              aria-current={i === current ? "step" : undefined}
+            >
+              <span aria-hidden="true">
+                {i < current ? (
+                  <Check size={15} weight="bold" />
+                ) : (
+                  <Icon size={17} weight="duotone" />
+                )}
+              </span>
+              <b aria-hidden="true">{label}</b>
+              <button
+                type="button"
+                className="phase-hint"
+                title={`Phase guide · ${i + 1}. ${label}`}
+                aria-label={`Phase guide · ${i + 1}. ${label}, ${status(i)}`}
+                tabIndex={i === (guide ?? Math.max(0, current)) ? 0 : -1}
+                aria-description="Use the arrow keys to browse phases without advancing play."
+                aria-describedby={guide === i ? "phase-advice" : undefined}
+                aria-expanded={guide === i}
+                aria-controls={guide === i ? "phase-guide" : undefined}
+                ref={(node) => {
+                  buttons.current[i] = node;
+                }}
+                onClick={() => setGuide(guide === i ? null : i)}
+                onKeyDown={(event) => browse(event, i)}
               />
-            )}
-          </div>
-        ))}
+              {i === current && (
+                <motion.i
+                  className="phase-cursor"
+                  layoutId="phase-cursor"
+                  transition={reduced ? { duration: 0 } : tableSpring}
+                  aria-hidden="true"
+                />
+              )}
+            </div>
+          ))}
+        </div>
       </div>
-    </div>
+      {guide !== null && selected && (
+        <section
+          id="phase-guide"
+          aria-label="Phase guide"
+          onKeyDown={(event) => {
+            if (event.key === "Escape") closeGuide();
+          }}
+        >
+          <div aria-live="polite" aria-atomic="true">
+            <small>
+              {status(guide)} · {guide + 1} of {phases.length}
+            </small>
+            <strong>
+              <selected.Icon size={19} weight="duotone" aria-hidden="true" />
+              {selected.label}
+            </strong>
+            <p id="phase-advice">{phaseAdvice(s, selected.key)}</p>
+          </div>
+          <button
+            type="button"
+            aria-label="Close phase guide"
+            onClick={closeGuide}
+          >
+            <X size={18} aria-hidden="true" />
+          </button>
+        </section>
+      )}
+    </>
   );
 }
 
@@ -145,7 +249,7 @@ const zones = [
 ];
 const bottomUp = [...zones].reverse();
 
-export function TableNavigation() {
+export function TableNavigation({ s }: { s: GameState }) {
   const reduced = useReducedMotion();
   const [current, setCurrent] = useState(zones[0].id);
   useEffect(() => {
@@ -173,26 +277,34 @@ export function TableNavigation() {
     };
   }, []);
   return (
-    <nav className="table-jumps" aria-label="Table sections">
-      {zones.map(({ id, text, Icon }) => (
-        <button
-          key={id}
-          aria-controls={id}
-          aria-current={current === id ? "location" : undefined}
-          onClick={() => {
-            const target = document.getElementById(id);
-            target?.focus({ preventScroll: true });
-            target?.scrollIntoView({
-              block: "start",
-              behavior: reduced ? "instant" : "smooth",
-            });
-          }}
-        >
-          <Icon size={17} weight="duotone" aria-hidden="true" />
-          {text}
-        </button>
-      ))}
-    </nav>
+    <>
+      {current !== "main-content" &&
+        !s.choice &&
+        !s.flow?.pending &&
+        (s.phase === "quest" || s.phase === "staging") && (
+          <QuestForecast s={s} compact />
+        )}
+      <nav className="table-jumps" aria-label="Table sections">
+        {zones.map(({ id, text, Icon }) => (
+          <button
+            key={id}
+            aria-controls={id}
+            aria-current={current === id ? "location" : undefined}
+            onClick={() => {
+              const target = document.getElementById(id);
+              target?.focus({ preventScroll: true });
+              target?.scrollIntoView({
+                block: "start",
+                behavior: reduced ? "instant" : "smooth",
+              });
+            }}
+          >
+            <Icon size={17} weight="duotone" aria-hidden="true" />
+            {text}
+          </button>
+        ))}
+      </nav>
+    </>
   );
 }
 
@@ -589,6 +701,7 @@ export function AttachmentStack({
           </span>
         ) : (
           <motion.button
+            data-attachment-id={a.id}
             layoutId={reduced ? undefined : `card-${a.id}`}
             transition={reduced ? { duration: 0 } : tableSpring}
             key={a.id}

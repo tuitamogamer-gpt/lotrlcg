@@ -1,0 +1,238 @@
+/* The card stays next to the crosshair so the target and its tokens remain readable. */
+body > .lifted-hand-card {
+  --gap: 0px;
+  --width: clamp(105px, 14.6svh, 164px);
+  left: 0;
+  top: 0;
+  width: var(--width);
+  translate: clamp(116px, calc(var(--lift-x) + var(--gap)), 100vw - 116px)
+    clamp(
+      var(--width) * 0.8 + 8px,
+      var(--lift-y) - var(--rise, 0px),
+      100svh - var(--width) * 0.68 - 8px
+    );
+
+  &[data-aim] {
+    --width: clamp(82px, 10.8svh, 125px);
+    --gap: calc(1.5 * var(--width) + 16px);
+    transform: translate(-50%, -55%) rotate(5deg);
+    & strong {
+      transform: translate(-50%, 75%) rotate(-5deg);
+      font-size: 16px;
+      max-width: 225px;
+      box-shadow: 0 4px 10px #08171699;
+    }
+  }
+  &[data-docked] {
+    --rise: calc(var(--width) * 0.68 + 58px);
+  }
+  &[data-aim="left"] {
+    --gap: calc(-1.5 * var(--width) - 16px);
+    transform: translate(-50%, -55%) rotate(-5deg);
+    & strong {
+      transform: translate(-50%, 75%) rotate(5deg);
+    }
+  }
+}
+
+body > .hand-aim {
+  position: fixed;
+  inset: 0;
+  z-index: 119;
+  width: 100%;
+  height: 100%;
+  color: #b7ffe6;
+  pointer-events: none;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  & .hand-aim-shadow {
+    stroke: #112829a1;
+    stroke-width: 4;
+  }
+  & .hand-aim-trail {
+    stroke-dasharray: 2 7;
+  }
+  & g {
+    filter: drop-shadow(0 0 3px #060e0c);
+  }
+  &[data-locked="true"] {
+    color: #ffe39f;
+    & .hand-aim-trail {
+      stroke-dasharray: none;
+    }
+  }
+}
+
+/* Match the brass markers already on the heroes. A hollow coin means zero. */
+.app.redbook
+  dialog.decision-dialog
+  .play-selection
+  .resource-payment
+  .stepper
+  > .payment-coin {
+  display: grid;
+  place-items: center;
+  min-width: 31px;
+  width: auto;
+  padding-inline: 3px;
+  height: 31px;
+  border-radius: 24px;
+  border: 1px solid #cbb77b59;
+  font-variant-numeric: tabular-nums;
+  color: #c8cebf;
+  background: #06141799;
+  &[data-spending="true"] {
+    color: #fff3c9;
+    border-color: #f2d394;
+    text-shadow: 0 1px 3px #201508;
+    background: radial-gradient(ellipse at 36% 20%, #9f732c, #432506 72%);
+    box-shadow:
+      inset 0 0 0 1px #543508,
+      inset 0 0 0 2px #e1ab58a1,
+      0 0 10px #d79d3838;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  @media (hover: hover) and (min-width: 1100px) {
+    #your-hand .hand-cards .hand-card.playable {
+      perspective: 560px;
+    }
+    #your-hand .hand-cards .hand-card.playable .hand-art[data-can-lift] {
+      transition:
+        transform 260ms var(--table-ease),
+        box-shadow 230ms ease,
+        rotate 150ms ease-out,
+        opacity 130ms;
+      &::before {
+        content: "";
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        border-radius: inherit;
+        background: radial-gradient(
+          ellipse 65% 68% at var(--hand-glint, 50%) 0%,
+          #ffe9b637,
+          transparent
+        );
+        opacity: 0;
+        transition: opacity 180ms;
+      }
+      &:hover:not([data-lift]) {
+        rotate: y var(--hand-tip, 0deg);
+        &::before {
+          opacity: 1;
+        }
+      }
+      &[data-lift] {
+        transform: translateY(var(--fan-drop)) rotate(var(--fan-angle))
+          scale(0.95);
+      }
+    }
+  }
+  body > .lifted-hand-card:not([data-aim]) {
+    transform: translate(-50%, -55%) rotate(var(--lift-lean)) scale(1.05);
+  }
+  body > .lifted-hand-card[data-docked] {
+    transition:
+      translate 185ms var(--table-ease),
+      transform 185ms var(--table-ease);
+  }
+  .lifted-hand-card > img {
+    animation: hand-lift 195ms var(--table-ease);
+  }
+  .hand-aim[data-locked="false"] .hand-aim-trail {
+    animation: hand-aim-track 550ms linear infinite;
+  }
+  .hand-aim[data-locked="true"] g circle {
+    animation: hand-aim-snap 270ms var(--table-ease);
+  }
+  .gameboard [data-table-unit][data-receiving="selected"] {
+    animation: hand-aim-contact 300ms var(--table-ease);
+  }
+  .app.redbook dialog.decision-dialog .play-selection {
+    & .play-source .decision-face {
+      animation: present-card 395ms var(--table-ease);
+      &::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        border-radius: inherit;
+        background: linear-gradient(
+            115deg,
+            transparent 39%,
+            #fff7ce32 49%,
+            #f8e59e15 53%,
+            transparent 61%
+          )
+          100% 0/320% 100%;
+        animation: play-sheen 625ms 60ms ease-out;
+      }
+    }
+    & .payment-coin {
+      animation: pay-coin 345ms var(--table-ease);
+    }
+    & .target-selection .decision-card.is-selected .decision-face {
+      animation: hand-aim-contact 300ms var(--table-ease);
+    }
+    & :is(.stepper button, .decision-select):active:not(:disabled) {
+      scale: 0.96;
+    }
+  }
+  @media (max-width: 1099px) {
+    #your-hand .hand-card :is(.hand-art img, .hand-play) {
+      transition: scale 180ms var(--table-ease);
+    }
+    #your-hand .hand-card .hand-art:active img,
+    #your-hand .hand-card .hand-play:active:not(:disabled) {
+      scale: 0.945;
+    }
+  }
+}
+
+@keyframes hand-lift {
+  from {
+    scale: 0.9;
+    rotate: -4deg;
+  }
+}
+@keyframes hand-aim-track {
+  to {
+    stroke-dashoffset: -18;
+  }
+}
+@keyframes hand-aim-snap {
+  from {
+    scale: 1.7;
+    opacity: 0.3;
+  }
+}
+@keyframes hand-aim-contact {
+  38% {
+    scale: 1.035;
+  }
+}
+@keyframes play-sheen {
+  to {
+    background-position: 0 0;
+  }
+}
+@keyframes present-card {
+  from {
+    transform: perspective(720px) translateY(46px) rotateX(13deg) rotateZ(-4deg)
+      scale(0.86);
+  }
+  65% {
+    transform: perspective(720px) translateY(-4px) rotateX(-2deg) rotateZ(1deg)
+      scale(1.01);
+  }
+}
+@keyframes pay-coin {
+  from {
+    transform: translateY(6px) rotateY(74deg) scale(0.8);
+  }
+  48% {
+    transform: translateY(-2px) rotateY(-14deg) scale(1.12);
+  }
+}

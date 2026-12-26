@@ -1,0 +1,191 @@
+.redbook .card-detail .inspect-picture {
+  position: relative;
+  width: 100%;
+  padding: 0;
+  background: none;
+  border: none;
+  border-radius: 8px;
+  cursor: zoom-in;
+}
+.redbook .inspect-picture img {
+  display: block;
+}
+.redbook .inspect-picture > svg {
+  position: absolute;
+  right: -6px;
+  bottom: -5px;
+  box-sizing: content-box;
+  padding: 8px;
+  border-radius: 50%;
+  border: 1px solid #a28a55;
+  color: var(--dialog-highlight);
+  background: #102321;
+  box-shadow: 0 3px 9px #0007;
+}
+.redbook .inspect-picture:is(:hover, :focus-visible) > svg {
+  color: #102321;
+  background: var(--dialog-highlight);
+}
+.redbook .card-detail .printed-values {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px 20px;
+  margin: 12px 0;
+  color: var(--dialog-secondary);
+  font: 500 14px/1.4 var(--sans);
+}
+.redbook .card-detail .printed-values > div {
+  display: flex;
+  gap: 8px;
+  align-items: baseline;
+}
+.redbook .card-detail .printed-values dd {
+  margin: 0;
+  font: 600 22px/1 var(--body);
+  color: var(--dialog-highlight);
+}
+.redbook .card-detail .printed-values + .detail-stats {
+  margin-top: 0;
+  padding-top: 0;
+}
+@media (max-width: 767px) {
+  .redbook .card-detail .card-detail-art {
+    width: min(100%, 200px, 33dvh);
+    align-self: center;
+  }
+  .redbook .card-detail .card-detail-art:has(.quest-reference-art) {
+    width: min(100%, 330px);
+  }
+}
+
+.app.redbook dialog.modal.card-zoom[open] {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  width: min(1120px, 98vw);
+  max-width: none;
+  height: 98dvh;
+  max-height: none;
+  padding: 0;
+  overflow: hidden;
+  background: radial-gradient(ellipse, #243931, #081414 85%);
+}
+.app.redbook dialog.modal.card-zoom .modal-top {
+  padding-block: 6px;
+  margin: 0;
+}
+.app.redbook dialog.modal.card-zoom .modal-top h2 {
+  min-width: 0;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
+.card-zoom-stage {
+  container-type: size;
+  display: flex;
+  overflow: auto;
+  margin: 10px;
+  scrollbar-color: #bda37066 transparent;
+  scrollbar-width: thin;
+  overscroll-behavior: contain;
+  user-select: none;
+  touch-action: manipulation;
+}
+.card-zoom-stage > div {
+  flex: none;
+  margin: auto;
+  width: calc(min(100cqw, 100cqh * var(--ratio, 0.715)) * var(--card-scale));
+}
+.card-zoom-stage img {
+  display: block;
+  width: 100%;
+  height: auto;
+  cursor: zoom-in;
+  border-radius: 2%;
+  box-shadow: 0 8px 18px #0006;
+}
+.card-zoom-stage img[hidden] {
+  display: none;
+}
+.card-zoom-stage[data-zoomed="true"] img {
+  cursor: grab;
+}
+.card-zoom-stage[data-zoomed="true"] img:active {
+  cursor: grabbing;
+}
+.card-zoom-tools {
+  display: flex;
+  justify-content: center;
+  gap: 6px;
+  padding: 0 4px max(10px, env(safe-area-inset-bottom));
+}
+.redbook .card-zoom-tools button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0 10px;
+  color: var(--dialog-highlight);
+  font: 600 14px/1 var(--sans);
+  background: #142b29;
+  border-radius: 6px;
+  border: 1px solid var(--dialog-edge);
+}
+.redbook .card-zoom-tools button:nth-child(2) {
+  min-width: 74px;
+}
+.redbook .card-zoom-tools button:hover:enabled {
+  border-color: currentColor;
+}
+@media (max-width: 400px) {
+  .card-zoom-tools {
+    gap: 4px;
+  }
+  .redbook .card-zoom-tools button {
+    padding-inline: 6px;
+  }
+  .redbook .card-zoom-tools button:nth-child(2) {
+    min-width: 54px;
+  }
+  .card-zoom-tools .card-view-switch svg {
+    display: none;
+  }
+}
+
+/* Keep the whole short dimension available for the card on a rotated phone. */
+@media (min-width: 500px) and (min-height: 280px) and (max-height: 480px) {
+  .app.redbook dialog.modal.card-zoom[open] {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+  .app.redbook dialog.modal.card-zoom .modal-top {
+    grid-area: 1 / 2;
+    justify-content: center;
+    padding: 8px;
+    background: none;
+    border: none;
+    box-shadow: none;
+  }
+  .app.redbook dialog.modal.card-zoom .modal-top h2 {
+    display: none;
+  }
+  .card-zoom-stage {
+    grid-area: 1 / 1 / -1 / 2;
+  }
+  .card-zoom-tools {
+    grid-area: 2 / 2;
+    flex-direction: column;
+    padding-inline: 4px 10px;
+  }
+}
+@media (min-width: 500px) and (min-height: 280px) and (max-height: 340px) {
+  .redbook .card-zoom-tools button {
+    min-height: 36px;
+  }
+  .card-zoom-tools {
+    gap: 4px;
+  }
+}

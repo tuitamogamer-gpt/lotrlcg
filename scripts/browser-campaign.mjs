@@ -88,7 +88,8 @@ for (const id of ["mirkwood", "anduin", "dol-guldur"]) {
   await p.getByRole("button", { name: "Keep hand", exact: true }).click();
   await finishResourcePhase(p);
   await p.getByRole("button", { name: "Begin quest", exact: true }).click();
-  await p.locator(".character-art").first().click();
+  await settle(p);
+  await p.locator('.character-art[aria-pressed="false"]').first().click();
   await p.getByRole("button", { name: "Commit & reveal", exact: true }).click();
   await settle(p);
   await p.getByRole("button", { name: "Resolve quest", exact: true }).click();
@@ -140,6 +141,19 @@ let s = await state(p);
 assert.equal(s.mode, "won");
 assert.equal(s.campaign.completed.length, 1);
 await screenshot(p, "chapter-one-rewards");
+const result = p.locator(".epilogue-dialog");
+const journal = result.getByRole("region", { name: "Campaign log" });
+for (const width of [320, 1512]) {
+  await p.setViewportSize({ width, height: width === 320 ? 640 : 982 });
+  assert.ok(
+    await result.evaluate((el) => el.scrollWidth <= el.clientWidth + 1),
+    "The campaign fits the result dialog",
+  );
+  const action = result.getByRole("button", { name: "Continue campaign" });
+  assert.ok((await action.boundingBox()).y < (await journal.boundingBox()).y);
+  await journal.screenshot({ path: `${directory}/journal-${width}.png` });
+}
+await result.evaluate((el) => (el.scrollTop = 0));
 await p.getByRole("button", { name: "Mendor’s Support", exact: true }).click();
 assert.ok(
   await p
