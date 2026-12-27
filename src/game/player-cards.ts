@@ -3,7 +3,6 @@ import * as CityPlayers from "./city-player";
 import * as DrownedPlayers from "./drowned-player";
 import * as CobasPlayers from "./cobas-player";
 import { cobasEconomyEvent } from "./cobas-economy";
-import { isEnemy as playerUnitIsEnemy } from "./ships";
 import {
   dikeCannotLeaveDiscard,
   DIKE_DISCARD_REASON,
@@ -56,7 +55,6 @@ import {
   playerOrder,
   seatName,
   seatView,
-  attackersFor,
 } from "./table";
 
 import {
@@ -77,7 +75,12 @@ import {
   readyCharacter,
   takePlayerDiscard,
 } from "./board";
-import { discardTarget } from "./actions";
+import {
+  canRestoreHero,
+  commonCauseTargets,
+  discardTarget,
+  quickStrikeEnemies,
+} from "./actions";
 import { rhosgobelHeal, rhosgobelHealingAllowed } from "./rhosgobel";
 import {
   rhosgobelPlayerEventEffect,
@@ -189,16 +192,12 @@ export function eventEffect(
       break;
     case "01021":
       if (u) {
-        requireRule(exhaustCharacter(s, u), "This character cannot exhaust.");
         choose(
           s,
           "Common Cause",
-          opts(
-            allHeroes(s).filter(
-              (h) => h.id !== u.id && h.exhausted && !cannotReady(h, s),
-            ),
-            (h) => [fx("ready", { target: h.id })],
-          ),
+          opts(commonCauseTargets(s, u), (h) => [
+            fx("ready", { target: h.id }),
+          ]),
         );
       }
       break;
@@ -231,12 +230,9 @@ export function eventEffect(
       }
       break;
     case "01033":
-      if (u) {
-        requireRule(exhaustCharacter(s, u), "This character cannot exhaust.");
-        choosePlayer(s, "Rain of Arrows · Choose a fellowship", [
-          fx("rainOfArrows"),
-        ]);
-      }
+      choosePlayer(s, "Rain of Arrows · Choose a fellowship", [
+        fx("rainOfArrows"),
+      ]);
       break;
     case "01034":
       if (u) {
@@ -262,15 +258,9 @@ export function eventEffect(
         choose(
           s,
           "Quick Strike",
-          opts(
-            [
-              ...allEngaged(s),
-              ...s.staging.filter((e) => playerUnitIsEnemy(e)),
-            ].filter((enemy) =>
-              attackersFor(s, enemy).some((a) => a.id === u.id),
-            ),
-            (enemy) => [fx("quickAttack", { target: enemy.id, source: u.id })],
-          ),
+          opts(quickStrikeEnemies(s, u), (enemy) => [
+            fx("quickAttack", { target: enemy.id, source: u.id, code }),
+          ]),
           "Immediately attack with the chosen character.",
         );
       break;
@@ -330,7 +320,12 @@ export function eventEffect(
     }
     case "01052":
       if (u) {
-        if (!shadowFlameCanMove(s, u) || morgulCannotLeave(s, u)) break;
+        if (
+          !allEngaged(s).some((enemy) => enemy.id === u.id) ||
+          !shadowFlameCanMove(s, u) ||
+          morgulCannotLeave(s, u)
+        )
+          break;
         if (u.facedownCard) {
           const controller = ownerOf(s, u);
           forOwner(s, controller, () => {
@@ -366,6 +361,7 @@ export function eventEffect(
     case "01054": {
       requireRule(!dikeCannotLeaveDiscard(s), DIKE_DISCARD_REASON);
       const t = discardTarget(s, target!);
+      if (!canRestoreHero(s, seatView(s, t.player).discard[t.index])) break;
       forOwner(s, t.player, () => {
         const hero = takePlayerDiscard(s, t.index);
         s.heroes.push(hero);

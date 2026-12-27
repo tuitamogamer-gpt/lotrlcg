@@ -131,7 +131,7 @@ export function globalPlayerOrder(s: GameState) {
   const first = s.table?.first ?? 0,
     count = s.table?.seats.length ?? 1;
   return Array.from({ length: count }, (_, i) => (i + first) % count).filter(
-    (i) => globalLivingSeats(s).includes(i),
+    (i) => !s.table?.seats[i].eliminated,
   );
 }
 export const playerOrder = (s: GameState) => {
@@ -195,9 +195,18 @@ export function eachArea(s: GameState, run: () => void) {
   }
   restoreSeat(s, previous);
 }
+// Ownership and unit searches only need the four personal zones. The active
+// player may already have moved a unit before syncSeat copies those arrays.
+// Keep the area synchronisation in seatView for split quest boards.
+function personalZones(s: GameState, i: number) {
+  if (!s.table || i === s.table.active) return s;
+  if (foundationsAreaPlayers(s) || gramAreaPlayers(s) || fasAreaPlayers(s))
+    return seatView(s, i);
+  return s.table.seats[i];
+}
 export const globalCharacters = (s: GameState) =>
   seatIndices(s).flatMap((i) => {
-    const p = seatView(s, i);
+    const p = personalZones(s, i);
     return [...p.heroes, ...p.allies];
   });
 export const allCharacters = (s: GameState) => {
@@ -211,7 +220,7 @@ export const globalHeroes = (s: GameState) =>
   globalCharacters(s).filter(isHero);
 export const allHeroes = (s: GameState) => allCharacters(s).filter(isHero);
 export const globalEngaged = (s: GameState) =>
-  seatIndices(s).flatMap((i) => seatView(s, i).engaged);
+  seatIndices(s).flatMap((i) => personalZones(s, i).engaged);
 export const allEngaged = (s: GameState) => {
   const area =
     foundationsAreaPlayers(s) ?? gramAreaPlayers(s) ?? fasAreaPlayers(s);
@@ -229,9 +238,13 @@ export function removeActiveLocation(s: GameState, id: string) {
 export function ownerOf(s: GameState, u: Unit) {
   return s.table
     ? (seatIndices(s).find((i) => {
-        const p = seatView(s, i);
-        return [...p.heroes, ...p.allies, ...p.hand, ...p.engaged].some(
-          (x) => x.id === u.id,
+        const p = personalZones(s, i);
+        const match = (x: Unit) => x.id === u.id;
+        return (
+          p.heroes.some(match) ||
+          p.allies.some(match) ||
+          p.hand.some(match) ||
+          p.engaged.some(match)
         );
       }) ??
         u.controller ??
@@ -300,9 +313,9 @@ export const seatName = (s: GameState, i: number) =>
     .join(" & ");
 export const hasKeyword = (u: Unit, keyword: string) =>
   effectiveKeyword(u, keyword);
-/** A scenario effect that takes the ranged keyword away (A Journey to Rhosgobel's Pitch-dark Thicket in Nightmare mode). */
+/** Losing Ranged affects both attack declarations and costs requiring the keyword. */
 export const losesRanged = (s: GameState, u: Unit) =>
-  !!batch4Scenario(s).losesKeyword?.(s, u, "Ranged");
+  fateLoseRanged(s, u) || !!batch4Scenario(s).losesKeyword?.(s, u, "Ranged");
 /** Characters the defending player must choose among, even if exhausted. */
 export const forcedDefenders = (s: GameState, enemy?: Unit) =>
   enemy ? batch4Scenario(s).forcedDefenders?.(s, enemy) : undefined;
@@ -362,9 +375,7 @@ export const attackersFor = (
       (amonPlayerCanAttackEnemy(s, enemy, u) ||
         (asIfEngaged &&
           (ownerOf(s, u) === activeSeat(s) ||
-            (hasKeyword(u, "Ranged") &&
-              !fateLoseRanged(s, u) &&
-              !losesRanged(s, u)))) ||
+            (hasKeyword(u, "Ranged") && !losesRanged(s, u)))) ||
         (ownerOf(s, u) === activeSeat(s) &&
           (consideredEngaged(s, enemy) ||
             (s.staging.some((e) => e.id === enemy.id)
@@ -375,6 +386,5 @@ export const attackersFor = (
         ((!s.staging.some((e) => e.id === enemy.id) ||
           playerOrder(s).some((p) => consideredEngaged(s, enemy, p))) &&
           hasKeyword(u, "Ranged") &&
-          !fateLoseRanged(s, u) &&
           !losesRanged(s, u))),
   );

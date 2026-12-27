@@ -1,4 +1,8 @@
-import { messengerDeckProblems } from "./land-sorrow-player";
+import {
+  messengerAlly,
+  messengerDeckProblems,
+  SORROW_PLAYER,
+} from "./land-sorrow-player";
 import { bondDeckProblems, bondHeroLimit } from "./fortress-nurn-player";
 import { councilDeckProblems } from "./ash-mountains-player";
 import { wandererDeckProblems } from "./wainriders-player-support";
@@ -52,6 +56,13 @@ export const HERO_CARDS: Card[] = playerCards.filter(
 export const DECK_CARDS: Card[] = playerCards.filter(isDeckCard);
 const heroCodes = new Set(HERO_CARDS.map((c) => c.code));
 const deckCodes = new Set(DECK_CARDS.map((c) => c.code));
+// RingsDB identifies a Messenger proxy by prefixing the original ally's
+// complete code with 99. Never strip a prefix from an arbitrary unknown card.
+const messengerProxies = new Map(
+  DECK_CARDS.filter(messengerAlly).map((c) => ["99" + c.code, c]),
+);
+export const startingHeroLimit = (cards: Record<string, number>) =>
+  cards[SORROW_PLAYER.king] ? 2 : bondHeroLimit(cards);
 const names = new Map(playerCards.map((c) => [c.code, c.name]));
 export const deckSize = (cards: Record<string, number>) =>
   Object.entries(cards).reduce(
@@ -227,13 +238,22 @@ export function parseRingsDbDeck(
     }
     return n;
   };
-  // Some exports only provide slots, so discover their supported heroes too.
-  const heroEntries =
-    v.heroes ??
-    Object.fromEntries(
-      Object.entries(v.slots ?? {}).filter(([code]) => heroCodes.has(code)),
-    );
+  // Some exports supply only part of the roster in heroes.
+  const heroEntries = { ...v.heroes };
+  for (const [code, qty] of Object.entries(v.slots ?? {})) {
+    if (!heroCodes.has(code)) continue;
+    if (Object.hasOwn(heroEntries, code)) {
+      const inRoster = quantityOf(code, heroEntries[code]);
+      const inSlots = quantityOf(code, qty);
+      if (inRoster !== inSlots)
+        adjustments.push(
+          `${known.get(code)?.name ?? code} has conflicting hero quantities. Kept one copy.`,
+        );
+      heroEntries[code] = Math.max(inRoster, inSlots);
+    } else heroEntries[code] = qty;
+  }
   for (const [code, qty] of Object.entries(heroEntries)) {
+    if (messengerProxies.has(code)) continue;
     if (!quantityOf(code, qty)) continue;
     if (
       heroCodes.has(code) &&
@@ -248,7 +268,12 @@ export function parseRingsDbDeck(
     else heroesDropped.push(known.get(code)?.name ?? code);
   }
   for (const [code, qty] of Object.entries(v.slots ?? {})) {
-    if (heroCodes.has(code) || Object.hasOwn(heroEntries, code)) continue;
+    if (
+      heroCodes.has(code) ||
+      messengerProxies.has(code) ||
+      Object.hasOwn(heroEntries, code)
+    )
+      continue;
     const quantity = quantityOf(code, qty);
     if (!quantity) continue;
     if (known.has(code) && hasEncounterKeyword(known.get(code)!)) {
@@ -270,6 +295,37 @@ export function parseRingsDbDeck(
         name: known.get(code)?.name ?? code,
         quantity,
       });
+  }
+  // The same proxy can appear in heroes and slots. It represents one
+  // physical ally in addition to any ordinary copies in the main deck.
+  // Setup still performs the actual choice, threat increase and attachment.
+  const proxies = new Map<string, number[]>();
+  for (const entries of [v.slots, v.heroes])
+    for (const [code, qty] of Object.entries(entries ?? {})) {
+      if (!messengerProxies.has(code)) continue;
+      proxies.set(code, [...(proxies.get(code) ?? []), quantityOf(code, qty)]);
+    }
+  for (const [code, copies] of proxies)
+    if (!copies.some(Boolean)) proxies.delete(code);
+  for (const [code, quantities] of proxies) {
+    const ally = messengerProxies.get(code)!;
+    if (proxies.size > 1 || quantities.some((n) => n !== 1)) {
+      heroesDropped.push(`(MotK) ${ally.name}`);
+      adjustments.push("Messenger of the King requires a single virtual hero.");
+      continue;
+    }
+    const copies = cards[ally.code] ?? 0;
+    const limit = Math.min(3, ally.deck_limit ?? 3);
+    if (copies < limit) cards[ally.code] = copies + 1;
+    else
+      adjustments.push(`${ally.name} already has the maximum ${limit} copies.`);
+    if (!cards[SORROW_PLAYER.king]) {
+      cards[SORROW_PLAYER.king] = 1;
+      adjustments.push("Added the missing Messenger of the King contract.");
+    }
+    adjustments.push(
+      `(MotK) ${ally.name} uses the printed ally. Choose ${ally.name} (${ally.code}) during Messenger of the King setup if eligible.`,
+    );
   }
   return {
     deck: {

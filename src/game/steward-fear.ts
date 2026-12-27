@@ -767,7 +767,7 @@ export function handleStewardFearEffect(s: GameState, e: Effect): boolean {
         discardHandCard(s, s.hand[Math.floor(random(s) * s.hand.length)].id);
       break;
     case "stewardDaughterReturn":
-      if (u)
+      if (u && allEngaged(s).some((x) => x.id === u.id))
         choose(s, "Daughter of Berúthiel · Prevent her return?", [
           {
             id: "return",
@@ -782,11 +782,14 @@ export function handleStewardFearEffect(s: GameState, e: Effect): boolean {
         ]);
       break;
     case "stewardReturnEnemy":
-      if (u) {
+      // Murderous Turncoat can attack from staging. Another return effect
+      // may also have moved this attacker since the attack ended.
+      if (u && allEngaged(s).some((x) => x.id === u.id)) {
         forOwner(s, ownerOf(s, u), () => {
           s.engaged = s.engaged.filter((x) => x.id !== u.id);
         });
         s.staging.push(u);
+        prepend(s, ...(e.effects ?? []));
         enemyAddedToStaging(s, u);
       }
       break;

@@ -1,3 +1,92 @@
+.redbook .alep-library {
+  max-width: 1050px;
+  margin: 20px auto;
+  overflow-wrap: anywhere;
+}
+.redbook .alep-library h1 {
+  font: 550 clamp(30px, 4vw, 46px) / 1.12 var(--display);
+  margin-bottom: 10px;
+}
+.redbook .alep-library p {
+  max-width: 68ch;
+  line-height: 1.5;
+}
+.redbook .alep-file,
+.redbook .alep-search {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px 24px;
+}
+.redbook .alep-file {
+  padding: 18px 0;
+  margin: 12px 0;
+  border-block: 1px solid var(--leaf-border);
+  color: var(--leaf-caption);
+}
+.redbook .alep-file label {
+  position: relative;
+  padding: 12px 20px;
+  color: var(--leaf-deep);
+  background: var(--leaf-gold);
+  font-weight: 600;
+  border-radius: 6px;
+  overflow: hidden;
+}
+.redbook .alep-file label:focus-within {
+  outline: 2px solid var(--leaf-text);
+  outline-offset: 3px;
+}
+.redbook .alep-file label:has(input:disabled) {
+  opacity: 0.65;
+}
+.redbook .alep-file span {
+  flex: 1 1 320px;
+  max-width: 58ch;
+  line-height: 1.45;
+}
+.redbook .alep-library input[type="file"] {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+.redbook .alep-search .search-field {
+  flex: 1 1 320px;
+  min-width: 0;
+  min-height: 44px;
+}
+.redbook .alep-search select {
+  max-width: 100%;
+  min-height: 44px;
+}
+.redbook .alep-library h2 {
+  margin: 26px 0 10px;
+}
+.redbook .alep-library .published-product {
+  border-top: 1px solid var(--leaf-border);
+  padding: 16px 10px;
+}
+.redbook .alep-library details {
+  border-bottom: 1px solid var(--leaf-border);
+}
+.redbook .alep-library summary {
+  padding: 14px 0;
+  cursor: pointer;
+}
+.redbook .alep-library .deck-row {
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.redbook .alep-library .deck-card-link {
+  width: auto;
+  min-height: 44px;
+  color: var(--leaf-gold);
+  font: inherit;
+}
 .card-detail-art {
   display: grid;
   grid-template-columns: minmax(0, 1fr);

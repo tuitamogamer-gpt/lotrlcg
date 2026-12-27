@@ -33,7 +33,46 @@ The tactical policy focuses on Core cards. It can make poor decisions in more sp
 npm run audit:play -- --policy tactical --deck leadership --fallback-deck tactics --seed 7 --steps 300 --complete
 ```
 
+## Interaction checks
+
+The tactical player checks who controls each attacker. A character with Ranged can support the attack when allowed. A player with no eligible attacker of their own passes. The policy checks the attack history for each seat, restrictions on solo attacks and restrictions on support from another player.
+
+Each action now checks physical card identities across the active staging area, active locations, hands, characters and engaged enemies, including attachments. Identical printed codes are allowed on different physical cards. A duplicate instance reports the code, instance ID and both zones before the save check. Separate staging areas and scenario-specific reserves still have their own focused tests.
+
+The solo command requires a win or loss. The two-player command checks the opening and early combat. The last two check setup and early decisions with three and four players per team.
+
+```sh
+npm run audit:play -- --policy tactical --deck leadership --fallback-deck tactics --seed 13 --complete --verify-replay --report output/rules-audit/solo-final.json
+npm run audit:play -- --players 2 --policy tactical --deck spirit --seed 29 --steps 56 --verify-replay --report output/rules-audit/duo-final.json
+npm run audit:play -- --players 3 --deck starter-dwarves --seed 37 --steps 12 --report output/rules-audit/three-37.json
+npm run audit:play -- --players 4 --deck lore --seed 41 --steps 12 --report output/rules-audit/four-41.json
+```
+
+Run `npm run check:coverage` for a read-only inventory check. With a local preview running and `GAME_URL` set to its URL, the three browser commands are `npm run test:scenario-archive`, `npm run test:messenger-import` and `npm run test:alep-browser`. They use desktop and phone widths. The Messenger test intercepts one request with a local deck fixture. The ALeP test uses synthetic files.
+
+### Results on 27 December 2026
+
+Each row covers all 355 recipes once, including the 84 Nightmare setups. All save checks passed. Both tactical runs reproduced every final position by replaying the recorded actions from the initial seed.
+
+| Players per team | Seed | Actions | Save checks | Outcomes |
+| --- | --- | --- | --- | --- |
+| 1 | 13 | 36,338 | 36,693 | 6 wins, 349 losses |
+| 2 | 29 | 19,368 | 19,723 | 28 losses, 327 reached 56 actions |
+| 3 | 37 | 4,260 | 4,615 | 355 reached 12 actions |
+| 4 | 41 | 4,252 | 4,607 | 1 loss, 354 reached 12 actions |
+
+The solo run switched to Tactics for 13 campaign setups with a hero restriction. After the staging fix, a second solo run of all 13 setups for The Steward's Fear, Helm's Deep and The Battle of the Pelennor Fields reproduced the same results. Multiplayer coverage here is limited to the indicated actions, with a separate full-game check below.
+
 ## Reproducing a failure
+
+One two-player run used to fail when the engine attempted to restore its own save on action 23 of The Steward's Fear. The attacking enemy had already been in the staging area when a shadow effect told it to return. The engine inserted the same physical card twice. To exercise the whole path after the fix, run
+
+```sh
+npm run audit:play -- --players 2 --policy tactical --deck spirit --recipe N03.4 --seed 29 --complete --verify-replay --report output/rules-audit/steward-duo.json
+node --import tsx --test tests/steward-return-save.test.ts tests/shadow-staging.test.ts tests/shadow-interruptions.test.ts
+```
+
+This seed reaches a loss in 84 actions with 85 successful save checks. The tests also cover attacks against another player's defender, repeated shadow effects, a real move that triggers a trap once, and a deliberately invalid save with a duplicate ID.
 
 The report at `output/rules-audit/report.json` updates every 25 runs and at completion. Use `--report path/to/file.json` to keep separate reports. Compare `summary.runs` with `requested` to distinguish an in-progress audit. A `bounded` result means the action limit was reached. With `--complete` this counts as a failure. The script exits with a nonzero status on any failure and records the error, recent decisions and a `replay` command. Run that command from the project root to inspect the sequence. Check the selected deck and the simulated decision against the scenario's legal actions before treating an error as an engine bug.
 

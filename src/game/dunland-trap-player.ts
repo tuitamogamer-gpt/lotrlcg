@@ -16,6 +16,7 @@ import type { Attachment, Effect, GameState, Unit } from "./types";
 import {
   canGainResources,
   canPay,
+  eavesPreventCancellation,
   choose,
   draw,
   fx,
@@ -163,8 +164,7 @@ export function offerCloseCall(
   if (beneathSandsCannotCancel(s) && !context.combatDamage) return false;
   if (
     !context.enemyId &&
-    (roadRivendellCannotCancel(s) ||
-      allActiveLocations(s).some((u) => u.code === "02016"))
+    (roadRivendellCannotCancel(s) || eavesPreventCancellation(s))
   )
     return false;
   if (!playerOrder(s).some((p) => closeCopies(s, p).length)) return false;

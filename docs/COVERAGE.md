@@ -108,7 +108,7 @@ This is a playable implementation, not a certified complete rules engine for the
 
 ## Not included
 
-Full imported-library automation is complete: every published reference identity and setup recipe resolves to registered automation, across the Core Set, every cycle, the Saga expansions and their campaigns, the standalone scenarios, the Nightmare Decks and the epic multiplayer modes (see [FULL-SCRIPTING-PLAN.md](FULL-SCRIPTING-PLAN.md) and `npm run audit:rules`). Community (ALeP) packs and the virtual Messenger of the King allies are outside the catalogue. Online multiplayer, private RingsDB imports and unrestricted unscripted deck play are not provided. Browsable records do not automatically become playable.
+Every bundled reference and setup recipe resolves to registered automation. See [FULL-SCRIPTING-PLAN.md](FULL-SCRIPTING-PLAN.md) for the scope and run `npm run check:coverage` to verify the registrations. The [play audit](PLAY-AUDIT.md) tests particular paths through these setups. RingsDB imports translate eligible Messenger of the King proxies into printed allies and the contract. [Local ALeP files](CONTENT-IMPORT.md#local-community-files) provide a separate reference library without automated play. The [README](../README.md) describes local and online multiplayer and deck import options.
 
 ## Validation
 

@@ -172,34 +172,38 @@ function checkTable(state, row) {
   const teams = epicTeams(state);
   assert.equal(teams.length, row.recipe === "Q99.09" ? 3 : 1);
   for (const game of teams) {
-    const ids = new Set();
+    const zones = new Map();
+    const checkUnit = (u, zone) => {
+      for (const c of [u, ...u.attachments]) {
+        assert(c.id, `Missing physical ID for ${c.code} in ${zone}`);
+        assert(
+          !zones.has(c.id),
+          `Repeated physical card ${c.code} (${c.id}) in ${zones.get(c.id)} and ${zone}`,
+        );
+        zones.set(c.id, zone);
+        for (const k of ["owner", "controller"]) {
+          if (c[k] !== undefined)
+            assert(
+              validCount(c[k]) && c[k] < players,
+              `Invalid ${k} on ${c.code}`,
+            );
+        }
+      }
+      for (const k of ["resources", "damage", "progress"])
+        assert(validCount(u[k]), `Invalid ${k} on ${u.code} in ${zone}`);
+    };
+    for (const u of game.staging) checkUnit(u, "staging");
+    if (game.activeLocation) checkUnit(game.activeLocation, "active location");
+    for (const u of game.extraActiveLocations ?? [])
+      checkUnit(u, "extra active location");
     const active = game.table?.active ?? 0;
     assert(validCount(active) && active < players, "Invalid active player");
     assert.equal(game.table?.seats.length ?? 1, players);
     for (let i = 0; i < players; i++) {
       const seat = i === active ? game : game.table.seats[i];
       assert(validCount(seat.threat), "Invalid player threat");
-      for (const zone of ["heroes", "allies", "hand", "engaged"]) {
-        for (const u of seat[zone]) {
-          assert(
-            u.id && !ids.has(u.id),
-            `Repeated physical unit ${u.id} in ${zone}`,
-          );
-          ids.add(u.id);
-          for (const k of ["resources", "damage", "progress"]) {
-            assert(validCount(u[k]), `Invalid ${k} on ${u.code} in ${zone}`);
-          }
-          for (const c of [u, ...u.attachments]) {
-            for (const k of ["owner", "controller"]) {
-              if (c[k] !== undefined)
-                assert(
-                  validCount(c[k]) && c[k] < players,
-                  `Invalid ${k} on ${c.code}`,
-                );
-            }
-          }
-        }
-      }
+      for (const zone of ["heroes", "allies", "hand", "engaged"])
+        for (const u of seat[zone]) checkUnit(u, `player ${i + 1} ${zone}`);
     }
     if (game.choice) {
       const options = game.choice.options.map((o) => o.id);

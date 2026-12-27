@@ -28,6 +28,7 @@ import { redhornCanMakeActive } from "./redhorn-gate";
 import type { Effect, GameState, Option, Unit } from "./types";
 import {
   canPay,
+  eavesPreventCancellation,
   choose,
   draw,
   eligiblePayers,
@@ -356,8 +357,7 @@ export function expansionShadowOptions(
   shadowCode: string,
   effectiveShadow = !!card(shadowCode).shadow,
 ): Option[] {
-  if (!effectiveShadow || allActiveLocations(s).some((u) => u.code === "02016"))
-    return [];
+  if (!effectiveShadow || eavesPreventCancellation(s)) return [];
   const defenders =
     s.combat?.defenderIds ??
     (s.combat?.defenderId ? [s.combat.defenderId] : []);
@@ -402,8 +402,7 @@ export function offerFrodoDamage(
     return false;
   // Direct encounter effects cannot be canceled at The Eaves. Combat damage is a framework effect.
   if (
-    (roadRivendellCannotCancel(s) ||
-      allActiveLocations(s).some((u) => u.code === "02016")) &&
+    (roadRivendellCannotCancel(s) || eavesPreventCancellation(s)) &&
     !context.enemyId
   )
     return false;

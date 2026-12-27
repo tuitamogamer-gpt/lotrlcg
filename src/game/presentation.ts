@@ -443,7 +443,10 @@ export function recordObservation(
   if (s.flow.pending) {
     const step = s.flow.pending;
     step.changes.push(...changes);
-    step.lines.push(...lines);
+    // Setup can finish inside an effect after a contract choice. Its review
+    // already includes the log through that point.
+    const recorded = new Set(step.lines.map((line) => line.id));
+    step.lines.push(...lines.filter((line) => !recorded.has(line.id)));
     // Serialize history independently from the pending reference after save restore.
     s.flow.history = s.flow.history.map((h) => (h.id === step.id ? step : h));
     return;

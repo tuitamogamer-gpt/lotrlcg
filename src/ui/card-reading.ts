@@ -9,6 +9,29 @@ export const CardPresentation = createContext<
 >("thumbnail");
 export const PreferCardText = createContext(false);
 
+/** The setup list and the inspector must agree on which cards can flip. */
+export function hasReadableReverse(
+  card: Card & {
+    back_corner_text?: string;
+    back_printed_stats?: Card["printed_stats"];
+  },
+) {
+  return (
+    !!card.back_imagesrc ||
+    (card.official === false &&
+      !!(
+        card.back_name ||
+        card.back_text ||
+        card.back_shadow ||
+        card.back_traits ||
+        card.back_corner_text ||
+        card.back_type_code ||
+        card.back_quest != null ||
+        card.back_printed_stats
+      ))
+  );
+}
+
 export function printedFields(card: Card) {
   const fields = [
     ["cost", card.type_code === "quest" ? "Stage" : "Cost"],

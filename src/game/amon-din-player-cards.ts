@@ -10,6 +10,7 @@ import { card, name, plain } from "./cards";
 import type { Card, Effect, GameState, Unit } from "./types";
 import {
   canPay,
+  eavesPreventCancellation,
   choose,
   fx,
   get,
@@ -32,7 +33,6 @@ import {
 import {
   firstPlayer,
   activeSeat,
-  allActiveLocations,
   allCharacters,
   allEngaged,
   attachmentController,
@@ -360,8 +360,7 @@ export function offerGondorianDiscipline(
   if (beneathSandsCannotCancel(s) && !context.combatDamage) return false;
   if (
     !context.enemyId &&
-    (roadRivendellCannotCancel(s) ||
-      allActiveLocations(s).some((u) => u.code === "02016"))
+    (roadRivendellCannotCancel(s) || eavesPreventCancellation(s))
   )
     return false;
   if (!playerOrder(s).some((p) => disciplineCopies(s, p).length)) return false;

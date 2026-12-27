@@ -64,8 +64,9 @@ export interface Card {
   official?: boolean;
   nightmare?: boolean;
   back_text?: string;
+  back_shadow?: string;
   back_type_code?: string;
-  back_sphere_code?: Sphere;
+  back_sphere_code?: string;
   back_engagement?: number;
   back_threat?: number;
   back_willpower?: number;

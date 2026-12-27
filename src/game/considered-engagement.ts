@@ -28,7 +28,8 @@ export function dealEnemyShadows(s: GameState, u: Unit, amount = 1): string[] {
     const code = replaced === undefined ? encounterDraw(s, true) : replaced;
     if (!code) break;
     u.shadows.push(code);
-    if (u.faceupShadows) u.faceupShadows.push(false);
+    // heirsShadowDealt records this card's Silver Lamp visibility. A preset
+    // false would hide every later deal even while the hero is ready.
     heirsShadowDealt(s, u);
     carnShadowDealt(s, u);
     batch4Scenario(s).shadowDealt?.(s, u, code);

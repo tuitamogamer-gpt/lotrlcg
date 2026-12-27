@@ -116,16 +116,16 @@ export const messengerThreat = (code: string) => {
     0,
   );
 };
+export const messengerAlly = (c: Card) =>
+  c.type_code === "ally" &&
+  !!c.is_unique &&
+  !["neutral", "encounter", "fellowship", "baggins"].includes(c.sphere_code);
 export const messengerCandidates = (s: GameState) => [
   ...new Set(
     s.deck.filter((code) => {
       const c = card(code);
       return (
-        c.type_code === "ally" &&
-        !!c.is_unique &&
-        !["neutral", "encounter", "fellowship", "baggins"].includes(
-          c.sphere_code,
-        ) &&
+        messengerAlly(c) &&
         !allCharacters(s).some((u) => card(u.code).name === c.name)
       );
     }),

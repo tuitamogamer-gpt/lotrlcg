@@ -173,7 +173,7 @@ import { rangerPlayProblem } from "./ranger-north";
 import * as Realm from "./lost-realm-player";
 import * as Angmar from "./angmar-player";
 import { angmarDiscardEvents } from "./angmar-player-support";
-import { isHero, unitType } from "./card-types";
+import { isAlly, isHero, unitType } from "./card-types";
 import * as Wastes from "./wastes-eriador";
 import * as Gram from "./mount-gram";
 import * as Etten from "./ettenmoors";
@@ -277,6 +277,7 @@ import {
   amonPlayerPlayTargets,
   amonPlayerSpecialAttachmentEntry,
   amonPlayerCanEngage,
+  amonPlayerCannotDeclareAttack,
   amonPlayerAbilityLabel,
   amonPlayerAbilityProblem,
   useAmonPlayerAbility,
@@ -429,6 +430,8 @@ import {
   syncSeat,
   passSeat,
   attackersFor,
+  hasKeyword,
+  losesRanged,
   attachmentController,
   startPhase,
 } from "./table";
@@ -835,6 +838,7 @@ export function optionalEngagementProblem(
     return "This enemy cannot be optionally engaged during the day.";
   if (
     coreReprint(u.code) === "01083" &&
+    !u.blanked &&
     s.staging.some(
       (enemy) =>
         enemy.id !== u.id && ["enemy", "ship-enemy"].includes(unitType(enemy)),
@@ -857,6 +861,30 @@ export function optionalEngagementProblem(
     khazadOptionalEngageProblem(s, u) ??
     watcherWaterOptionalEngageProblem(s, u) ??
     null
+  );
+}
+
+function uniqueTitleInPlay(s: GameState, c: Card) {
+  if (!c.is_unique) return false;
+  const key = (title: string) =>
+    title.normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+  const name = key(c.name);
+  return globalUnits(s).some(
+    (x) =>
+      key(card(x.code).name) === name ||
+      (x.code === REDHORN.arwen && name === "Arwen Undomiel") ||
+      x.attachments.some(
+        (a) =>
+          !a.facedown && !a.namelessCard && key(card(a.code).name) === name,
+      ),
+  );
+}
+
+export function canRestoreHero(s: GameState, code: string | undefined) {
+  return (
+    !!code &&
+    card(code).type_code === "hero" &&
+    !uniqueTitleInPlay(s, card(code))
   );
 }
 
@@ -1137,9 +1165,8 @@ export function canPlay(
     ["01036", "08143", "10085", "19149"].includes(u.code) &&
     (options.noCost ||
       playCost(s, c) < 3 ||
-      eligiblePayers(s, c).filter(
-        (h) => h.resources > 0 && s.heroes.some((u) => u.id === h.id),
-      ).length < 3)
+      eligiblePayers(s, c).filter((h) => h.resources > 0 && isHero(h)).length <
+        3)
   )
     return "This card needs resources from three different heroes' pools.";
   const requiredCost = options.target
@@ -1166,22 +1193,7 @@ export function canPlay(
     )
   )
     return "This card must be paid from a single hero’s resource pool.";
-  if (
-    c.is_unique &&
-    globalUnits(s).some(
-      (x) =>
-        card(x.code)
-          .name.normalize("NFD")
-          .replace(/[\u0300-\u036f]/g, "") ===
-          c.name.normalize("NFD").replace(/[\u0300-\u036f]/g, "") ||
-        (x.code === REDHORN.arwen &&
-          c.name.normalize("NFD").replace(/[\u0300-\u036f]/g, "") ===
-            "Arwen Undomiel") ||
-        x.attachments.some(
-          (a) => !a.facedown && !a.namelessCard && card(a.code).name === c.name,
-        ),
-    )
-  )
+  if (uniqueTitleInPlay(s, c))
     return "A unique card with this name is already in play.";
   return null;
 }
@@ -1261,17 +1273,7 @@ export function effectCardPlayProblem(
     if (c.type_code === "attachment") {
       const problem = expansionPlayProblem(s, c);
       if (problem) return problem;
-      if (
-        c.is_unique &&
-        globalUnits(s).some(
-          (x) =>
-            card(x.code).name === c.name ||
-            x.attachments.some(
-              (a) =>
-                !a.facedown && !a.namelessCard && card(a.code).name === c.name,
-            ),
-        )
-      )
+      if (uniqueTitleInPlay(s, c))
         return "That unique attachment is already in play.";
     }
   }
@@ -1598,8 +1600,9 @@ export function handlePaidPlayerCardEntry(s: GameState, e: Effect): boolean {
   }
   forOwner(s, pending.player, () => {
     if (
-      card(pending.unit.code).type_code === "attachment" &&
-      !["18011", "17139", ...ERED_GUARDED].includes(pending.unit.code) &&
+      ((card(pending.unit.code).type_code === "attachment" &&
+        needsTarget(pending.unit)) ||
+        exhaustsForEvent(pending.unit.code)) &&
       !playTargets(s, pending.unit).some(
         (target) => target.id === pending.target,
       )
@@ -1751,6 +1754,13 @@ export function resolvePlayerCard(
       s,
       u,
       () => {
+        if (exhaustsForEvent(u.code)) {
+          const source = get(s, target);
+          requireRule(
+            source && exhaustCharacter(s, source),
+            "This character cannot exhaust.",
+          );
+        }
         ShadowEastPlayers.shadowEastPlayerEventCost(s, u, target);
         WrathPlayers.wrathRuinPlayerEventCost(s, u);
         EredFinalPlayers.eredFinalPlayerEventCost(s, u, target);
@@ -1941,7 +1951,9 @@ export function playTargets(
 ): Unit[] {
   return rawPlayTargets(s, u).filter(
     (target) =>
-      !playerEffectImmune(s, target, u.code) &&
+      // Discarded cards are out of play. Their printed immunity is inactive.
+      (target.id.startsWith("discard-") ||
+        !playerEffectImmune(s, target, u.code)) &&
       (card(u.code).type_code !== "attachment" ||
         (!batch4Scenario(s).cannotAttach?.(s, target, u.code) &&
           !sagaCampaignCannotAttach(s, target, u.code) &&
@@ -1967,9 +1979,46 @@ export function playTargets(
       (card(u.code).type_code !== "attachment" ||
         (rhosgobelCanAttach(s, target) &&
           (options.putIntoPlay ||
-            target.code !== SHADOW_FLAME.bane ||
+            (target.code !== SHADOW_FLAME.bane && target.code !== "01102") ||
             !!target.blanked))) &&
       (u.code !== "01063" || rhosgobelHealingAllowed(s, target)),
+  );
+}
+
+// "Exhaust ... to" is a cost, so cancellation cannot refund it.
+const exhaustsForEvent = (code: string) =>
+  ["01021", "01033", "01035"].includes(code);
+const canExhaustForEvent = (u: Unit) =>
+  !u.exhausted && !khazadCannotExhaust(u) && !watcherWaterCannotExhaust(u);
+
+const canReadyByEvent = (s: GameState, u: Unit) =>
+  u.exhausted &&
+  !cannotReady(u, s) &&
+  !Desert.desertCrossingCannotPlayerReady(s) &&
+  !Drowned.drownedCannotReady(s) &&
+  !batch4Scenario(s).cannotPlayerReady?.(s) &&
+  !batch4Scenario(s).cannotPlayerReadyCharacter?.(s, u);
+
+export const commonCauseTargets = (s: GameState, source: Unit) =>
+  allHeroes(s).filter(
+    (h) =>
+      h.id !== source.id &&
+      canReadyByEvent(s, h) &&
+      !playerEffectImmune(s, h, "01021"),
+  );
+
+/** The attack uses its own targeting restrictions, even after exhaustion is paid. */
+export function quickStrikeEnemies(s: GameState, source: Unit) {
+  if (amonPlayerCannotDeclareAttack(s)) return [];
+  return [
+    ...allEngaged(s),
+    ...s.staging.filter((e) => ["enemy", "ship-enemy"].includes(unitType(e))),
+  ].filter(
+    (enemy) =>
+      attackersFor(s, enemy, source.id).some((u) => u.id === source.id) &&
+      Storm.stormcallerCanAttackEnemy(s, enemy, source) &&
+      !batch4Scenario(s).attackProblem?.(s, enemy, [source.id]) &&
+      !DreamCards.dreamchaserAttackProblem(s, enemy, [source.id]),
   );
 }
 
@@ -2074,39 +2123,27 @@ function rawPlayTargets(s: GameState, u: Unit): Unit[] {
             .flatMap((p) => engagedEnemies(s, p))
             .map((e) => [e.id, e]),
         ).values(),
-      ].filter((e) => e.code !== "01102");
+      ];
     if (u.code === "01072") return allCharacters(s);
     return allHeroes(s);
   }
   if (u.code === "01020")
-    return allCharacters(s).filter(
-      (a) =>
-        card(a.code).type_code === "ally" && a.exhausted && !cannotReady(a, s),
-    );
+    return allCharacters(s).filter((a) => isAlly(a) && canReadyByEvent(s, a));
   if (u.code === "01021")
-    return s.heroes.filter(
+    return characters(s).filter(
       (a) =>
-        !a.exhausted &&
-        allHeroes(s).some(
-          (h) => h.id !== a.id && h.exhausted && !cannotReady(h, s),
-        ),
+        isHero(a) && canExhaustForEvent(a) && commonCauseTargets(s, a).length,
     );
   if (u.code === "01032") return allCharacters(s);
   if (u.code === "01033")
     return characters(s).filter(
-      (a) => !a.exhausted && card(a.code).text?.includes("Ranged"),
+      (a) =>
+        canExhaustForEvent(a) && hasKeyword(a, "Ranged") && !losesRanged(s, a),
     );
   if (u.code === "01035")
     return characters(s).filter(
       (a) =>
-        !a.exhausted &&
-        canFight(a) &&
-        [
-          ...allEngaged(s),
-          ...s.staging.filter((e) =>
-            ["enemy", "ship-enemy"].includes(unitType(e)),
-          ),
-        ].some((enemy) => attackersFor(s, enemy).some((x) => x.id === a.id)),
+        canExhaustForEvent(a) && canFight(a) && quickStrikeEnemies(s, a).length,
     );
   if (["01034", "01052"].includes(u.code))
     return [
@@ -2118,7 +2155,8 @@ function rawPlayTargets(s: GameState, u: Unit): Unit[] {
     ].filter(
       (enemy) =>
         u.code !== "01052" ||
-        (shadowFlameCanMove(s, enemy) &&
+        (!s.staging.some((x) => x.id === enemy.id) &&
+          shadowFlameCanMove(s, enemy) &&
           !MorgulQuest.morgulCannotLeave(s, enemy)),
     );
   if (u.code === "01063") return allCharacters(s).filter((a) => a.damage > 0);
@@ -2150,7 +2188,7 @@ function rawPlayTargets(s: GameState, u: Unit): Unit[] {
                   card(a.code).sphere_code !== "neutral"
                 : u.code === "01053"
                   ? card(a.code).sphere_code === "spirit"
-                  : card(a.code).type_code === "hero",
+                  : canRestoreHero(s, a.code),
             ),
         );
   return [];

@@ -13,6 +13,7 @@ import type { Effect, GameState, Option, Unit } from "./types";
 import {
   choose,
   fx,
+  eavesPreventCancellation,
   get,
   log,
   opts,
@@ -33,7 +34,6 @@ import { hasTrait } from "./expansion-passives";
 import { isSacked } from "./carrock";
 import { rhosgobelHeal, rhosgobelHealingAllowed } from "./rhosgobel";
 import {
-  allActiveLocations,
   allCharacters,
   allHeroes,
   ownerOf,
@@ -166,8 +166,7 @@ export function marshPlayerShadowOptions(
   code: string,
   effectiveShadow = !!card(code).shadow,
 ): Option[] {
-  if (!effectiveShadow || allActiveLocations(s).some((u) => u.code === "02016"))
-    return [];
+  if (!effectiveShadow || eavesPreventCancellation(s)) return [];
   return playerOrder(s)
     .flatMap((player) => [
       ...seatView(s, player).heroes,
@@ -320,8 +319,7 @@ export function handleMarshPlayerEffect(s: GameState, e: Effect): boolean {
     case "marshWatcherCancel": {
       const watcher = get(s, e.target);
       requireRule(
-        watcher?.code === "02096" &&
-          !allActiveLocations(s).some((u) => u.code === "02016"),
+        watcher?.code === "02096" && !eavesPreventCancellation(s),
         "This shadow cannot be canceled.",
       );
       discardCharacter(s, watcher);

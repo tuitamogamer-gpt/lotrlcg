@@ -18,6 +18,31 @@ interface Recipe {
   cards: { code: string; quantity: number; section: string }[];
   source_url: string;
 }
+export type ChooseAdventure = (selection: {
+  id: ScenarioId;
+  mode: string;
+  campaign: boolean;
+  epic?: boolean;
+}) => void;
+
+async function loadLists(url: string): Promise<Recipe[]> {
+  const response = await fetch(url, { signal: AbortSignal.timeout(20000) });
+  if (!response.ok) throw new Error();
+  const data: unknown = await response.json();
+  if (
+    !Array.isArray(data) ||
+    !data.every(
+      (r) =>
+        typeof r?.id === "string" &&
+        typeof r?.name === "string" &&
+        typeof r?.mode === "string" &&
+        Array.isArray(r?.cards) &&
+        Array.isArray(r?.card_codes),
+    )
+  )
+    throw new Error();
+  return data;
+}
 /** A campaign mode list in easy or Nightmare mode shares its title and mode with the standalone one. */
 const modeLabel = (r: Recipe) =>
   r.campaign && r.mode !== "campaign" ? `${r.mode} · campaign` : r.mode;
@@ -51,9 +76,10 @@ export default function ScenarioArchive({
   inspect: (c: Card) => void;
   clearFilters: () => void;
   resetVersion: number;
-  chooseAdventure?: (id: ScenarioId, mode: string, campaign?: boolean) => void;
+  chooseAdventure?: ChooseAdventure;
 }) {
   const [recipes, setRecipes] = useState<Recipe[]>([]);
+  const [pools, setPools] = useState<Recipe[]>([]);
   const [status, setStatus] = useState("Loading scenario lists…");
   const [mode, setMode] = useState("all");
   useEffect(() => setMode("all"), [resetVersion]);
@@ -62,29 +88,15 @@ export default function ScenarioArchive({
   const archive = useArchiveNavigation();
   useEffect(() => {
     let ignore = false;
-    Promise.all(
-      ["/scenarios.json", "/campaign-pools.json"].map((url) =>
-        fetch(url, { signal: AbortSignal.timeout(20000) }).then((r) => {
-          if (!r.ok) throw new Error();
-          return r.json();
-        }),
-      ),
-    )
-      .then((pools) => pools.flat())
-      .then((data: unknown) => {
-        if (
-          !Array.isArray(data) ||
-          !data.every(
-            (s) =>
-              typeof s?.id === "string" &&
-              typeof s?.name === "string" &&
-              Array.isArray(s?.cards) &&
-              Array.isArray(s?.card_codes),
-          )
-        )
-          throw new Error();
+    // Both sources contain campaign entries. Only scenarios describe a setup.
+    Promise.all([
+      loadLists("/scenarios.json"),
+      loadLists("/campaign-pools.json"),
+    ])
+      .then(([scenarios, campaignPools]) => {
         if (!ignore) {
-          setRecipes(data as Recipe[]);
+          setRecipes(scenarios);
+          setPools(campaignPools);
           setStatus("");
         }
       })
@@ -102,26 +114,38 @@ export default function ScenarioArchive({
     () => new Map(catalog.map((c) => [c.code, c])),
     [catalog],
   );
+  const search = normalizeSearchText(query);
+  const matches = (r: Recipe) =>
+    normalizeSearchText(r.name).includes(search) &&
+    (edition === "all" ||
+      (edition === "nightmare"
+        ? r.mode === "nightmare"
+        : r.mode !== "nightmare")) &&
+    (!productCodes || r.card_codes.some((code) => productCodes.has(code)));
   const found = recipes.filter(
-    (r) =>
-      normalizeSearchText(r.name).includes(normalizeSearchText(query)) &&
-      (mode === "all" || r.mode === mode) &&
-      (edition === "all" ||
-        (edition === "nightmare"
-          ? r.mode === "nightmare"
-          : r.mode !== "nightmare")) &&
-      (!productCodes || r.card_codes.some((code) => productCodes.has(code))),
+    (r) => (mode === "all" || r.mode === mode) && matches(r),
   );
-  const recipe = found.find((r) => r.id === selected);
-  const supported = recipe ? automatedScenarioId(recipe) : null;
+  const foundPools =
+    mode === "all" || mode === "pool" ? pools.filter(matches) : [];
+  const pool = foundPools.find((r) => r.id === selected);
+  const recipe = pool ?? found.find((r) => r.id === selected);
+  const supported = recipe && !pool ? automatedScenarioId(recipe) : null;
+  const summary = [
+    found.length > 0 &&
+      `${found.length} scenario list${found.length === 1 ? "" : "s"}`,
+    foundPools.length > 0 &&
+      `${foundPools.length} campaign card pool${foundPools.length === 1 ? "" : "s"}`,
+    found.length === recipes.length &&
+      found.length > 0 &&
+      `${SCENARIOS.length} automated adventures`,
+  ]
+    .filter(Boolean)
+    .join(" · ");
   useEffect(() => setLimit(24), [query, edition, productCodes]);
   return (
     <section className="scenario-archive" aria-label="Published scenario lists">
       <div className="library-summary" aria-live="polite">
-        <span>
-          {found.length} scenario & campaign lists · {SCENARIOS.length}{" "}
-          automated adventures
-        </span>
+        <span>{summary}</span>
         <label>
           Mode{" "}
           <select
@@ -138,6 +162,7 @@ export default function ScenarioArchive({
                 {m}
               </option>
             ))}
+            <option value="pool">Campaign card pools</option>
           </select>
         </label>
       </div>
@@ -175,7 +200,31 @@ export default function ScenarioArchive({
           Show more scenario lists
         </button>
       )}
-      {!status && !found.length && (
+      {foundPools.length > 0 && (
+        <section aria-label="Campaign card pools">
+          <h2>Campaign card pools</h2>
+          <div className="published-products">
+            {foundPools.map((r) => (
+              <button
+                key={r.id}
+                className="published-product campaign-pool"
+                aria-pressed={r.id === selected}
+                onClick={(event) => {
+                  setSelected(r.id);
+                  archive.showDetail(event.currentTarget);
+                }}
+              >
+                <strong>{r.name}</strong>
+                <span>
+                  {r.cards.reduce((n, c) => n + c.quantity, 0)} cards · Inspect
+                  pool <ArrowRight size={14} />
+                </span>
+              </button>
+            ))}
+          </div>
+        </section>
+      )}
+      {!status && !found.length && !foundPools.length && (
         <div className="library-empty">
           <MagnifyingGlass size={36} weight="thin" aria-hidden="true" />
           <h2>No scenario lists match these filters.</h2>
@@ -198,22 +247,38 @@ export default function ScenarioArchive({
           ref={archive.detail}
         >
           <button className="text-link" onClick={archive.returnToList}>
-            <ArrowLeft /> Back to scenario lists
+            <ArrowLeft />{" "}
+            {pool ? "Back to campaign card pools" : "Back to scenario lists"}
           </button>
           <h2>{recipe.name}</h2>
           <p className="published-support">
-            {modeLabel(recipe)} ·{" "}
-            {supported
-              ? "Automated play is available for this adventure. Review its fellowship and difficulty before beginning."
-              : "Imported scenario list. Its rules are not automated yet."}
+            {pool ? (
+              "Campaign card pool · Select a card to inspect its rules."
+            ) : (
+              <>
+                {modeLabel(recipe)} ·{" "}
+                {supported
+                  ? "Automated play is available for this adventure. Review its fellowship and difficulty before beginning."
+                  : "Imported scenario list. Its rules are not automated yet."}
+              </>
+            )}
           </p>
-          {chooseAdventure && (
+          {!pool && chooseAdventure && (
             <button
               className="secondary"
               disabled={!supported}
               onClick={() =>
                 supported &&
-                chooseAdventure(supported, recipe.mode, recipe.campaign)
+                chooseAdventure({
+                  id: supported,
+                  mode: recipe.mode,
+                  campaign: recipe.mode === "campaign" || !!recipe.campaign,
+                  // The standard and epic siege share a scenario and mode.
+                  epic:
+                    supported === "the-siege-of-annuminas"
+                      ? recipe.id === "Q99.09"
+                      : undefined,
+                })
               }
             >
               Choose adventure <ArrowRight size={16} />
@@ -253,7 +318,8 @@ export default function ScenarioArchive({
               target="_blank"
               rel="noreferrer"
             >
-              View scenario data source <ArrowRight size={16} />
+              {pool ? "View campaign data source" : "View scenario data source"}{" "}
+              <ArrowRight size={16} />
             </a>
           )}
         </div>

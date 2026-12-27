@@ -445,11 +445,13 @@ import {
   skip,
   locationQuest,
   stats,
+  syncedHealth,
   threatOf,
   units,
   globalUnits,
   hasClue,
   riverlandsInPlay,
+  eavesPreventCancellation,
   canPay,
   playCost,
 } from "./core";
@@ -1100,6 +1102,9 @@ export function check(s: GameState) {
   let doomed: { unit: Unit; player: number } | undefined;
   eachArea(s, () => {
     if (doomed) return;
+    // No unit moves during this search. Resolve passives on the whole area
+    // once, including any attachment lost earlier in this same check.
+    syncAttachmentText(s);
     const unit = [
       ...allCharacters(s),
       ...allEngaged(s),
@@ -1119,7 +1124,7 @@ export function check(s: GameState) {
         !Trials.trialsCannotLeave(s, u) &&
         !batch4Scenario(s).cannotLeave?.(s, u) &&
         !batch4Scenario(s).indestructible?.(s, u) &&
-        u.damage >= stats(s, u).health,
+        u.damage >= syncedHealth(s, u),
     );
     if (unit) doomed = { unit, player: activeSeat(s) };
   });
@@ -2119,7 +2124,7 @@ export function destroy(
       batch4Scenario(s).enemyDestination?.(s, u, destruction, wasEngaged)
     ) {
     } else if (Dread.dreadEnemyLeaves(s, u)) {
-    } else if (destruction && u.code === "01115") {
+    } else if (destruction && u.code === "01115" && !lastKnownBlanked) {
       s.encounterDeck.push(u.code);
       shuffle(s, s.encounterDeck);
     } else if (City.cityEnemyDestination(s, u, destruction)) {
@@ -3259,11 +3264,11 @@ export function engage(s: GameState, u: Unit, optional = false) {
   roadRivendellEngaged(s, u);
   khazadEngaged(s, u);
   amonPlayerEnemyEngaged(s, u);
-  if (u.code === "01096") u.boost = 1;
+  if (u.code === "01096" && !u.blanked) u.boost += 1;
   if (u.code === "rc136") prepend(s, fx("chooseExhaust", { count: 2 }));
   // Stalking Goblin (The Dark of Mirkwood's campaign burden).
   darkMirkwoodEngaged(s, u);
-  if (u.code === "01075")
+  if (u.code === "01075" && !u.blanked)
     prepend(s, fx("chooseDamage", { value: 5, flag: true }));
   s.queue.splice(
     s.queue.length - realmBefore,
@@ -3304,7 +3309,7 @@ export function revealed(
     !DreamCards.dreamchaserCannotCancel(s, code) &&
     Voyage.voyageCanCancelWhenRevealed(s, code) &&
     Storm.stormcallerCanCancelWhenRevealed(s, code) &&
-    !allActiveLocations(s).some((l) => l.code === "02016")
+    !eavesPreventCancellation(s)
   ) {
     const resume = fx("revealCard", {
       code,
@@ -3550,7 +3555,7 @@ export function resolveReveal(
     !stewardFearCannotCancel(code) &&
     !Osgiliath.assaultOsgiliathCannotCancel(code) &&
     !roadRivendellCannotCancel(s) &&
-    !allActiveLocations(s).some((l) => l.code === "02016");
+    !eavesPreventCancellation(s);
   const when = canCancelWhenRevealed && c.type_code !== "encounter-side-quest";
   const options: Option[] = [];
   const revealingPlayer = activeSeat(s);

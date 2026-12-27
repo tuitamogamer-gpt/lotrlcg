@@ -166,7 +166,8 @@ export function Art({
     window.addEventListener("online", retry, { once: true });
     return () => window.removeEventListener("online", retry);
   }, [failedSource, source]);
-  return failedSource === source ? (
+  // Local add-on files contain text only. Keep them off remote image hosts.
+  return c.official === false || failedSource === source ? (
     <TextFace c={c} className={className} unavailable />
   ) : (
     <>

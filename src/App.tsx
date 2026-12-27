@@ -256,6 +256,7 @@ import {
 } from "@phosphor-icons/react";
 import { coachTip } from "./ui/coach";
 import { Art, Sphere } from "./ui/card-art";
+import { hasReadableReverse } from "./ui/card-reading";
 import { CardZoom, InspectPicture, PrintedValues } from "./ui/card-zoom";
 import { Modal } from "./ui/modal";
 import {
@@ -908,20 +909,26 @@ function CardDetail({
   const printing = c as Card & {
     position?: number | string;
     corner_text?: string;
+    back_corner_text?: string;
     back_victory?: number;
     back_printed_stats?: Card["printed_stats"];
   };
   const printedNumber =
-    printing.position ?? (!c.code.startsWith("octgn:") ? c.code : undefined);
+    printing.position ??
+    (c.official === false || c.code.startsWith("octgn:") ? undefined : c.code);
   const [reverse, setReverse] = useState(!!c.initialReverse);
+  const cornerText = reverse ? printing.back_corner_text : printing.corner_text;
   const [enlarged, setEnlarged] = useState(false);
   const shown = reverse
     ? (companionFront ??
       reverseDefinition ?? {
         ...c,
         name: c.back_name ?? c.name,
-        traits: c.back_traits ?? c.traits,
-        text: c.back_text ?? (c.type_code === "quest" ? "" : c.text),
+        traits: c.back_traits ?? (c.official === false ? "" : c.traits),
+        text:
+          c.back_text ??
+          (c.type_code === "quest" || c.official === false ? "" : c.text),
+        shadow: c.official === false ? c.back_shadow : c.shadow,
         imagesrc: c.back_imagesrc ?? c.imagesrc,
         type_code: c.back_type_code ?? c.type_code,
         sphere_code: c.back_sphere_code ?? c.sphere_code,
@@ -941,7 +948,9 @@ function CardDetail({
   const otherName = reverse ? c.name : (c.back_name ?? "Reverse side");
   const otherTraits = reverse ? c.traits : c.back_traits;
   const otherText = reverse ? c.text : c.back_text;
-  const flip = c.back_imagesrc ? () => setReverse((face) => !face) : undefined;
+  const flip = hasReadableReverse(c)
+    ? () => setReverse((face) => !face)
+    : undefined;
   const art = (
     <Art
       key={`${c.code}-${reverse}`}
@@ -1070,9 +1079,9 @@ function CardDetail({
                 <br />
               </>
             )}
-            {printing.corner_text && (
+            {cornerText && (
               <>
-                Printed corner: {printing.corner_text}
+                Printed corner: {cornerText}
                 <br />
               </>
             )}
@@ -1360,6 +1369,8 @@ export default function App() {
       if (saved.table) setSeats(savedSeats(saved, recovered));
       setSelectedDeck(savedDeckId(saved, recovered));
       setEasyMode(saved.easyMode ? "on" : "off");
+      if (saved.scenarioId === "the-siege-of-annuminas")
+        setEpicMode(saved.epic ? "on" : "off");
       setNightmareMode(
         saved.nightmareMode || saved.campaign?.nightmare ? "on" : "off",
       );
@@ -1631,10 +1642,11 @@ export default function App() {
   );
   // The Siege of Annúminas' epic multiplayer mode: three teams, each with the
   // hot-seat fellowship's decks.
-  const [epicMode, setEpicMode] = usePreference("epic-mode", "off", [
-    "off",
-    "on",
-  ] as const);
+  const [epicMode, setEpicMode] = usePreference(
+    "epic-mode",
+    game?.epic?.kind === "annuminas" ? "on" : "off",
+    ["off", "on"] as const,
+  );
   // The Fellowship event scenarios' competitive mode: two teams (1v1 or 2v2).
   const [competitiveMode, setCompetitiveMode] = usePreference(
     "competitive-mode",
@@ -1668,6 +1680,8 @@ export default function App() {
       (game.scenarioId === selectedScenario &&
         (setupMode === "hotseat"
           ? !!game.table &&
+            (selectedScenario !== "the-siege-of-annuminas" ||
+              !!game.epic === (epicMode === "on")) &&
             game.table.seats.map((p) => p.deckId).join() ===
               seats
                 .map((p) => (isCustomId(p.deckId) ? "custom" : p.deckId))
@@ -2694,6 +2708,8 @@ export default function App() {
     if (s.table) setSeats(savedSeats(s, recovered));
     setSelectedScenario(s.scenarioId);
     setSelectedDeck(savedDeckId(s, recovered));
+    if (s.scenarioId === "the-siege-of-annuminas")
+      setEpicMode(s.epic ? "on" : "off");
     setEasyMode(s.easyMode ? "on" : "off");
     setNightmareMode(s.nightmareMode || s.campaign?.nightmare ? "on" : "off");
     resetHistory();
@@ -3462,7 +3478,7 @@ export default function App() {
                         <strong>Epic multiplayer mode</strong>
                         <small>
                           {epicKindOf(selectedScenario) === "annuminas"
-                            ? `Three teams, each with these ${seats.length} ${seats.length === 1 ? "deck" : "decks"}, defend Annúminas at stages 1A, 1C and 1E (city strength 50); within each round the teams take turns.`
+                            ? `Three teams defend Annúminas at stages 1A, 1C and 1E with 50 shared city strength. Each team uses ${seats.length === 1 ? "the selected deck" : `the same ${seats.length} decks`}. Teams take turns each round.`
                             : epicKindOf(selectedScenario) === "dol-guldur"
                               ? `Three teams, each with these ${seats.length} ${seats.length === 1 ? "deck" : "decks"} and its own staging area, attack Dol Guldur (city strength ${5 + 15 * seats.length}) and fight at three different stage 3 cards; within each round the teams take turns.`
                               : epicKindOf(selectedScenario) === "dreadnaught"
@@ -3866,20 +3882,23 @@ export default function App() {
               inspect={setDetail}
               notify={notify}
               initialProduct={libraryProduct}
-              chooseAdventure={(id, mode, campaign) => {
-                const chosenDeck = selectedDeck;
-                const chosenSetup = setupMode;
-                const chosenSeats = seats;
+              chooseAdventure={({ id, mode, campaign, epic }) => {
                 // A campaign mode list (its easy and Nightmare recipes among
                 // them) opens the campaign lobby; a saga chapter's opens The
                 // Lord of the Rings campaign.
-                const inCampaign = mode === "campaign" || !!campaign;
-                switchMode(inCampaign ? "campaign" : "normal");
-                if (inCampaign && SAGA_CAMPAIGN_JOURNAL.includes(id))
+                switchMode(campaign ? "campaign" : "normal");
+                if (campaign && SAGA_CAMPAIGN_JOURNAL.includes(id))
                   setCampaignKind("saga");
-                setSelectedDeck(chosenDeck);
-                setSetupMode(chosenSetup);
-                setSeats(chosenSeats);
+                // Epic teams use the hot-seat fellowship. Carry a classic
+                // solo deck into its first seat when opening the epic siege.
+                if (epic !== undefined) setEpicMode(epic ? "on" : "off");
+                setSelectedDeck(selectedDeck);
+                setSetupMode(epic ? "hotseat" : setupMode);
+                setSeats(
+                  epic && setupMode === "classic"
+                    ? setupSeats([{ deckId: selectedDeck }], decks)
+                    : seats,
+                );
                 setSelectedScenario(id);
                 setEasyMode(mode === "easy" ? "on" : "off");
                 setNightmareMode(mode === "nightmare" ? "on" : "off");

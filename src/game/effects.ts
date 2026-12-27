@@ -399,6 +399,7 @@ import {
   redhornPlayerQuestSucceeded,
 } from "./redhorn-player-cards";
 import {
+  KHAZAD,
   khazadBeforeStaging,
   khazadStagingEnd,
   khazadCombatEnd,
@@ -459,6 +460,7 @@ import {
   skip,
   stats,
   canPay,
+  eavesPreventCancellation,
   playCost,
   engagementCost,
   takePlayerDeck,
@@ -1208,7 +1210,9 @@ function handleEffect(s: GameState, e: Effect) {
           "quest-failure",
         ),
       );
-      for (const jailor of s.staging.filter((u) => u.code === "01101"))
+      for (const jailor of s.staging.filter(
+        (u) => u.code === "01101" && !u.blanked,
+      ))
         prepend(s, fx("jailor", { source: jailor.id }));
       log(
         s,
@@ -2326,7 +2330,7 @@ function handleEffect(s: GameState, e: Effect) {
       });
       eachArea(s, () => {
         for (const location of allActiveLocations(s).filter(
-          (l) => l.code === "02017",
+          (l) => l.code === "02017" && !l.blanked,
         )) {
           location.progress = Math.max(0, location.progress - 1);
           removeCurrentQuestProgress(s, 1);
@@ -2592,10 +2596,27 @@ function handleEffect(s: GameState, e: Effect) {
     case "shadowReveal": {
       const enemy = get(s, s.combat?.enemyId);
       if (!enemy) break;
-      const unrevealed = enemy.shadows.slice(enemy.revealedShadowCount ?? 0);
-      if (!unrevealed.includes(e.code!)) break;
-      enemy.revealedShadowCount = (enemy.revealedShadowCount ?? 0) + 1;
+      const next = enemy.revealedShadowCount ?? 0;
+      const index = enemy.shadows.indexOf(e.code!, next);
+      if (index === -1) break;
+      // Some shadows (e.g. Massing at Night) append new cards but resolve
+      // them first. Keep the revealed prefix and the visibility flags aligned
+      // so the original pending card is still available when its turn comes.
+      if (index !== next) {
+        enemy.shadows.splice(next, 0, enemy.shadows.splice(index, 1)[0]);
+        const flags = enemy.faceupShadows;
+        if (flags) flags.splice(next, 0, flags.splice(index, 1)[0]);
+      }
+      enemy.revealedShadowCount = next + 1;
       const shadowText = Carn.carnShadowText(s, e.code!);
+      // A Warg may receive its first blank shadow during the attack.
+      if (
+        s.combat &&
+        !shadowText &&
+        !enemy.blanked &&
+        ["01085", KHAZAD.warg].includes(enemy.code)
+      )
+        s.combat.returnToStaging = true;
       // This completion survives cancellation of the triggered shadow effect.
       prepend(
         s,
@@ -2645,7 +2666,12 @@ function handleEffect(s: GameState, e: Effect) {
       const enemyId = s.combat?.enemyId,
         before = s.queue.length;
       shadow(s, e.code!);
-      if (enemyId && get(s, enemyId)?.code === "01102" && card(e.code!).shadow)
+      const attacker = get(s, enemyId);
+      if (
+        attacker?.code === "01102" &&
+        !attacker.blanked &&
+        card(e.code!).shadow
+      )
         s.queue.splice(
           s.queue.length - before,
           0,
@@ -2838,11 +2864,15 @@ function handleEffect(s: GameState, e: Effect) {
       if (enemy) {
         if (!immediate) markEnemyAttack(s, enemy, attackPlayer);
         carrockAfterAttack(s, enemy);
-        if (enemy.code === "01090") enemy.resources++;
-        if (enemy.code === "01111") removeCurrentQuestProgress(s, 1);
+        if (enemy.code === "01090" && !enemy.blanked) enemy.resources++;
+        if (enemy.code === "01111" && !enemy.blanked)
+          removeCurrentQuestProgress(s, 1);
         if (s.combat?.returnToStaging || s.combat?.returnWolf) {
-          s.staging = s.staging.filter((x) => x.id !== enemy.id);
-          s.engaged = s.engaged.filter((x) => x.id !== enemy.id);
+          // An immediate attacker may already be staged or engaged with a
+          // different player. Only a real move can trigger entry effects.
+          const engaged = seatView(s, ownerOf(s, enemy)).engaged;
+          const index = engaged.findIndex((x) => x.id === enemy.id);
+          if (index >= 0) engaged.splice(index, 1);
           s.encounterDiscard.push(...enemy.shadows);
           enemy.shadows = [];
           delete enemy.faceupShadows;
@@ -2850,11 +2880,12 @@ function handleEffect(s: GameState, e: Effect) {
           delete enemy.shadowCancelsDamage;
           delete enemy.shadowCancelsCombatDamage;
           if (s.combat.returnWolf) {
+            s.staging = s.staging.filter((x) => x.id !== enemy.id);
             log(
               s,
               "Wolf Rider's attack ends. Its shadow card returns to the deck when combat ends.",
             );
-          } else {
+          } else if (index >= 0) {
             s.staging.push(enemy);
             enemyAddedToStaging(s, enemy);
           }
@@ -3072,7 +3103,8 @@ function handleEffect(s: GameState, e: Effect) {
 
 export function shadowResponse(s: GameState, code: string) {
   if (
-    !Wastes.wastesCancelAllowed(s) ||
+    roadRivendellCannotCancel(s) ||
+    eavesPreventCancellation(s) ||
     Sands.beneathSandsCannotCancel(s) ||
     batch4Scenario(s).cannotCancel?.(s, true, code)
   ) {
@@ -3080,102 +3112,35 @@ export function shadowResponse(s: GameState, code: string) {
     return;
   }
   const shadowText = Carn.carnShadowText(s, code);
-  const erkenbrand =
-    roadRivendellCannotCancel(s) ||
-    allActiveLocations(s).some((l) => l.code === "02016")
-      ? []
-      : finalRingShadowOptions(s, code, !!shadowText);
+  const hasShadow = !!shadowText;
   const eligible = playerOrder(s).filter((i) => {
     const p = seatView(s, i);
     return (
-      !roadRivendellCannotCancel(s) &&
-      !allActiveLocations(s).some((l) => l.code === "02016") &&
       shadowText &&
       p.hand.some((u) => u.code === "01048") &&
       canPay(p, card("01048"))
     );
   });
-  const brand = roadRivendellCannotCancel(s)
-    ? []
-    : expansionShadowOptions(s, code, !!shadowText);
-  const watcher = roadRivendellCannotCancel(s)
-    ? []
-    : marshPlayerShadowOptions(s, code, !!shadowText);
-  const eredOptions =
-    roadRivendellCannotCancel(s) ||
-    allActiveLocations(s).some((l) => l.code === "02016")
-      ? []
-      : EredPlayers.eredMithrinPlayerShadowOptions(s, code, !!shadowText);
-  const templeOptions =
-    roadRivendellCannotCancel(s) ||
-    allActiveLocations(s).some((l) => l.code === "02016")
-      ? []
-      : TemplePlayers.templePlayerShadowOptions(s, code, !!shadowText);
-  const wrathOptions =
-    roadRivendellCannotCancel(s) ||
-    allActiveLocations(s).some((l) => l.code === "02016")
-      ? []
-      : WrathPlayers.wrathRuinPlayerShadowOptions(s, code, !!shadowText);
-  const balinOptions =
-    roadRivendellCannotCancel(s) ||
-    allActiveLocations(s).some((l) => l.code === "02016")
-      ? []
-      : otdPlayerShadowOptions(s, code, !!shadowText);
-  const sternerOptions =
-    roadRivendellCannotCancel(s) ||
-    allActiveLocations(s).some((l) => l.code === "02016")
-      ? []
-      : FlameWestPlayers.flameWestPlayerShadowOptions(s, code, !!shadowText);
-  const swordOptions =
-    roadRivendellCannotCancel(s) ||
-    allActiveLocations(s).some((l) => l.code === "02016") ||
-    batch4Scenario(s).cannotCancel?.(s, true, code)
-      ? []
-      : ruinsBelegostShadowOptions(s, code, !!shadowText);
-  // Gondolin Shield (an Ered Mithrin campaign treasure).
-  const eredShieldOptions =
-    roadRivendellCannotCancel(s) ||
-    allActiveLocations(s).some((l) => l.code === "02016") ||
-    batch4Scenario(s).cannotCancel?.(s, true, code)
-      ? []
-      : EredCards.eredCampaignShadowOptions(s, code, !!shadowText);
-  // Iârion's Pendant (an Angmar Awakened campaign boon).
-  const pendantOptions =
-    roadRivendellCannotCancel(s) ||
-    allActiveLocations(s).some((l) => l.code === "02016") ||
-    batch4Scenario(s).cannotCancel?.(s, true, code)
-      ? []
-      : angmarPendantShadowOptions(s, !!shadowText);
-  if (
-    swordOptions.length ||
-    eredShieldOptions.length ||
-    pendantOptions.length ||
-    sternerOptions.length ||
-    balinOptions.length ||
-    wrathOptions.length ||
-    eredOptions.length ||
-    eligible.length ||
-    brand.length ||
-    watcher.length ||
-    erkenbrand.length ||
-    templeOptions.length
-  )
+  const cancellations = [
+    ...EredPlayers.eredMithrinPlayerShadowOptions(s, code, hasShadow),
+    ...WrathPlayers.wrathRuinPlayerShadowOptions(s, code, hasShadow),
+    ...TemplePlayers.templePlayerShadowOptions(s, code, hasShadow),
+    ...otdPlayerShadowOptions(s, code, hasShadow),
+    ...FlameWestPlayers.flameWestPlayerShadowOptions(s, code, hasShadow),
+    ...ruinsBelegostShadowOptions(s, code, hasShadow),
+    ...EredCards.eredCampaignShadowOptions(s, code, hasShadow),
+    ...angmarPendantShadowOptions(s, hasShadow),
+    ...expansionShadowOptions(s, code, hasShadow),
+    ...finalRingShadowOptions(s, code, hasShadow),
+    ...marshPlayerShadowOptions(s, code, hasShadow),
+  ];
+  if (cancellations.length || eligible.length)
     choose(
       s,
       "A shadow falls",
       // Each option but resolving it cancels the shadow effect.
       [
-        ...eredOptions,
-        ...wrathOptions,
-        ...templeOptions,
-        ...balinOptions,
-        ...sternerOptions,
-        ...swordOptions,
-        ...eredShieldOptions,
-        ...pendantOptions,
-        ...brand,
-        ...erkenbrand,
-        ...watcher,
+        ...cancellations,
         ...eligible.map((player) => ({
           id: s.table ? `cancel-${player}` : "cancel",
           label: `Play Hasty Stroke · ${playCost(s, card("01048"))} Spirit${s.table ? " · " + seatName(s, player) : ""}`,
@@ -3589,7 +3554,15 @@ export function extraEffect(s: GameState, e: Effect) {
       break;
     }
     case "quickAttack":
-      if (u) playerAttack(s, u, [e.source!]);
+      // Older saves asked for the enemy before paying the exhaustion.
+      if (u)
+        playerAttack(
+          s,
+          u,
+          [e.source!],
+          false,
+          e.code === "01035" ? "quick-strike" : undefined,
+        );
       break;
     case "heal":
       if (u)

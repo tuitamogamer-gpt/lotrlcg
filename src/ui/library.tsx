@@ -21,12 +21,14 @@ import {
 import { cards, playerCards } from "../game/cards";
 import { isScriptedCard, loadCatalog } from "../game/catalog";
 import { PRODUCTS, cardProductInfo } from "../game/products";
-import type { Card, ScenarioId } from "../game/types";
+import type { Card } from "../game/types";
+import type { ChooseAdventure } from "./scenario-archive";
 import { Art, Sphere } from "./card-art";
 import "./catalog.css";
 import { CardComparison, indexCards, findCards } from "./library-compare";
 import { SupportSummary } from "./support-summary";
 const ScenarioArchive = lazy(() => import("./scenario-archive"));
+const AlepLibrary = lazy(() => import("./alep-library"));
 
 const sections = [
   ["all", "All cards"],
@@ -34,6 +36,7 @@ const sections = [
   ["heroes", "Heroes"],
   ["encounters", "Encounters & quests"],
   ["scenarios", "Scenario lists"],
+  ["alep", "ALeP"],
 ] as const;
 const alphabetical = new Intl.Collator("en", {
   sensitivity: "base",
@@ -110,7 +113,7 @@ export default function Library({
   inspect: (c: Card) => void;
   notify: (s: string) => void;
   initialProduct?: string;
-  chooseAdventure?: (id: ScenarioId, mode: string, campaign?: boolean) => void;
+  chooseAdventure?: ChooseAdventure;
 }) {
   const [catalog, setCatalog] = useState<Card[]>(playerCards);
   const [loading, setLoading] = useState(true);
@@ -317,6 +320,21 @@ export default function Library({
     setScripted(false);
     setLimit(32);
   };
+  if (section === "alep")
+    return (
+      <main id="main-content" tabIndex={-1} className="content-page library">
+        <button className="text-link" onClick={() => setSection("all")}>
+          Back to card library
+        </button>
+        <Suspense fallback={<p role="status">Loading community library…</p>}>
+          <AlepLibrary
+            catalog={catalog}
+            inspect={inspect}
+            ready={!loading && !failed}
+          />
+        </Suspense>
+      </main>
+    );
   return (
     <main
       id="main-content"

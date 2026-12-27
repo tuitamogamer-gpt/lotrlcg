@@ -1,6 +1,9 @@
 // Deterministic play using only visible units, the active hand and the
 // options offered by the engine. Never inspect the draw piles or shadows.
 import { card } from "../src/game/cards.ts";
+import { amonPlayerCannotDeclareAttack } from "../src/game/amon-din-player-cards.ts";
+import { batch4Scenario } from "../src/game/batch4-scenarios.ts";
+import { dreamchaserAttackProblem } from "../src/game/dreamchaser-campaign-cards.ts";
 import { dreadMustCommit } from "../src/game/dread-realm.ts";
 import { emynMuilMustCommit } from "../src/game/emyn-muil.ts";
 import {
@@ -16,8 +19,16 @@ import {
   playTargets,
   stats,
 } from "../src/game/engine.ts";
-import { attackersFor, defendersFor } from "../src/game/table.ts";
+import { stormcallerCanAttackEnemy } from "../src/game/stormcaller.ts";
 import {
+  activeSeat,
+  allEngaged,
+  attackersFor,
+  defendersFor,
+  ownerOf,
+} from "../src/game/table.ts";
+import {
+  consideredEngaged,
   engagedEnemies,
   normalAttackPending,
 } from "../src/game/considered-engagement.ts";
@@ -223,16 +234,56 @@ function defend(s) {
   };
 }
 
+function attackGroup(s, enemy) {
+  const player = activeSeat(s);
+  const perPlayer =
+    s.table || s.earlyAttackPlayers || consideredEngaged(s, enemy);
+  if (perPlayer ? enemy.attackedBy?.includes(player) : enemy.attacked)
+    return [];
+  const legalGroup = (units) => {
+    const ids = units.map((u) => u.id);
+    return (
+      !batch4Scenario(s).attackProblem?.(s, enemy, ids) &&
+      !dreamchaserAttackProblem(s, enemy, ids)
+    );
+  };
+  const eligible = attackersFor(s, enemy).filter((u) =>
+    stormcallerCanAttackEnemy(s, enemy, u),
+  );
+  // Ranged characters can assist, but cannot declare for a different seat.
+  const own = eligible.filter((u) => ownerOf(s, u) === player);
+  if (!own.length) return [];
+  if (legalGroup(eligible)) return eligible;
+  // Some enemies only permit a single attacker or forbid outside support.
+  if (legalGroup(own)) return own;
+  const solo = best(
+    own.filter((u) => legalGroup([u])),
+    (u) => stats(s, u).attack,
+  );
+  return solo ? [solo] : [];
+}
+
 function attack(s) {
-  const candidates = engagedEnemies(s).filter(
-    (e) => !e.attacked && attackersFor(s, e).length,
-  );
-  const enemy = best(
-    candidates,
-    (u) => Number(spawn(u)) * 100 - hitPoints(s, u) - stats(s, u).defense,
-  );
-  if (!enemy) return { type: "END_ATTACKS" };
-  const attackers = attackersFor(s, enemy);
+  if (s.table && activeSeat(s) !== s.table.turn)
+    return { type: "SELECT_SEAT", seat: s.table.turn };
+  if (amonPlayerCannotDeclareAttack(s)) return { type: "END_ATTACKS" };
+  const pickTarget = (enemies) =>
+    best(
+      enemies
+        .map((enemy) => ({ enemy, attackers: attackGroup(s, enemy) }))
+        .filter(({ attackers }) => attackers.length),
+      ({ enemy }) =>
+        Number(spawn(enemy)) * 100 -
+        hitPoints(s, enemy) -
+        stats(s, enemy).defense,
+    );
+  // Prioritize our own engaged enemies before making a ranged attack elsewhere.
+  const target =
+    pickTarget(engagedEnemies(s)) ??
+    (s.table &&
+      pickTarget(allEngaged(s).filter((e) => ownerOf(s, e) !== activeSeat(s))));
+  if (!target) return { type: "END_ATTACKS" };
+  const { enemy, attackers } = target;
   const bonus = s.hand.find((u) => u.code === "01022" && !canPlay(s, u));
   if (
     bonus &&

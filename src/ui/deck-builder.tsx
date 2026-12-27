@@ -30,6 +30,7 @@ import {
   parseRingsDbDeck,
   ringsDbId,
   sphereCounts,
+  startingHeroLimit,
   startingThreat,
 } from "../game/decks";
 import type { CustomDeck } from "../game/decks";
@@ -40,7 +41,11 @@ import { Art, Sphere } from "./card-art";
 import { CardProductNote, DeckProductNote } from "./product-note";
 import { SupportSummary, playableProductNames } from "./support-summary";
 import { cardProductInfo } from "../game/products";
-import { bondHeroLimit } from "../game/fortress-nurn-player";
+import {
+  messengerAlly,
+  messengerThreat,
+  SORROW_PLAYER,
+} from "../game/land-sorrow-player";
 import {
   clearDeckEditorDraft,
   readDeckEditorDraft,
@@ -262,7 +267,7 @@ export default function DeckBuilder({
     if (!editing) return;
     const heroes = editing.heroes.includes(code)
       ? editing.heroes.filter((h) => h !== code)
-      : editing.heroes.length < bondHeroLimit(editing.cards)
+      : editing.heroes.length < startingHeroLimit(editing.cards)
         ? [...editing.heroes, code]
         : editing.heroes;
     setEditing({ ...editing, heroes });
@@ -293,8 +298,7 @@ export default function DeckBuilder({
       const lines = [
         `${result.deck.name}: ${deckSize(result.deck.cards)} supported cards and ${result.deck.heroes.length} supported heroes imported.`,
         ...result.heroesDropped.map(
-          (h) =>
-            `Hero left out (unsupported or beyond the three-hero limit): ${h}.`,
+          (h) => `Hero left out (unsupported or beyond the hero limit): ${h}.`,
         ),
         ...result.unsupported.map(
           (u) =>
@@ -356,6 +360,16 @@ export default function DeckBuilder({
     const spheres = sphereCounts(editing.cards);
     // Keep variable costs and cards without a printed cost out of the zero bin.
     const entries = Object.entries(editing.cards);
+    const messengers = editing.cards[SORROW_PLAYER.king]
+      ? entries
+          .filter(
+            ([code, n]) =>
+              n > 0 &&
+              messengerAlly(card(code)) &&
+              !editing.heroes.some((h) => card(h).name === card(code).name),
+          )
+          .map(([code]) => `${card(code).name} (+${messengerThreat(code)})`)
+      : null;
     const curve = costCurve(
       Object.fromEntries(
         entries.filter(
@@ -438,9 +452,10 @@ export default function DeckBuilder({
         <section className="builder-heroes" aria-label="Heroes">
           <div className="builder-hero-status">
             <h2>
-              Heroes · {editing.heroes.length}/{bondHeroLimit(editing.cards)}
+              Heroes · {editing.heroes.length}/
+              {startingHeroLimit(editing.cards)}
               {editing.heroes.length > 0 &&
-                ` · ${startingThreat(editing.heroes)} starting threat`}
+                ` · ${startingThreat(editing.heroes)} ${messengers ? "threat before setup" : "starting threat"}`}
             </h2>
             {editing.heroes.map((code) => {
               const hero = card(code);
@@ -462,6 +477,19 @@ export default function DeckBuilder({
               Find cards <ArrowDown size={16} />
             </button>
           </div>
+          {messengers && (
+            <div className="import-report">
+              <p>
+                <strong>Messenger of the King</strong> lets you choose a unique,
+                non-neutral ally from your deck during setup.
+              </p>
+              <p>
+                {messengers.length
+                  ? `Possible allies and added threat include ${messengers.join(", ")}.`
+                  : "Add an eligible ally with a different name from your heroes."}
+              </p>
+            </div>
+          )}
           <div className="builder-hero-toolbar">
             <label className="search-field">
               <MagnifyingGlass size={19} aria-hidden="true" />
@@ -516,7 +544,8 @@ export default function DeckBuilder({
                     onClick={() => toggleHero(h.code)}
                     disabled={
                       !on &&
-                      (editing.heroes.length >= bondHeroLimit(editing.cards) ||
+                      (editing.heroes.length >=
+                        startingHeroLimit(editing.cards) ||
                         editing.heroes.some(
                           (code) => card(code).name === h.name,
                         ))
@@ -906,7 +935,8 @@ export default function DeckBuilder({
           <span>
             <strong>{size} / 50 cards</strong>
             <small>
-              {editing.heroes.length} / {bondHeroLimit(editing.cards)} heroes ·{" "}
+              {editing.heroes.length} / {startingHeroLimit(editing.cards)}{" "}
+              heroes ·{" "}
               {problems.length
                 ? `${problems.length} ${problems.length === 1 ? "issue" : "issues"}`
                 : "Ready to save"}

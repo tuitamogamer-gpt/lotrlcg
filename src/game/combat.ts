@@ -189,6 +189,7 @@ export function playerAttack(
     | "hands-upon-bow"
     | "knight"
     | "battle-fury"
+    | "quick-strike"
     | "charge-into-battle"
     | "great-yew-bow"
     | "roheryn"
@@ -196,6 +197,8 @@ export function playerAttack(
     | "anduril",
 ) {
   ids = [...new Set(ids)];
+  const exhaustionPaid =
+    abilityMode === "battle-fury" || abilityMode === "quick-strike";
   requireRule(
     ids.every((id) => {
       const u = get(s, id);
@@ -270,7 +273,7 @@ export function playerAttack(
                 : attackersFor(
                     s,
                     enemy,
-                    abilityMode === "battle-fury" ? ids[0] : undefined,
+                    exhaustionPaid ? ids[0] : undefined,
                     abilityMode === "charge-into-battle",
                   )
     ).find((u) => u.id === id),
@@ -325,7 +328,7 @@ export function playerAttack(
   );
   const staging = s.staging.some((u) => u.id === enemy.id);
   requireRule(
-    (abilityMode !== undefined && abilityMode !== "battle-fury") ||
+    (abilityMode !== undefined && !exhaustionPaid) ||
       !staging ||
       amonPlayerCanAttackEnemy(s, enemy) ||
       playerOrder(s).some((p) => consideredEngaged(s, enemy, p)) ||
@@ -382,7 +385,7 @@ export function playerAttack(
       abilityMode !== "roheryn" &&
       abilityMode !== "eomer" &&
       abilityMode !== "anduril" &&
-      abilityMode !== "battle-fury" &&
+      !exhaustionPaid &&
       !Angmar.angmarNoCombatExhaust(s, u!) &&
       (abilityMode === "knight" ||
         abilityMode === "haldir" ||
@@ -785,7 +788,7 @@ export function applyCombatDamageConsequences(
   remainingHealth: number,
 ) {
   const killed = amount >= remainingHealth;
-  if (enemy.code === "01082")
+  if (enemy.code === "01082" && !enemy.blanked)
     forOwner(s, ownerOf(s, enemy), () => {
       raiseThreat(s, Math.max(0, amount - remainingHealth), "encounter");
     });
@@ -911,12 +914,12 @@ export function beginEnemyAttack(
   )
     return;
   // Beastmaster's Forced effect precedes declaration responses (including Spearman).
-  if (enemy.code === "01091") {
+  if (enemy.code === "01091" && !enemy.blanked) {
     const dealt = dealEnemyShadows(s, enemy);
     if (dealt.length) {
       log(
         s,
-        "Dol Guldur Beastmaster receives an additional facedown shadow before the defender is declared.",
+        "Dol Guldur Beastmaster receives an additional shadow before the defender is declared.",
       );
     }
   }
@@ -981,12 +984,13 @@ export function beginEnemyAttack(
     ...(priorImmediate ? { immediatePendingDeclaration: false } : {}),
     returnWolf,
     returnToStaging:
+      !enemy.blanked &&
       ["01085", KHAZAD.warg].includes(enemy.code) &&
       enemy.shadows.some((code) => !card(code).shadow),
   };
   if (holdLine === "declared") CityHoldLine.cityHoldLineDeclared(s, ids);
   if (!ids.length) Osgiliath.assaultOsgiliathAttackUndefended(s, s.combat);
-  if (enemy.code === "01084") raiseThreat(s, 1, "encounter");
+  if (enemy.code === "01084" && !enemy.blanked) raiseThreat(s, 1, "encounter");
   for (const d of defenders.filter((d) => d && get(s, d.id)))
     if (
       d!.code === "01029" &&

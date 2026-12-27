@@ -1,6 +1,8 @@
 import fs from "node:fs";
+import assert from "node:assert/strict";
+import { isDeepStrictEqual } from "node:util";
 import { createHash } from "node:crypto";
-import { SCRIPTED } from "../src/game/cards.ts";
+import { SCRIPTED, cards } from "../src/game/cards.ts";
 import {
   automationSummary,
   isAutomatedCard,
@@ -14,6 +16,9 @@ const catalogBytes = fs.readFileSync(
 const catalog = JSON.parse(catalogBytes);
 const recipes = JSON.parse(
   fs.readFileSync(new URL("../public/scenarios.json", import.meta.url)),
+);
+const pools = JSON.parse(
+  fs.readFileSync(new URL("../public/campaign-pools.json", import.meta.url)),
 );
 const rows = catalog.map((card) => ({
   code: card.code,
@@ -77,14 +82,66 @@ const report = {
   cards: rows,
   scenarios,
 };
-fs.writeFileSync(
-  new URL("../public/automation-coverage.json", import.meta.url),
-  `${JSON.stringify(report, null, 2)}\n`,
+const target = new URL("../public/automation-coverage.json", import.meta.url);
+const campaignCodes = new Set(
+  pools.flatMap((pool) => pool.cards.map((c) => c.code)),
 );
+if (process.argv.includes("--check")) {
+  // A campaign pool is a list of references. Only recipes map to adventures.
+  const { counts } = JSON.parse(
+    fs.readFileSync(new URL("../public/data-metadata.json", import.meta.url)),
+  );
+  assert.equal(catalog.length, counts.cards);
+  assert.equal(recipes.length, counts.scenarioRecipes);
+  assert.equal(pools.length, counts.campaignPools);
+  assert.equal(
+    new Set([...recipes, ...pools].map((r) => r.id)).size,
+    recipes.length + pools.length,
+    "Duplicate list identifier",
+  );
+  const byCode = new Map(catalog.map((c) => [c.code, c]));
+  assert.equal(byCode.size, catalog.length, "Duplicate catalogue identifier");
+  for (const c of catalog) {
+    assert.ok(isAutomatedCard(c), `Unregistered card ${c.code}`);
+    assert.ok(
+      Object.hasOwn(cards, c.engine_code ?? c.code),
+      `No definition for ${c.code}`,
+    );
+  }
+  for (const list of [...recipes, ...pools]) {
+    assert.ok(list.cards.length, `Empty list ${list.id}`);
+    for (const c of list.cards) {
+      assert.ok(byCode.has(c.code), `Unknown card ${c.code} in ${list.id}`);
+      assert.ok(
+        Number.isSafeInteger(c.quantity) && c.quantity > 0,
+        `Invalid quantity in ${list.id}`,
+      );
+    }
+    assert.deepEqual(
+      new Set(list.card_codes),
+      new Set(list.cards.map((c) => c.code)),
+      list.id,
+    );
+  }
+  assert.deepEqual(
+    new Set(scenarios.map((s) => s.engineId)),
+    new Set(report.runtime.scenarioIds),
+  );
+  assert.ok(
+    isDeepStrictEqual(JSON.parse(fs.readFileSync(target, "utf8")), report),
+    "The stored coverage report is stale. Run npm run audit:rules and review the diff.",
+  );
+} else {
+  fs.writeFileSync(target, `${JSON.stringify(report, null, 2)}\n`);
+}
 console.log(
   JSON.stringify({
     runtime: report.runtime,
     catalog: report.catalog,
     scenarioRecipes: report.scenarioRecipes,
+    campaignPools: {
+      lists: pools.length,
+      uniqueReferences: campaignCodes.size,
+    },
   }),
 );

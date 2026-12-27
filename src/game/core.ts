@@ -653,14 +653,99 @@ export function hasGondor(u: Unit) {
   return hasTrait(u, "Gondor");
 }
 
-export function stats(s: GameState, u: Unit) {
-  syncAttachmentText(s, u);
+// A single health formula serves both the character sheet and the state checks
+// after each effect. Keep these values local to the current board position.
+function healthModifiers(s: GameState, u: Unit) {
   const c = card(u.code);
   const eredFinalBonus = EredFinalSupport.eredFinalPlayerStats(s, u);
   const shadowEastBonus = ShadowEastSupport.shadowEastPlayerStats(s, u);
+  const bonus = expansionStats(s, u);
+  const stewardBonus = stewardPlayerStats(s, u);
+  const foundationsBonus = foundationsStats(s, u);
+  const namelessX = foundationsEnemyX(s, u);
+  const cobasBonus = cobasPlayerStats(s, u);
+  const blackRidersBonus = BlackRidersPlayers.blackRidersPlayerStats(s, u);
+  const mordorBonus = Mordor.mordorStats(s, u);
+  const raceBonus = Race.raceHaradStats(s, u);
+  const batchScenarioBonus = batch4Scenario(s).stats?.(s, u);
+  const eredBonus = EredSupport.eredMithrinPlayerStats(s, u);
+  const wildsBonus = WildsSupport.wildsPlayerStats(s, u);
+  const dreadBonus = Dread.dreadStats(s, u);
+  const dreamBonus = DreamCards.dreamchaserStats(s, u);
+  const eredCampaignBonus = eredCampaignStats(s, u);
+  const depthsBonus = Depths.depthsStats(s, u);
+  const health =
+    (namelessX ?? c.health ?? 0) +
+    foundationsBonus.health +
+    cobasBonus.health +
+    mordorBonus.health +
+    raceBonus.health +
+    (batchScenarioBonus?.health ?? 0) +
+    eredBonus.health +
+    eredFinalBonus.health +
+    shadowEastBonus.health +
+    wildsBonus.health +
+    dreadBonus.health +
+    dreamBonus.health +
+    eredCampaignBonus.health +
+    depthsBonus.health +
+    stewardBonus.health +
+    blackRidersBonus.health +
+    bonus.health +
+    u.attachments.filter((a) => !a.blanked && a.code === "01040").length * 4;
+  return {
+    c,
+    eredFinalBonus,
+    shadowEastBonus,
+    bonus,
+    stewardBonus,
+    foundationsBonus,
+    namelessX,
+    cobasBonus,
+    blackRidersBonus,
+    mordorBonus,
+    raceBonus,
+    batchScenarioBonus,
+    eredBonus,
+    wildsBonus,
+    dreadBonus,
+    dreamBonus,
+    eredCampaignBonus,
+    depthsBonus,
+    health,
+  };
+}
+
+/** Health for a unit already included in the current area’s text sync. */
+export function syncedHealth(s: GameState, u: Unit) {
+  return healthModifiers(s, u).health;
+}
+
+export function stats(s: GameState, u: Unit) {
+  syncAttachmentText(s, u);
+  const {
+    c,
+    eredFinalBonus,
+    shadowEastBonus,
+    bonus,
+    stewardBonus,
+    foundationsBonus,
+    namelessX,
+    cobasBonus,
+    blackRidersBonus,
+    mordorBonus,
+    raceBonus,
+    batchScenarioBonus,
+    eredBonus,
+    wildsBonus,
+    dreadBonus,
+    dreamBonus,
+    eredCampaignBonus,
+    depthsBonus,
+    health,
+  } = healthModifiers(s, u);
   const wrathBonus = WrathSupport.wrathRuinPlayerStats(s, u);
   const ulfastBonus = ulfastPlayerStats(s, u);
-  const bonus = expansionStats(s, u);
   bonus.will += ulfastBonus.will;
   const carrockBonus = carrockStatBonus(s, u);
   const gondorBonus = gondorRoundStats(s, u);
@@ -676,21 +761,16 @@ export function stats(s: GameState, u: Unit) {
   const mirkwoodBonus = mirkwoodPlayerStats(s, u);
   const shadowFlameBonus = shadowFlamePlayerStats(s, u);
   const heirsBonus = heirsPlayerStats(s, u);
-  const stewardBonus = stewardPlayerStats(s, u);
   const druadanBonus = druadanPlayerStats(s, u);
   const amonBonus = amonPlayerStats(s, u);
   const morgulBonus = morgulPlayerStats(s, u);
   const osgiliathBonus = osgiliathPlayerStats(s, u);
-  const foundationsBonus = foundationsStats(s, u);
-  const namelessX = foundationsEnemyX(s, u);
   const heirsScenarioBonus = heirsStats(s, u);
   const druadanScenarioBonus = druadanForestStats(s, u);
   const chetwoodBonus = Chetwood.chetwoodStats(s, u);
   const angmarBonus = Angmar.angmarStats(s, u);
   const templePlayerBonus = TemplePlayers.templePlayerStats(s, u);
   const templeEncounterBonus = TempleEncounters.templeEncounterStats(s, u);
-  const cobasBonus = cobasPlayerStats(s, u);
-  const blackRidersBonus = BlackRidersPlayers.blackRidersPlayerStats(s, u);
   // A willpower reduction a card protects against, and a gain a scenario blocks
   // (The Redhorn Gate's Nightmare Deck, Frozen Silverlode: "characters cannot
   // gain [willpower] from player card effects").
@@ -701,15 +781,14 @@ export function stats(s: GameState, u: Unit) {
       0,
       (c.willpower ?? 0) +
         [
-          batch4Scenario(s).stats?.(s, u).will ?? 0,
+          batchScenarioBonus?.will ?? 0,
           sagaCampaignWillBonus(s, u),
           angmarCampaignBoost(s, u, "will"),
           angmarBroochWill(s, u),
           BatchSupport.batch4PlayerStats(s, u).will,
           landSorrowPlayerStats(s, u).will,
           eredFinalBonus.will + shadowEastBonus.will,
-          EredSupport.eredMithrinPlayerStats(s, u).will +
-            WildsSupport.wildsPlayerStats(s, u).will,
+          eredBonus.will + wildsBonus.will,
           chetwoodBonus.will,
           cobasBonus.will,
           Mordor.mordorWillBonus(s, u),
@@ -719,16 +798,16 @@ export function stats(s: GameState, u: Unit) {
           templePlayerBonus.will,
           templeEncounterBonus.will,
           depthsPlayerStats(s, u).will,
-          Depths.depthsStats(s, u).will,
+          depthsBonus.will,
           DrownedCompanions.drownedCompanionStats(s, u).will,
           Voyage.voyageStats(s, u).will,
           Cobas.cobasStats(s, u).will,
           angmarBonus.will,
-          DreamCards.dreamchaserStats(s, u).will,
-          eredCampaignStats(s, u).will,
+          dreamBonus.will,
+          eredCampaignBonus.will,
           Wastes.wastesWillBonus(s, u),
           Etten.ettenWillPenalty(s, u),
-          Dread.dreadStats(s, u).will,
+          dreadBonus.will,
           Rhu.rhudaurStats(s, u).will,
           Weather.weatherWillPenalty(s, u),
           foundationsBonus.will,
@@ -774,24 +853,24 @@ export function stats(s: GameState, u: Unit) {
         templePlayerBonus.attack +
         templeEncounterBonus.attack +
         depthsPlayerStats(s, u).attack +
-        Depths.depthsStats(s, u).attack +
+        depthsBonus.attack +
         Drowned.drownedAttackBonus(s, u) +
         DrownedCompanions.drownedCompanionStats(s, u).attack +
         Voyage.voyageStats(s, u).attack +
         Cobas.cobasStats(s, u).attack +
         City.cityStats(s, u).attack +
-        Mordor.mordorStats(s, u).attack +
-        Race.raceHaradStats(s, u).attack +
+        mordorBonus.attack +
+        raceBonus.attack +
         Sands.beneathSandsStats(s, u).attack +
-        (batch4Scenario(s).stats?.(s, u).attack ?? 0) +
+        (batchScenarioBonus?.attack ?? 0) +
         BatchSupport.batch4PlayerStats(s, u).attack +
         blackRidersBonus.attack +
         eredFinalBonus.attack +
         shadowEastBonus.attack +
         wrathBonus.attack +
         ulfastBonus.attack +
-        EredSupport.eredMithrinPlayerStats(s, u).attack +
-        WildsSupport.wildsPlayerStats(s, u).attack +
+        eredBonus.attack +
+        wildsBonus.attack +
         Mumakil.mumakilStats(s, u).attack +
         Umbar.umbarStats(s, u).attack +
         Desert.desertCrossingStats(s, u).attack +
@@ -799,12 +878,12 @@ export function stats(s: GameState, u: Unit) {
         Fate.fateStats(s, u).attack +
         Raid.raidStats(s, u).attack +
         angmarBonus.attack +
-        DreamCards.dreamchaserStats(s, u).attack +
-        eredCampaignStats(s, u).attack +
+        dreamBonus.attack +
+        eredCampaignBonus.attack +
         Wastes.wastesAttackBonus(s, u) +
         Gram.gramStats(s, u).attack +
         Etten.ettenStats(s, u).attack +
-        Dread.dreadStats(s, u).attack +
+        dreadBonus.attack +
         foundationsBonus.attack +
         heirsScenarioBonus.attack +
         Fords.fordsAttackBonus(s, u) +
@@ -844,8 +923,8 @@ export function stats(s: GameState, u: Unit) {
           (c.traits?.includes("Dwarf") ? 2 : 1) +
         (["enemy", "ship-enemy"].includes(unitType(u))
           ? u.boost +
-            (u.code === "01090" ? u.resources * 2 : 0) +
-            (u.code === "02021" ? 2 * cluesInPlay(s) : 0)
+            (u.code === "01090" && !u.blanked ? u.resources * 2 : 0) +
+            (u.code === "02021" && !u.blanked ? 2 * cluesInPlay(s) : 0)
           : 0),
     defense: watcherWaterZeroCombatStats(u)
       ? 0
@@ -860,28 +939,28 @@ export function stats(s: GameState, u: Unit) {
             templePlayerBonus.defense +
             templeEncounterBonus.defense +
             depthsPlayerStats(s, u).defense +
-            Depths.depthsStats(s, u).defense +
+            depthsBonus.defense +
             Voyage.voyageStats(s, u).defense +
             Cobas.cobasStats(s, u).defense +
             City.cityStats(s, u).defense +
-            Mordor.mordorStats(s, u).defense +
-            Race.raceHaradStats(s, u).defense +
+            mordorBonus.defense +
+            raceBonus.defense +
             Sands.beneathSandsStats(s, u).defense +
-            (batch4Scenario(s).stats?.(s, u).defense ?? 0) +
+            (batchScenarioBonus?.defense ?? 0) +
             BatchSupport.batch4PlayerStats(s, u).defense +
             eredFinalBonus.defense +
             shadowEastBonus.defense +
             wrathBonus.defense +
-            EredSupport.eredMithrinPlayerStats(s, u).defense +
-            WildsSupport.wildsPlayerStats(s, u).defense +
+            eredBonus.defense +
+            wildsBonus.defense +
             Umbar.umbarStats(s, u).defense +
             Desert.desertCrossingStats(s, u).defense +
             Raid.raidStats(s, u).defense +
             angmarBonus.defense +
-            DreamCards.dreamchaserStats(s, u).defense +
-            eredCampaignStats(s, u).defense +
+            dreamBonus.defense +
+            eredCampaignBonus.defense +
             Etten.ettenStats(s, u).defense +
-            Dread.dreadStats(s, u).defense +
+            dreadBonus.defense +
             Carn.carnStats(s, u).defense +
             foundationsBonus.defense +
             heirsScenarioBonus.defense +
@@ -911,25 +990,7 @@ export function stats(s: GameState, u: Unit) {
             (s.combat?.ninDefensePenalties?.[u.id] ?? 0) +
             (s.combat?.defenseBonuses?.[u.id] ?? 0),
         ),
-    health:
-      (namelessX ?? c.health ?? 0) +
-      foundationsBonus.health +
-      cobasBonus.health +
-      Mordor.mordorStats(s, u).health +
-      Race.raceHaradStats(s, u).health +
-      (batch4Scenario(s).stats?.(s, u).health ?? 0) +
-      EredSupport.eredMithrinPlayerStats(s, u).health +
-      eredFinalBonus.health +
-      shadowEastBonus.health +
-      WildsSupport.wildsPlayerStats(s, u).health +
-      Dread.dreadStats(s, u).health +
-      DreamCards.dreamchaserStats(s, u).health +
-      eredCampaignStats(s, u).health +
-      Depths.depthsStats(s, u).health +
-      stewardBonus.health +
-      blackRidersBonus.health +
-      bonus.health +
-      u.attachments.filter((a) => !a.blanked && a.code === "01040").length * 4,
+    health,
   };
   if (Dread.dreadWillZero(s, u)) result.will = 0;
   if (druadanPlayerDefenseStat(s, u)) result.defense = result.will;
@@ -959,6 +1020,9 @@ export const riverlandsInPlay = (s: GameState) =>
   [...s.staging, ...allActiveLocations(s)].filter((u) =>
     card(u.code).traits?.includes("Riverland"),
   );
+/** Each active copy of The Eaves of Mirkwood can prohibit cancellation. */
+export const eavesPreventCancellation = (s: GameState) =>
+  allActiveLocations(s).some((u) => u.code === "02016" && !u.blanked);
 /** An objective with an encounter card guarding it cannot be claimed. */
 export const isGuarded = (s: GameState, u: Unit) =>
   !!s.cobas?.pendingGuarded.includes(u.id) ||
@@ -972,8 +1036,9 @@ export function playCost(s: GameState, c: Card, target?: Unit) {
   const surcharge = active.reduce(
     (n, l) =>
       n +
+      (!l.blanked &&
       ((l.code === "02018" && c.type_code === "ally") ||
-      (l.code === "02019" && ["attachment", "event"].includes(c.type_code))
+        (l.code === "02019" && ["attachment", "event"].includes(c.type_code)))
         ? 1
         : 0),
     0,
@@ -1135,8 +1200,8 @@ export const threatOf = (s: GameState, u: Unit) =>
             heirsPlayerThreatModifier(u) +
             heirsStats(s, u).threat +
             longDarkThreatBonus(s, u) +
-            (u.code === "02021" ? 2 * cluesInPlay(s) : 0) +
-            (u.code === "02015"
+            (u.code === "02021" && !u.blanked ? 2 * cluesInPlay(s) : 0) +
+            (u.code === "02015" && !u.blanked
               ? allCharacters(s).filter(
                   (x) => card(x.code).type_code === "ally",
                 ).length

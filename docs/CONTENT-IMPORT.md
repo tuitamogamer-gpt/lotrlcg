@@ -32,6 +32,22 @@ The six preconstructed recipes contain four separately sold starter decks and th
 
 `public/data-metadata.json` records exact source URLs, retrieval time, SHA-256 hashes, source sizes, plugin version, reconciled counts, and excluded community records. The importer uses an explicit allowlist of 95 publisher pack codes and 18 official Nightmare data sets. ALeP, custom/scratch sets, and virtual Messenger of the King heroes are excluded. The snapshot excludes 1,514 DragnCards fan/scratch card records.
 
+## Local community files
+
+In **Card library → ALeP**, select your files together. The preview accepts a RingsDB card array, optional pack metadata and a DragnCards plugin export. It can read the plugin object directly or a JSON string with a gzip-compressed, base64-encoded object. The combined expanded size limit is 64 MiB. The pack index recognises the 16 ALeP releases in the local metadata and skips virtual hero packs. For new packs, include the pack list with the ALeP name and code.
+
+The importer uses printing IDs to join both sides of cards and to resolve shared official cards used in a scenario. A RingsDB card with several editions remains a single entry. The pack filter includes each community printing in `packs[]`, and setup lists can refer to any of their printing IDs. Physical card numbers and printed corner labels appear in the inspector when supplied.
+
+The importer preserves setup sections, quantities and designated faces. Selecting a setup entry marked B opens the reverse when available. Search for `easy campaign` or `standard standalone` to distinguish setups with the same name. A missing card, conflicting identity or invalid quantity prevents a partial scenario from replacing the saved library. The preview ignores image links and supplied automation flags.
+
+Review the cards and setups before choosing **Save ALeP library**. A later save replaces this browser's copy. **Remove local library** asks for confirmation. Only the normalised card and setup references are written to IndexedDB. The original files stay on the device. These records are independent of the official catalogue, deck builder, online room and progress backups. They do not add gameplay handlers. Testing uses synthetic records covering the 16 pack codes and 35 listed setup IDs. Actual ALeP card files and scripted scenarios are still needed for gameplay.
+
+## RingsDB Messenger of the King
+
+The [RingsDB proxy for a five-digit ally](https://ringsdb.com/card/9901014) and the [six-digit example](https://ringsdb.com/card/99144006) prefix the printed code with `99`. The importer checks that the entire remaining code identifies a supported non-neutral unique ally. It reads the proxy once even when both `heroes` and `slots` contain it. The copy enters the main deck alongside the ordinary copies up to the printed limit. The importer reports any adjustment and adds the contract when an older list omits it. Multiple or conflicting proxies are reported for review.
+
+The printed ally counts toward the minimum deck size. The contract starts outside the deck. The deck editor shows the two-hero limit and the additional threat for eligible allies. The engine checks actual eligibility again during setup, when the player chooses an ally. It then applies the threat, hero type and once-per-phase readying limit. No virtual hero record is stored in the catalogue or save.
+
 ## Identity and source corrections
 
 Original Core card codes and the first Adventure Pack encounter codes retain the established `01074`… and `02014`… identifiers. Cards with no RingsDB code use `octgn:<UUID>`. Exact aliases of curated engine cards are stored separately as `engine_code`; e.g. the canonical Mendor card can point to the existing `rc135` implementation.

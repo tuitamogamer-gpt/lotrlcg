@@ -298,10 +298,13 @@ function stAttackFinished(s: GameState, combat: Combat): Effect[] {
   q!.returns = q!.returns!.filter((r) => r.enemyId !== combat.enemyId);
   if (!q!.returns.length) delete q!.returns;
   return [
-    fx("stewardReturnEnemy", { target: combat.enemyId }),
-    ...(mine.some((r) => r.checks)
-      ? [fx("nstChecks", { target: combat.enemyId })]
-      : []),
+    fx("stewardReturnEnemy", {
+      target: combat.enemyId,
+      // "Then" requires an actual return, including during immediate attacks.
+      effects: mine.some((r) => r.checks)
+        ? [fx("nstChecks", { target: combat.enemyId })]
+        : [],
+    }),
   ];
 }
 
